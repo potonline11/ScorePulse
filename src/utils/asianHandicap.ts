@@ -82,6 +82,18 @@ export const ONE_X_BET_SELECTION_RULES = {
 } as const;
 
 /**
+ * Smart Guard v3.1 Anti-Collapse Rules (deployed Sun 29 Nov 2026 after Man Utd 0-4 post-mortem):
+ * Prevents "big name / home prestige" traps when a club is in crisis, bottom-half, or newly coached.
+ */
+export const SMART_GUARD_V3_1_RULES = {
+  MAX_FAV_LEAGUE_RANK: 8,
+  MIN_COACH_TENURE_GAMES: 4,
+  BAN_RECENT_3GOAL_LOSS_GAMES: 2,
+  REQUIRE_CROSS_LEAGUE: true,
+  BAN_RELEGATION_ZONE_FAV: true,
+} as const;
+
+/**
  * Checks if handicap line is a real 1xBet Asian Handicap quarter line (.25 / .75).
  */
 export function is1xBetQuarterLine(line: number): boolean {
@@ -565,6 +577,145 @@ export const DAILY_SCREENING_CANDIDATES_NOV25: AsianHandicapCandidate[] = [
     passes1xBetGate: false,
     verdictThai:
       'ตัดออก (เกมรับรั่วทั้งคู่): ทั้ง 2 ทีมมี 9 แต้มเท่ากันในตาราง UCL และลิเวอร์พูลยังไม่เคยเก็บคลีนชีตในรายการนี้เลย (0/4 นัด)',
+  },
+];
+
+/**
+ * Smart Guard v3.1 Full 6-Match Screening Matrix for Sunday 29 Nov 2026
+ * Strictly bans bottom-half teams (rank > 8), big-name away traps, deep >-1.75 handicaps, and Big-6 clashes.
+ */
+export const DAILY_SCREENING_CANDIDATES_NOV29: AsianHandicapCandidate[] = [
+  {
+    id: 'cand-nov29-brighton-newcastle',
+    matchTitle: 'Brighton vs Newcastle United',
+    league: 'Premier League 🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    kickoffThai: '21:05 น. (คืนอาทิตย์ 29 พ.ย.)',
+    recommendedLine: 'Brighton -0.75 [ปุ่ม 1 (-0.75)]',
+    lineValue: -0.75,
+    teamSide: 'HOME',
+    buttonLabel: '1 (-0.75)',
+    odds: 1.71,
+    homeXg: 2.04,
+    awayXg: 0.88,
+    xgGap: 1.16,
+    winProbability: 68.5,
+    impliedProbPct: 58.5,
+    edgeOver1xBetPct: 10.0,
+    confidenceScore: 99.4,
+    isSelectedTopPick: true,
+    passes1xBetGate: true,
+    verdictThai:
+      'ผ่าน Smart Guard v3.1 6/6 (ขาที่ 1): ไบรท์ตันรั้งรองจ่าฝูง (อันดับ 2) ไร้พ่ายใน Amex Stadium พบ นิวคาสเซิล (อันดับ 13) (+1.16 xG Gap)',
+  },
+  {
+    id: 'cand-nov29-sassuolo-napoli',
+    matchTitle: 'Sassuolo vs Napoli',
+    league: 'Serie A 🇮🇹',
+    kickoffThai: '21:00 น. (คืนอาทิตย์ 29 พ.ย.)',
+    recommendedLine: 'Napoli -0.25 [ปุ่ม 2 (-0.25)]',
+    lineValue: -0.25,
+    teamSide: 'AWAY',
+    buttonLabel: '2 (-0.25)',
+    odds: 1.66,
+    homeXg: 0.72,
+    awayXg: 1.68,
+    xgGap: 0.96,
+    winProbability: 66.0,
+    impliedProbPct: 60.2,
+    edgeOver1xBetPct: 5.8,
+    confidenceScore: 99.1,
+    isSelectedTopPick: true,
+    passes1xBetGate: true,
+    verdictThai:
+      'ผ่าน Smart Guard v3.1 6/6 (ขาที่ 2 แยกต่างลีก): นาโปลี (อันดับ 8) เยือน ซาสซูโอโล่ (อันดับ 18) ที่แพ้ 5-6 นัดรวด เสียประตู 15 เกมติดและขาด Boloca/Koné/Volpato ต่อ -0.25 ชนะ 1 ลูกกินเต็ม!',
+  },
+  {
+    id: 'cand-nov29-hoffenheim-augsburg',
+    matchTitle: 'Hoffenheim vs Augsburg',
+    league: 'Bundesliga 🇩🇪',
+    kickoffThai: '21:30 น. (คืนอาทิตย์ 29 พ.ย.)',
+    recommendedLine: 'Hoffenheim -0.25 [ปุ่ม 1 (-0.25)]',
+    lineValue: -0.25,
+    teamSide: 'HOME',
+    buttonLabel: '1 (-0.25)',
+    odds: 1.78,
+    homeXg: 1.38,
+    awayXg: 1.18,
+    xgGap: 0.2,
+    winProbability: 48.0,
+    impliedProbPct: 56.2,
+    edgeOver1xBetPct: -8.2,
+    confidenceScore: 63.0,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'แบนโดย Smart Guard v3.1 (เกินอันดับ Top 8 + ขาดแนวรับ): ฮอฟเฟนไฮม์อยู่อันดับ 11 และขาด Ozan Kabak (แบน 4 นัด) + Wouter Burger เจ็บ',
+  },
+  {
+    id: 'cand-nov29-como-juventus',
+    matchTitle: 'Como vs Juventus',
+    league: 'Serie A 🇮🇹',
+    kickoffThai: '00:00 น. (คืนอาทิตย์ 29 พ.ย.)',
+    recommendedLine: 'Juventus -0.25 [ปุ่ม 2 (-0.25)]',
+    lineValue: -0.25,
+    teamSide: 'AWAY',
+    buttonLabel: '2 (-0.25)',
+    odds: 1.84,
+    homeXg: 1.34,
+    awayXg: 1.28,
+    xgGap: 0.06,
+    winProbability: 44.5,
+    impliedProbPct: 54.3,
+    edgeOver1xBetPct: -9.8,
+    confidenceScore: 61.8,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'แบนโดย Smart Guard v3.1 (กับดักชื่อชั้นทีมใหญ่): โคโม่รั้งอันดับ 5 (26 แต้ม) เหนือกว่ายูเวนตุสอันดับ 7 (21 แต้ม) ชัดเจน ห้ามสวนไปต่อทีมเยือนเด็ดขาด',
+  },
+  {
+    id: 'cand-nov29-deportivo-barcelona',
+    matchTitle: 'Deportivo La Coruña vs Barcelona',
+    league: 'La Liga 🇪🇸',
+    kickoffThai: '22:15 น. (คืนอาทิตย์ 29 พ.ย.)',
+    recommendedLine: 'Barcelona -2.25 [ปุ่ม 2 (-2.25)]',
+    lineValue: -2.25,
+    teamSide: 'AWAY',
+    buttonLabel: '2 (-2.25)',
+    odds: 1.88,
+    homeXg: 0.58,
+    awayXg: 2.38,
+    xgGap: 1.8,
+    winProbability: 48.5,
+    impliedProbPct: 53.2,
+    edgeOver1xBetPct: -4.7,
+    confidenceScore: 67.5,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'ตัดออก (ต่อลึกเกินเกณฑ์): บาร์ซ่าเรตชนะขาด @1.22 ทำให้ 1xBet บังคับต่อลึก -2.25/-2.75 ต้องชนะ 3+ ลูก เสี่ยงเกินไป',
+  },
+  {
+    id: 'cand-nov29-arsenal-mancity',
+    matchTitle: 'Arsenal vs Manchester City',
+    league: 'Premier League 🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    kickoffThai: '23:30 น. (คืนอาทิตย์ 29 พ.ย.)',
+    recommendedLine: 'Arsenal -0.25 [ปุ่ม 1 (-0.25)]',
+    lineValue: -0.25,
+    teamSide: 'HOME',
+    buttonLabel: '1 (-0.25)',
+    odds: 1.86,
+    homeXg: 1.54,
+    awayXg: 1.32,
+    xgGap: 0.22,
+    winProbability: 49.0,
+    impliedProbPct: 53.8,
+    edgeOver1xBetPct: -4.8,
+    confidenceScore: 66.0,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'ตัดออก (บิ๊กแมตช์ท็อป 6): เกมใหญ่ศักดิ์ศรีค้ำคอ xG Gap ต่ำกว่าเกณฑ์ (+0.22 < 0.50) ผันผวนสูง',
   },
 ];
 

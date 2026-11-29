@@ -167,8 +167,11 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
   const [activeTab, setActiveTab] = useState<'config' | 'preview' | 'guide'>('config');
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const sharedOrigin = origin.includes('ais-dev-') ? origin.replace('ais-dev-', 'ais-pre-') : origin;
-  const cronTickUrl = sharedOrigin ? `${sharedOrigin}/api/cron/tick` : '/api/cron/tick';
+  const isAiStudioSandbox = origin.includes('ais-dev-') || origin.includes('ais-pre-');
+  const cronTickUrl =
+    origin && !isAiStudioSandbox
+      ? `${origin}/api/cron/tick`
+      : 'https://<ชื่อโปรเจกต์ของคุณ>.vercel.app/api/cron/tick';
 
   const loadModalData = async () => {
     try {
@@ -1011,19 +1014,35 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
                   <Link2 className="w-3.5 h-3.5" />
                   <span>2. การ Deploy บน Vercel + ตั้ง Environment Variables ถาวร:</span>
                 </div>
+
+                {isAiStudioSandbox && (
+                  <div className="p-2.5 rounded-xl bg-rose-950/75 border border-rose-500/60 text-rose-100 space-y-1">
+                    <div className="font-black text-rose-300 flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>ห้ามนำลิงก์ ais-dev- / ais-pre- ไปใส่ใน cron-job.org!</span>
+                    </div>
+                    <p className="text-[10px] leading-relaxed text-rose-200">
+                      ลิงก์ AI Studio (<code>ais-dev-</code> / <code>ais-pre-</code>) จะ<strong>หลับอัตโนมัติ</strong>เมื่อปิดหน้าจอ และติดหน้าล็อกอิน Google ทำให้{' '}
+                      <strong>cron-job.org ยิงไม่ผ่าน (302/401)</strong> แล้วโพยจะไปออกตอนคุณเปิดหน้าเว็บแทน! ต้องเปลี่ยน URL ใน cron-job.org เป็นเว็บ{' '}
+                      <strong>Vercel ของคุณ</strong> เท่านั้นครับ
+                    </p>
+                  </div>
+                )}
+
                 <p className="text-slate-300 leading-relaxed">
-                  บน <strong>Vercel</strong> ไฟล์ที่เขียนลงดิสก์จะไม่ถาวร — ให้เพิ่มค่า 2 ตัวนี้ใน{' '}
-                  <strong>Vercel Project &gt; Settings &gt; Environment Variables</strong> เพื่อให้ส่ง 06:30 น. ได้ทุกวัน:
+                  บน <strong>Vercel</strong> ไฟล์ที่เขียนลงดิสก์จะไม่ถาวร — ให้เพิ่มค่า 4 ตัวนี้ใน{' '}
+                  <strong>Vercel Project &gt; Settings &gt; Environment Variables</strong> (แล้วกด Redeploy 1 ครั้ง):
                 </p>
                 <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800 font-mono text-[10px] text-amber-300 space-y-1">
                   <div>TELEGRAM_BOT_TOKEN = (Bot Token จาก @BotFather)</div>
                   <div>TELEGRAM_CHAT_ID = (Chat ID กลุ่ม เช่น -100...)</div>
-                  <div>GEMINI_API_KEY = (ตัวเสริม สำหรับดึงผลบอล/ออกโพยล่วงหน้า)</div>
+                  <div>GEMINI_API_KEY = (สำหรับค้นผลบอลและวิเคราะห์อัตโนมัติ)</div>
+                  <div>APP_URL = https://ชื่อโปรเจกต์ของคุณ.vercel.app (ให้ลิงก์ท้ายโพยไม่พาลิงก์หลับ)</div>
                 </div>
                 <p className="text-slate-300 leading-relaxed">
-                  แนะนำตั้งค่าใน <strong>cron-job.org</strong> เพียงแหล่งเดียวเพื่อป้องกันโพยส่งซ้ำ (ยิงวันละ 1 ครั้งที่{' '}
+                  จากนั้นตั้งค่าใน <strong>cron-job.org</strong> ยิงวันละ 1 ครั้งที่{' '}
                   <strong>06:30 น.</strong>, Timezone: <code className="text-emerald-300">Asia/Bangkok</code>,{' '}
-                  <strong>Request Timeout: 30s</strong>):
+                  <strong>Request Timeout: 30s</strong> ไปยังลิงก์ Vercel ของคุณ:
                 </p>
                 <div className="flex items-center gap-2 bg-slate-950 p-2 rounded-xl border border-slate-800">
                   <code className="text-[10px] font-mono text-emerald-300 truncate flex-1">{cronTickUrl}</code>

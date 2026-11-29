@@ -25,6 +25,10 @@ import {
   SUPER_PICK_THURSDAY_26,
   SUPER_PICK_FRIDAY_27,
   SUPER_PICK_SATURDAY_28,
+  SUPER_PICK_SUNDAY_29,
+  SUPER_PICK_MONDAY_30,
+  SUPER_PICK_TUESDAY_1,
+  SUPER_PICK_WEDNESDAY_2,
   SUPER_PICK_MONDAY_16,
   SUPER_PICK_SUNDAY_15,
   SUPER_PICK_SATURDAY_14,
@@ -35,6 +39,10 @@ import {
   SUPER_PICK_MONDAY_9,
   SUPER_PICK_SUNDAY_8,
   SUPER_PICK_SATURDAY_7,
+  SETTLED_SATURDAY_28_RECORD,
+  SETTLED_FRIDAY_27_RECORD,
+  SETTLED_THURSDAY_26_RECORD,
+  SETTLED_WEDNESDAY_25_RECORD,
   SETTLED_TUESDAY_24_RECORD,
   SETTLED_MONDAY_23_RECORD,
   SETTLED_SUNDAY_22_RECORD,
@@ -82,6 +90,7 @@ import {
   DAILY_SCREENING_CANDIDATES_NOV19,
   DAILY_SCREENING_CANDIDATES_NOV23,
   DAILY_SCREENING_CANDIDATES_NOV25,
+  DAILY_SCREENING_CANDIDATES_NOV29,
   evaluateOneXBetCriteria,
   screenMatchesBy1xBetCriteria,
   rollStep2PairFromMatches,
@@ -615,6 +624,10 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
 
   // Dynamic history starting from server-settled records & all verified settled days (most recent first)
   const baseHistory = [
+    SETTLED_SATURDAY_28_RECORD,
+    SETTLED_FRIDAY_27_RECORD,
+    SETTLED_THURSDAY_26_RECORD,
+    SETTLED_WEDNESDAY_25_RECORD,
     SETTLED_TUESDAY_24_RECORD,
     SETTLED_MONDAY_23_RECORD,
     SETTLED_SUNDAY_22_RECORD,
@@ -1788,6 +1801,97 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
         </div>
         )}
 
+          {/* Smart Guard v3.1 Post-Mortem & Nov 29 6-Match Screening Matrix */}
+          {pick.id === SUPER_PICK_SUNDAY_29.id && (
+            <div className="mt-4 space-y-3">
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-950/35 via-slate-950/90 to-emerald-950/30 border border-emerald-500/50 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="font-black text-emerald-300 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    <span>🛡️ วิเคราะห์เหตุพลาด 27–28 พ.ย. &amp; อัปเกรดระบบ Smart Guard v3.1</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-[10px] font-bold">
+                    v3.1 ACTIVE
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  <div className="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/30 space-y-1">
+                    <div className="font-bold text-rose-300">🔍 สรุปผลจริง &amp; จุดพลาด 27–28 พ.ย. (หลังเข้า 2 วันติด 25–26 พ.ย.)</div>
+                    <p className="text-slate-300 leading-relaxed">
+                      • <strong>25–26 พ.ย. เข้า 2 วันซ้อน 🎯✅:</strong> Inter 2-0 + Stoke 2-1 (@3.13) และ Marseille 1-0 + Leverkusen 0-2 (@2.57)
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      • <strong>27 พ.ย. ❌:</strong> Bremen 3-3 (เสีย 3 ประตูท้ายเกม) + Bologna บุกเจาะรถบัส Venezia จบ 0-0
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      • <strong>28 พ.ย. ❌ (Man Utd -0.25 แพ้ 0-4):</strong> Inter 4-0 เข้าเต็ม ✅ แต่ระบบเผลอให้เครดิตชื่อชั้น Old Trafford ทั้งที่ Man Utd รั้งโซนหนีตกชั้น, เพิ่งเปลี่ยนโค้ชใหม่ (Pochettino) และเพิ่งแพ้ 0-4 มาติดๆ
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 space-y-1">
+                    <div className="font-bold text-emerald-300">⚙️ กฎใหม่ Smart Guard v3.1 (เริ่มใช้วันนี้ 29 พ.ย.)</div>
+                    <p className="text-slate-300 leading-relaxed">
+                      1) <strong>ล็อกทีมต่อเฉพาะ Top 8 เท่านั้น:</strong> แบนทีมนอกอันดับ 1–8 / โซนท้ายตาราง และแบนทีมที่เพิ่งแพ้ขาด 3+ ประตูใน 2 นัดหลังสุด
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      2) <strong>แบนทีมเปลี่ยนโค้ชใหม่ (&le; 3 นัด) &amp; แก้บั๊กโพยค้าง:</strong> ห้ามดึงโพยที่จบผลแล้วมาหมุนวนวันใหม่อีกเด็ดขาด (แก้เช้า 29 พ.ย. เรียบร้อย)
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-950/85 border border-emerald-500/40 space-y-2.5">
+                <div className="flex items-center justify-between flex-wrap gap-1 text-[11px]">
+                  <span className="font-bold text-emerald-300">
+                    📋 ตารางคัดกรองวันอาทิตย์ 29 พ.ย. (Smart Guard v3.1 &bull; 6 คู่จริง &rarr; คัด 2 คู่ Top 8 ต่างลีกเข้า Step 2)
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    แบนทีมอันดับเกิน Top 8 / กับดักชื่อชั้น / ต่อลึกเกิน -1.75
+                  </span>
+                </div>
+                <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden text-[11px]">
+                  {DAILY_SCREENING_CANDIDATES_NOV29.map((cand) => (
+                    <div
+                      key={cand.id}
+                      className={`p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                        cand.isSelectedTopPick ? 'bg-emerald-950/30' : 'opacity-70'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className={`font-black font-mono text-[10px] px-1.5 py-0.5 rounded ${
+                              cand.isSelectedTopPick
+                                ? 'bg-emerald-400 text-slate-950'
+                                : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                            }`}
+                          >
+                            {cand.isSelectedTopPick ? '✓ ผ่าน Smart Guard v3.1' : 'แบน / คัดออก'}
+                          </span>
+                          <span className="font-bold text-white">{cand.matchTitle}</span>
+                          <span className="text-slate-400 text-[10px]">{cand.kickoffThai}</span>
+                          <span className="text-slate-400 font-mono text-[10px] tabular-nums">
+                            xG {cand.homeXg.toFixed(2)}–{cand.awayXg.toFixed(2)} (Gap +{cand.xgGap.toFixed(2)})
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-300 mt-1">{cand.verdictThai}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums text-[10px]">
+                        <span className="text-slate-400">Implied {cand.impliedProbPct}%</span>
+                        <span className={cand.edgeOver1xBetPct >= 3.5 ? 'text-emerald-300 font-bold' : 'text-rose-400 font-bold'}>
+                          Edge {cand.edgeOver1xBetPct >= 0 ? `+${cand.edgeOver1xBetPct}` : cand.edgeOver1xBetPct}%
+                        </span>
+                        <span className={cand.isSelectedTopPick ? 'text-amber-300 font-black' : 'text-slate-400'}>
+                          {cand.buttonLabel}
+                        </span>
+                        <span className="text-sky-300 font-bold">@{formatAhOdds(cand.odds)}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Smart Guard v3.0 Post-Mortem & Nov 25 6-Match Screening Matrix */}
           {pick.id === SUPER_PICK_WEDNESDAY_25.id && (
             <div className="mt-4 space-y-3">
@@ -2491,6 +2595,10 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
             const isCsWin = h.result === 'WIN';
             const isJustSettled =
               index === 0 ||
+              h.id === SETTLED_SATURDAY_28_RECORD.id ||
+              h.id === SETTLED_FRIDAY_27_RECORD.id ||
+              h.id === SETTLED_THURSDAY_26_RECORD.id ||
+              h.id === SETTLED_WEDNESDAY_25_RECORD.id ||
               h.id === SETTLED_TUESDAY_24_RECORD.id ||
               h.id === SETTLED_MONDAY_23_RECORD.id ||
               h.id === SETTLED_SUNDAY_22_RECORD.id ||
