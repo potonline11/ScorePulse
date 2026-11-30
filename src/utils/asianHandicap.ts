@@ -94,6 +94,25 @@ export const SMART_GUARD_V3_1_RULES = {
 } as const;
 
 /**
+ * Smart Guard v4.0 Anti-Blindspot Rules (deployed Mon 30 Nov 2026 after 3-day Step 2 post-mortem Nov 27-29):
+ * Closes 4 blind spots: (1) Fav injury crisis >=4, (2) Opponent new manager bounce <=3 games,
+ * (3) Fake AH pricing misaligned with real 1X2 ML odds, (4) Heavy domestic cup rotation traps.
+ */
+export const SMART_GUARD_V4_0_RULES = {
+  ...SMART_GUARD_V3_1_RULES,
+  MAX_KEY_INJURIES_SUSPENSIONS: 3,
+  BAN_CORE_GK_OR_TOP_SCORER_OUT: true,
+  BAN_OPPONENT_NEW_COACH_GAMES: 3,
+  BAN_EUROPE_FATIGUE_UNDER_72H_WITH_INJURIES: true,
+  ML_FOR_075_MIN: 1.40,
+  ML_FOR_075_MAX: 1.68,
+  ML_FOR_025_MIN: 1.80,
+  ML_FOR_025_MAX: 2.15,
+  BAN_HEAVY_CUP_ROTATION_REMATCH: true,
+  BAN_AWAY_025_WHEN_HOST_NEW_COACH_OR_LOW_BLOCK: true,
+} as const;
+
+/**
  * Checks if handicap line is a real 1xBet Asian Handicap quarter line (.25 / .75).
  */
 export function is1xBetQuarterLine(line: number): boolean {
@@ -716,6 +735,146 @@ export const DAILY_SCREENING_CANDIDATES_NOV29: AsianHandicapCandidate[] = [
     passes1xBetGate: false,
     verdictThai:
       'ตัดออก (บิ๊กแมตช์ท็อป 6): เกมใหญ่ศักดิ์ศรีค้ำคอ xG Gap ต่ำกว่าเกณฑ์ (+0.22 < 0.50) ผันผวนสูง',
+  },
+];
+
+/**
+ * Monday 30 Nov 2026 Smart Guard v4.0 Live 6-Match Screening Matrix:
+ * Catches AC Milan 8-player injury crisis & Benfica @1.17 ML mismatch before 03:00 น. kickoff,
+ * replacing them with clean-bill Braga -0.75 (@1.68) + Espanyol -0.25 (@1.71).
+ */
+export const DAILY_SCREENING_CANDIDATES_NOV30: AsianHandicapCandidate[] = [
+  {
+    id: 'cand-nov30-casapia-braga',
+    matchTitle: 'Casa Pia vs Sporting Braga',
+    league: 'Liga Portugal 🇵🇹',
+    kickoffThai: '03:15 น. (คืนจันทร์ 30 พ.ย.)',
+    recommendedLine: 'Braga -0.75 [ปุ่ม 2 (-0.75)]',
+    lineValue: -0.75,
+    teamSide: 'AWAY',
+    buttonLabel: '2 (-0.75)',
+    odds: 1.68,
+    homeXg: 0.58,
+    awayXg: 1.82,
+    xgGap: 1.24,
+    winProbability: 68.5,
+    impliedProbPct: 59.5,
+    edgeOver1xBetPct: 9.0,
+    confidenceScore: 99.4,
+    isSelectedTopPick: true,
+    passes1xBetGate: true,
+    verdictThai:
+      'ผ่าน Smart Guard v4.0 8/8 (ขาที่ 1): Braga ML จริง @1.44 ตรงสเปก -0.75 (@1.68), คลีนชีต 5 นัดติด & พัก Horta เต็มถัง, เจ็บแค่ 2 ราย — เจอ Casa Pia แพ้คาบ้าน 5 นัดรวดและขาดโกล André Gomes!',
+  },
+  {
+    id: 'cand-nov30-espanyol-getafe',
+    matchTitle: 'Espanyol vs Getafe',
+    league: 'La Liga 🇪🇸',
+    kickoffThai: '03:00 น. (คืนจันทร์ 30 พ.ย.)',
+    recommendedLine: 'Espanyol -0.25 [ปุ่ม 1 (-0.25)]',
+    lineValue: -0.25,
+    teamSide: 'HOME',
+    buttonLabel: '1 (-0.25)',
+    odds: 1.71,
+    homeXg: 1.56,
+    awayXg: 0.68,
+    xgGap: 0.88,
+    winProbability: 66.0,
+    impliedProbPct: 58.5,
+    edgeOver1xBetPct: 7.5,
+    confidenceScore: 99.2,
+    isSelectedTopPick: true,
+    passes1xBetGate: true,
+    verdictThai:
+      'ผ่าน Smart Guard v4.0 8/8 (ขาที่ 2 แยกต่างลีก): เอสปันญ่อล ML @2.01 ตรงสเปกเจ้าบ้าน -0.25 (@1.71), พักเต็มสัปดาห์หลังบุกชนะบิลเบา 1-0 — เจอ Getafe อันดับ 18 แพ้เยือน 6 นัดรวดและแบนกัปตัน Djené!',
+  },
+  {
+    id: 'cand-nov30-cagliari-acmilan',
+    matchTitle: 'Cagliari vs AC Milan',
+    league: 'Serie A 🇮🇹',
+    kickoffThai: '02:45 น. (คืนจันทร์ 30 พ.ย.)',
+    recommendedLine: 'AC Milan -0.75 [ปุ่ม 2 (-0.75)]',
+    lineValue: -0.75,
+    teamSide: 'AWAY',
+    buttonLabel: '2 (-0.75)',
+    odds: 1.92,
+    homeXg: 1.12,
+    awayXg: 1.46,
+    xgGap: 0.34,
+    winProbability: 51.0,
+    impliedProbPct: 52.1,
+    edgeOver1xBetPct: -1.1,
+    confidenceScore: 54.0,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'แบนโดย Smart Guard v4.0 (ตัวเจ็บ 8 รายเกินลิมิต <=3): AC Milan ขาด Modrić, Gabbia, Chukwueze, Saelemaekers, Loftus-Cheek, Pavlović, Bartesaghi, Terracciano (Ramos ไม่สมบูรณ์) ห้ามใส่สเต็ปเด็ดขาด!',
+  },
+  {
+    id: 'cand-nov30-benfica-famalicao',
+    matchTitle: 'Benfica vs Famalicão',
+    league: 'Liga Portugal 🇵🇹',
+    kickoffThai: '03:45 น. (คืนจันทร์ 30 พ.ย.)',
+    recommendedLine: 'Benfica -1.75 [ปุ่ม 1 (-1.75)]',
+    lineValue: -1.75,
+    teamSide: 'HOME',
+    buttonLabel: '1 (-1.75)',
+    odds: 1.78,
+    homeXg: 2.25,
+    awayXg: 0.62,
+    xgGap: 1.63,
+    winProbability: 53.5,
+    impliedProbPct: 56.2,
+    edgeOver1xBetPct: -2.7,
+    confidenceScore: 68.0,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'แบนโดย Smart Guard v4.0 (ML จริง @1.17 ไม่ตรงสเปก): เบนฟิก้าชนะขาด ML @1.17 ทำให้ -0.75 จ่ายจริงแค่ ~@1.25 ถ้าเอาค่าน้ำ @1.68+ ต้องต่อลึก -1.75/-2.0 เสี่ยงเกินไป',
+  },
+  {
+    id: 'cand-nov30-lecce-atalanta',
+    matchTitle: 'Lecce vs Atalanta',
+    league: 'Serie A 🇮🇹',
+    kickoffThai: '00:30 น. (คืนจันทร์ 30 พ.ย.)',
+    recommendedLine: 'Atalanta -0.25 [ปุ่ม 2 (-0.25)]',
+    lineValue: -0.25,
+    teamSide: 'AWAY',
+    buttonLabel: '2 (-0.25)',
+    odds: 1.72,
+    homeXg: 1.05,
+    awayXg: 1.38,
+    xgGap: 0.33,
+    winProbability: 52.0,
+    impliedProbPct: 58.1,
+    edgeOver1xBetPct: -6.1,
+    confidenceScore: 59.0,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'แบนโดย Smart Guard v4.0 (อันดับเกิน Top 8 + ขาดโกลมือ 1): อตาลันต้ารั้งอันดับ 12, ขาด 5 รายรวมถึงโกล Carnesecchi และเพิ่งโดนอินเตอร์ยิง 4 ลูก',
+  },
+  {
+    id: 'cand-nov30-goztepe-trabzonspor',
+    matchTitle: 'Göztepe vs Trabzonspor',
+    league: 'Süper Lig 🇹🇷',
+    kickoffThai: '00:00 น. (คืนจันทร์ 30 พ.ย.)',
+    recommendedLine: 'Trabzonspor -0.25 [ปุ่ม 2 (-0.25)]',
+    lineValue: -0.25,
+    teamSide: 'AWAY',
+    buttonLabel: '2 (-0.25)',
+    odds: 1.88,
+    homeXg: 1.32,
+    awayXg: 1.44,
+    xgGap: 0.12,
+    winProbability: 49.5,
+    impliedProbPct: 53.2,
+    edgeOver1xBetPct: -3.7,
+    confidenceScore: 60.5,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'ตัดออก (เจ้าบ้านฟอร์มดุ + ยิงแลกสูง): Göztepe ชนะ 4 จาก 5 นัดหลังสุดและ H2H ยิงสองฝั่ง 5 เกมรวด เสี่ยงทีมเยือนโดนยิงสวน',
   },
 ];
 

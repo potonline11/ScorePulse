@@ -39,6 +39,7 @@ import {
   SUPER_PICK_MONDAY_9,
   SUPER_PICK_SUNDAY_8,
   SUPER_PICK_SATURDAY_7,
+  SETTLED_SUNDAY_29_RECORD,
   SETTLED_SATURDAY_28_RECORD,
   SETTLED_FRIDAY_27_RECORD,
   SETTLED_THURSDAY_26_RECORD,
@@ -91,6 +92,7 @@ import {
   DAILY_SCREENING_CANDIDATES_NOV23,
   DAILY_SCREENING_CANDIDATES_NOV25,
   DAILY_SCREENING_CANDIDATES_NOV29,
+  DAILY_SCREENING_CANDIDATES_NOV30,
   evaluateOneXBetCriteria,
   screenMatchesBy1xBetCriteria,
   rollStep2PairFromMatches,
@@ -624,6 +626,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
 
   // Dynamic history starting from server-settled records & all verified settled days (most recent first)
   const baseHistory = [
+    SETTLED_SUNDAY_29_RECORD,
     SETTLED_SATURDAY_28_RECORD,
     SETTLED_FRIDAY_27_RECORD,
     SETTLED_THURSDAY_26_RECORD,
@@ -1801,6 +1804,103 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
         </div>
         )}
 
+          {/* Smart Guard v4.0 Post-Mortem & Nov 30 6-Match Screening Matrix */}
+          {pick.id === SUPER_PICK_MONDAY_30.id && (
+            <div className="mt-4 space-y-3">
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-950/35 via-slate-950/90 to-emerald-950/30 border border-emerald-500/50 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="font-black text-emerald-300 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    <span>🛡️ ผ่าตัด Smart Guard v4.0: ปิด 4 จุดบอดจากสถิติหลุด 3 รอบติด (27–29 พ.ย.)</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-[10px] font-bold">
+                    v4.0 ACTIVE
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  <div className="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/30 space-y-1">
+                    <div className="font-bold text-rose-300">🔍 4 จุดบอดที่ตรวจเจอจาก 27–29 พ.ย. (หลุด 3 รอบติด)</div>
+                    <p className="text-slate-300 leading-relaxed">
+                      1) <strong>ไม่ได้ล็อกเพดานตัวเจ็บทีมต่อ:</strong> คืน 29 พ.ย. Brighton ขาด 7–9 ราย (+ ล้า UEL พฤหัส) และ Napoli ขาด 7 ตัวจริง — และ<strong>โพยเดิมคืนนี้ AC Milan ขาดถึง 8 ราย!</strong>
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      2) <strong>ทีมรองเปลี่ยนโค้ชใหม่ + เยือน -0.25 จบ 0-0:</strong> v3.1 เช็กแค่โค้ชทีมต่อ แต่พลาดว่า Sassuolo เพิ่งตั้งโค้ชใหม่ Roberto D&apos;Aversa อุดเหนียว 0-0 (ซ้ำรอย Venezia 0-0 Bologna)
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      3) <strong>ราคา AH กับ 1X2 ML จริงไม่ตรงกัน:</strong> Benfica ML จริง @1.17 ใส่ -0.75 @1.68 ไม่ได้จริง (จ่ายจริงแค่ @1.25 / @1.68 ต้องต่อ -1.75) เช่นเดียวกับ Stuttgart @1.22
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      4) <strong>โรเตชันบอลถ้วยรีแมตช์:</strong> Inter เจอ Genoa รอบ 16 Coppa Italia หลังเพิ่งถล่ม 4-0 ใน 72 ชม. เสี่ยงโรเตชันสูง
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 space-y-1">
+                    <div className="font-bold text-emerald-300">⚙️ กฎใหม่ Smart Guard v4.0 (เริ่มใช้คืนนี้ 30 พ.ย.)</div>
+                    <p className="text-slate-300 leading-relaxed">
+                      • <strong>ตัวเจ็บ/แบน &le; 3 รายเท่านั้น:</strong> ห้ามขาดโกลมือ 1 หรือดาวซัลโวหลัก + ห้ามทีมล้ายุโรป &lt;72 ชม. ที่มีตัวเจ็บ &ge;2 ราย
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      • <strong>แบนทีมรองเปลี่ยนโค้ชใหม่ &le; 3 นัด:</strong> และขา -0.25 เน้นเจ้าบ้านพักเต็มสัปดาห์เหนือทีมเยือนฟอร์มร่วง
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      • <strong>บังคับ ML จริงตรงสเปก 1xBet:</strong> -0.75 (@1.65–1.95) ต้องมี ML @1.40–1.68 | -0.25 ต้องมี ML @1.80–2.15 จึงสับเปลี่ยนคืนนี้เป็น <strong>Braga -0.75 + Espanyol -0.25 (@2.87)</strong>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-950/85 border border-emerald-500/40 space-y-2.5">
+                <div className="flex items-center justify-between flex-wrap gap-1 text-[11px]">
+                  <span className="font-bold text-emerald-300">
+                    📋 ตารางคัดกรองคืนจันทร์ 30 พ.ย. (Smart Guard v4.0 &bull; 6 คู่จริง &rarr; ปลด AC Milan &amp; Benfica เลือก Braga + Espanyol)
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    แบนเจ็บ &ge;4 ราย / ML ไม่ตรงราคา / นอก Top 8
+                  </span>
+                </div>
+                <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden text-[11px]">
+                  {DAILY_SCREENING_CANDIDATES_NOV30.map((cand) => (
+                    <div
+                      key={cand.id}
+                      className={`p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                        cand.isSelectedTopPick ? 'bg-emerald-950/30' : 'opacity-70'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className={`font-black font-mono text-[10px] px-1.5 py-0.5 rounded ${
+                              cand.isSelectedTopPick
+                                ? 'bg-emerald-400 text-slate-950'
+                                : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                            }`}
+                          >
+                            {cand.isSelectedTopPick ? '✓ ผ่าน Smart Guard v4.0' : 'แบน / ปลดออก'}
+                          </span>
+                          <span className="font-bold text-white">{cand.matchTitle}</span>
+                          <span className="text-slate-400 text-[10px]">{cand.kickoffThai}</span>
+                          <span className="text-slate-400 font-mono text-[10px] tabular-nums">
+                            xG {cand.homeXg.toFixed(2)}–{cand.awayXg.toFixed(2)} (Gap +{cand.xgGap.toFixed(2)})
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-300 mt-1">{cand.verdictThai}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums text-[10px]">
+                        <span className="text-slate-400">Implied {cand.impliedProbPct}%</span>
+                        <span className={cand.edgeOver1xBetPct >= 3.5 ? 'text-emerald-300 font-bold' : 'text-rose-400 font-bold'}>
+                          Edge {cand.edgeOver1xBetPct >= 0 ? `+${cand.edgeOver1xBetPct}` : cand.edgeOver1xBetPct}%
+                        </span>
+                        <span className={cand.isSelectedTopPick ? 'text-amber-300 font-black' : 'text-slate-400'}>
+                          {cand.buttonLabel}
+                        </span>
+                        <span className="text-sky-300 font-bold">@{formatAhOdds(cand.odds)}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Smart Guard v3.1 Post-Mortem & Nov 29 6-Match Screening Matrix */}
           {pick.id === SUPER_PICK_SUNDAY_29.id && (
             <div className="mt-4 space-y-3">
@@ -2595,6 +2695,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
             const isCsWin = h.result === 'WIN';
             const isJustSettled =
               index === 0 ||
+              h.id === SETTLED_SUNDAY_29_RECORD.id ||
               h.id === SETTLED_SATURDAY_28_RECORD.id ||
               h.id === SETTLED_FRIDAY_27_RECORD.id ||
               h.id === SETTLED_THURSDAY_26_RECORD.id ||
