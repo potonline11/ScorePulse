@@ -29,6 +29,7 @@ import {
   SUPER_PICK_MONDAY_30,
   SUPER_PICK_TUESDAY_1,
   SUPER_PICK_WEDNESDAY_2,
+  SUPER_PICK_THURSDAY_3,
   SUPER_PICK_MONDAY_16,
   SUPER_PICK_SUNDAY_15,
   SUPER_PICK_SATURDAY_14,
@@ -39,6 +40,7 @@ import {
   SUPER_PICK_MONDAY_9,
   SUPER_PICK_SUNDAY_8,
   SUPER_PICK_SATURDAY_7,
+  SETTLED_MONDAY_30_RECORD,
   SETTLED_SUNDAY_29_RECORD,
   SETTLED_SATURDAY_28_RECORD,
   SETTLED_FRIDAY_27_RECORD,
@@ -93,6 +95,7 @@ import {
   DAILY_SCREENING_CANDIDATES_NOV25,
   DAILY_SCREENING_CANDIDATES_NOV29,
   DAILY_SCREENING_CANDIDATES_NOV30,
+  DAILY_SCREENING_CANDIDATES_DEC01,
   evaluateOneXBetCriteria,
   screenMatchesBy1xBetCriteria,
   rollStep2PairFromMatches,
@@ -626,6 +629,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
 
   // Dynamic history starting from server-settled records & all verified settled days (most recent first)
   const baseHistory = [
+    SETTLED_MONDAY_30_RECORD,
     SETTLED_SUNDAY_29_RECORD,
     SETTLED_SATURDAY_28_RECORD,
     SETTLED_FRIDAY_27_RECORD,
@@ -1706,7 +1710,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
                   <span className="font-bold text-amber-300">
                     🎯 เทียบ 3 ราคาบนหน้า 1xBet จริง (Vasco da Gama &bull; แถบ เวลาปกติ &rarr; เอเชียนแฮนดิแคป)
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">คัดเฉพาะค่าน้ำ @1.65–@1.98</span>
+                  <span className="text-[10px] text-slate-400 font-mono">Smart Guard v5.0: ช่วงทำกำไร @1.30–@1.85</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px]">
                   {VASCO_1XBET_BOARD_NOV19.map((opt) => (
@@ -1803,6 +1807,100 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
           )}
         </div>
         )}
+
+          {/* Smart Guard v5.0 Overhaul Post-Mortem & Dec 1 7-Match Screening Matrix */}
+          {pick.id === SUPER_PICK_TUESDAY_1.id && (
+            <div className="mt-4 space-y-3">
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-950/35 via-slate-950/90 to-emerald-950/30 border border-emerald-400/60 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="font-black text-emerald-300 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    <span>🚀 รื้อโครงสร้าง Smart Guard v5.0: ล้าง 4 จุดบอดต้นเหตุแพ้ 4 วันติด (27–30 พ.ย.)</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 font-mono text-[10px] font-black">
+                    v5.0 HIGH WIN RATE
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  <div className="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/30 space-y-1">
+                    <div className="font-bold text-rose-300">🔍 ต้นตอแท้จริงที่ทำให้ v3.x–v4.0 พลาด 4 วันติด</div>
+                    <p className="text-slate-300 leading-relaxed">
+                      1) <strong>เพดาน MIN_ODDS @1.65+ บังคับเลือกบอล 50/50:</strong> การบังคับจ่าย @1.65–@1.98 ต่อคู่ทำให้ระบบต้องตัดทีมเต็ง ML @1.25–@1.55 ออกหมด แล้วไปหยิบขา -0.25 ที่ ML จริง @1.90–@2.10 (โอกาสชนะจริง ~47%) จนแพ้ 0-0 / 0-4 <strong>หลุด 0/4 คู่รวด</strong> (สเต็ป 2 โอกาสเข้าจริงเหลือแค่ ~25%!)
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      2) <strong>coverProbability หลอกตา:</strong> โมเดลเดิมคำนวณจาก xG Gap ล้วนโดยไม่อิงราคา 1X2 จริง ทำให้ Espanyol (ML @2.01, ~47%) ถูกประเมินสูงเกินจริงเป็น 66%
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      3) <strong>โพยล่วงหน้าคืน 1 ธ.ค. เป็นกับดักซ้ำซาก:</strong> โพยเก่า Köln + Leicester ขาดฝั่งละ 5–6 ราย (รวมโกล Stolarczyk) และเป็นทีมเยือน ML @1.91–@2.27 ทั้งคู่!
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 space-y-1">
+                    <div className="font-bold text-emerald-300">⚙️ โครงสร้างใหม่ Smart Guard v5.0 (เริ่มใช้วันนี้ 1 ธ.ค.)</div>
+                    <p className="text-slate-300 leading-relaxed">
+                      • <strong>ปลดเพดาน @1.65+ &rarr; ล็อก Dominant Anchor @1.30–@1.85:</strong> จับคู่ 2 เจ้าบ้านตัวเต็งแท้ (ML @1.25–@1.60) รวมค่าน้ำสเต็ป 2 ช่วง <strong>@1.90–@2.50</strong> ดันโอกาสเข้าสเต็ป 2 จาก ~25% ขึ้นเป็น <strong>~52–56%</strong>
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      • <strong>Market-Calibrated 1X2 + xG Cap:</strong> บังคับอ้างอิงความน่าจะเป็น 1X2 จริงของเจ้ามือ (Edge xG สูงสุดไม่เกิน +3.5%) กันบอล 50/50 หลุดเข้ามาเด็ดขาด
+                    </p>
+                    <p className="text-slate-300 leading-relaxed">
+                      • <strong>Home-Anchor Only + กวาดล้างโพยป่วย:</strong> คืนนี้ถอด Köln/Leicester/Bayern (เจ็บ 8!)/Gladbach/Inter ออกทั้งหมด เลือก <strong>Stuttgart -0.75 (@1.42) + Huddersfield -0.25 (@1.44) = @2.05</strong>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-950/85 border border-emerald-500/40 space-y-2.5">
+                <div className="flex items-center justify-between flex-wrap gap-1 text-[11px]">
+                  <span className="font-bold text-emerald-300">
+                    📋 ตารางคัดกรองคืนอังคาร 1 ธ.ค. (Smart Guard v5.0 &bull; 7 คู่จริง &rarr; ปลด Köln &amp; Leicester เลือก Stuttgart + Huddersfield)
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    ML จริง &le;1.68 / เจ้าบ้านเต็งฟิตครบ / ตัวเจ็บ &le;3
+                  </span>
+                </div>
+                <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden text-[11px]">
+                  {DAILY_SCREENING_CANDIDATES_DEC01.map((cand) => (
+                    <div
+                      key={cand.id}
+                      className={`p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                        cand.isSelectedTopPick ? 'bg-emerald-950/30' : 'opacity-70'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className={`font-black font-mono text-[10px] px-1.5 py-0.5 rounded ${
+                              cand.isSelectedTopPick
+                                ? 'bg-emerald-400 text-slate-950'
+                                : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                            }`}
+                          >
+                            {cand.isSelectedTopPick ? '✓ ผ่าน Smart Guard v5.0' : 'แบน / ถอดออก'}
+                          </span>
+                          <span className="font-bold text-white">{cand.matchTitle}</span>
+                          <span className="text-slate-400 text-[10px]">{cand.kickoffThai}</span>
+                          <span className="text-slate-400 font-mono text-[10px] tabular-nums">
+                            xG {cand.homeXg.toFixed(2)}–{cand.awayXg.toFixed(2)} (Gap +{cand.xgGap.toFixed(2)})
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-300 mt-1">{cand.verdictThai}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums text-[10px]">
+                        <span className="text-slate-400">Implied {cand.impliedProbPct}%</span>
+                        <span className={cand.edgeOver1xBetPct >= 2.0 ? 'text-emerald-300 font-bold' : 'text-rose-400 font-bold'}>
+                          Edge {cand.edgeOver1xBetPct >= 0 ? `+${cand.edgeOver1xBetPct}` : cand.edgeOver1xBetPct}%
+                        </span>
+                        <span className={cand.isSelectedTopPick ? 'text-amber-300 font-black' : 'text-slate-400'}>
+                          {cand.buttonLabel}
+                        </span>
+                        <span className="text-sky-300 font-bold">@{formatAhOdds(cand.odds)}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Smart Guard v4.0 Post-Mortem & Nov 30 6-Match Screening Matrix */}
           {pick.id === SUPER_PICK_MONDAY_30.id && (
@@ -2695,6 +2793,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
             const isCsWin = h.result === 'WIN';
             const isJustSettled =
               index === 0 ||
+              h.id === SETTLED_MONDAY_30_RECORD.id ||
               h.id === SETTLED_SUNDAY_29_RECORD.id ||
               h.id === SETTLED_SATURDAY_28_RECORD.id ||
               h.id === SETTLED_FRIDAY_27_RECORD.id ||

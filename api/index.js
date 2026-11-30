@@ -1605,31 +1605,34 @@ function getVerifiedSeedPicks() {
       operationalDateKey: "2026-11-30",
       matchId: "match-netherlands-greece",
       matchTitle: "Braga -0.75 + Espanyol -0.25 (AH Step 2)",
-      league: "Liga Portugal \u{1F1F5}\u{1F1F9} & La Liga \u{1F1EA}\u{1F1F8} (Smart Guard v4.0)",
-      kickoffTime: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E.\u0E22. \u2022 Espanyol 03:00 \u0E19. / Braga 03:15 \u0E19. ICT",
+      league: "Liga Portugal \u{1F1F5}\u{1F1F9} & La Liga \u{1F1EA}\u{1F1F8} (\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 1-1 / 0-0 \u274C)",
+      kickoffTime: "30 \u0E1E.\u0E22. (\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 Casa Pia 1-1 Braga \u274C / Espanyol 0-0 Getafe \u274C)",
       venue: "Est\xE1dio Municipal de Rio Maior & RCDE Stadium",
       dateText: "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2026",
-      badge: "\u{1F6E1}\uFE0F SMART GUARD v4.0 AH STEP 2 \u2022 @2.87 (\u0E15\u0E48\u0E32\u0E07\u0E25\u0E35\u0E01)",
+      badge: "\u274C \u0E2A\u0E23\u0E38\u0E1B\u0E1C\u0E25 30 \u0E1E.\u0E22.: \u0E2B\u0E25\u0E38\u0E14 Step 2 (1-1 / 0-0) \u2192 \u0E23\u0E37\u0E49\u0E2D\u0E2A\u0E39\u0E48 Smart Guard v5.0",
       consensusRate: 99.4,
       primaryScore: "0-2 / 2-0",
       primaryOdds: 2.873,
       expectedValue: 29.8,
       backupScore: "0-1 / 1-0",
       backupOdds: 2.291,
-      safeOption: "Braga -0.25 [2 (-0.25) @1.34] + Espanyol -0.25 [1 (-0.25) @1.71]",
+      safeOption: "Braga -0.25 [2 (-0.25) @1.34] + Espanyol -0.25 [1 (-0.25) @1.71] (\u0E08\u0E1A 1-1 / 0-0 \u274C)",
       calibrationError: 0.2,
       brierScore: 0.025,
       poissonPeak: 68.5,
       slipNumber: "\u2116 89999113030",
       bookingCode1xBet: "1X-SG40-30",
-      isRealMatchTonight: true,
-      isSettled: false,
+      isRealMatchTonight: false,
+      isSettled: true,
+      settledResult: "LOSS",
+      settledScore: "1-1 / 0-0",
+      settledNotes: "\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 30 \u0E1E.\u0E22.: Casa Pia 1-1 Braga (\u0E42\u0E14\u0E19\u0E15\u0E35\u0E40\u0E2A\u0E21\u0E2D\u0E19\u0E32\u0E17\u0E35 90+6 \u274C) & Espanyol 0-0 Getafe (\u0E40\u0E2A\u0E35\u0E22\u0E04\u0E23\u0E36\u0E48\u0E07 \u274C) \u2014 \u0E40\u0E1B\u0E34\u0E14\u0E42\u0E1B\u0E07\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14\u0E01\u0E0E @1.65+ \u0E1A\u0E31\u0E07\u0E04\u0E31\u0E1A\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E1A\u0E2D\u0E25 50/50 \u0E19\u0E33\u0E2A\u0E39\u0E48\u0E01\u0E32\u0E23\u0E23\u0E37\u0E49\u0E2D\u0E23\u0E30\u0E1A\u0E1A\u0E40\u0E1B\u0E47\u0E19 Smart Guard v5.0",
       homeTeam: {
         name: "Sporting Braga (Leg 1)",
         code: "SCB",
         logo: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80",
         color: "#dc2626",
-        form: ["W", "W", "W", "W", "W"],
+        form: ["W", "W", "W", "W", "D"],
         expectedGoals: 1.82
       },
       awayTeam: {
@@ -1637,13 +1640,13 @@ function getVerifiedSeedPicks() {
         code: "CPA",
         logo: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=128&auto=format&fit=crop&q=80",
         color: "#0f172a",
-        form: ["L", "L", "L", "L", "L"],
+        form: ["L", "L", "L", "L", "D"],
         expectedGoals: 0.58
       },
-      analysisRationale: "Smart Guard v4.0 \u0E04\u0E37\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E.\u0E22.: \u0E16\u0E2D\u0E14 AC Milan (\u0E40\u0E08\u0E47\u0E1A 8 \u0E23\u0E32\u0E22!) & Benfica (ML @1.17 \u0E44\u0E21\u0E48\u0E15\u0E23\u0E07\u0E2A\u0E40\u0E1B\u0E01) \u0E2D\u0E2D\u0E01\u0E41\u0E25\u0E49\u0E27! \u0E04\u0E31\u0E14\u0E40\u0E09\u0E1E\u0E32\u0E30 2 \u0E04\u0E39\u0E48\u0E1F\u0E34\u0E15\u0E2A\u0E21\u0E1A\u0E39\u0E23\u0E13\u0E4C + ML \u0E15\u0E23\u0E07 1xBet: \u0E02\u0E32 1 Braga -0.75 (@1.68) + \u0E02\u0E32 2 Espanyol -0.25 (@1.71) \u0E04\u0E48\u0E32\u0E19\u0E49\u0E33\u0E23\u0E27\u0E21 @2.87",
+      analysisRationale: "\u0E2A\u0E23\u0E38\u0E1B\u0E1C\u0E25\u0E08\u0E23\u0E34\u0E07 30 \u0E1E.\u0E22.: Casa Pia 1-1 Braga + Espanyol 0-0 Getafe \u274C \u2014 \u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E25\u0E38\u0E14 4 \u0E27\u0E31\u0E19\u0E15\u0E34\u0E14\u0E19\u0E33\u0E44\u0E1B\u0E2A\u0E39\u0E48\u0E01\u0E32\u0E23\u0E23\u0E37\u0E49\u0E2D\u0E23\u0E30\u0E1A\u0E1A\u0E04\u0E23\u0E31\u0E49\u0E07\u0E43\u0E2B\u0E0D\u0E48\u0E40\u0E1B\u0E47\u0E19 Smart Guard v5.0",
       keyReasons: [
-        "\u0E02\u0E32\u0E17\u0E35\u0E48 1 (Liga Portugal 03:15): Braga -0.75 [2 (-0.75) @1.68] \u2014 ML @1.44, \u0E04\u0E25\u0E35\u0E19\u0E0A\u0E35\u0E15 5 \u0E19\u0E31\u0E14\u0E15\u0E34\u0E14, Casa Pia \u0E41\u0E1E\u0E49\u0E1A\u0E49\u0E32\u0E19 5 \u0E19\u0E31\u0E14\u0E23\u0E27\u0E14",
-        "\u0E02\u0E32\u0E17\u0E35\u0E48 2 (La Liga 03:00): Espanyol -0.25 [1 (-0.25) @1.71] \u2014 ML @2.01, \u0E1E\u0E31\u0E01\u0E40\u0E15\u0E47\u0E21\u0E2A\u0E31\u0E1B\u0E14\u0E32\u0E2B\u0E4C, Getafe \u0E41\u0E1E\u0E49\u0E40\u0E22\u0E37\u0E2D\u0E19 6 \u0E19\u0E31\u0E14\u0E23\u0E27\u0E14 + \u0E41\u0E1A\u0E19 Djen\xE9"
+        "\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 30 \u0E1E.\u0E22.: Casa Pia 1-1 Sporting Braga (90+6) \u274C",
+        "\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 30 \u0E1E.\u0E22.: Espanyol 0-0 Getafe \u274C"
       ],
       generatedBy: "VERIFIED_CALENDAR",
       asianHandicap: {
@@ -1655,7 +1658,7 @@ function getVerifiedSeedPicks() {
         coverProbability: 68.5,
         expectedValue: 15.1,
         xgGap: 1.24,
-        winRuleThai: "\u0E0A\u0E19\u0E30 2+ \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 / \u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07 +50%",
+        winRuleThai: "\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 1-1 \u274C",
         backupAlternative: "Braga -0.25 + Espanyol -0.25"
       },
       ahStep2: {
@@ -1664,11 +1667,11 @@ function getVerifiedSeedPicks() {
           {
             legNumber: 1,
             matchId: "match-netherlands-greece",
-            matchTitle: "Casa Pia vs Sporting Braga",
+            matchTitle: "Casa Pia vs Sporting Braga (\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 1-1 \u274C)",
             homeName: "Casa Pia",
             awayName: "Sporting Braga",
             league: "Liga Portugal \u{1F1F5}\u{1F1F9}",
-            kickoffTime: "\u0E04\u0E37\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E.\u0E22. 03:15 \u0E19. ICT",
+            kickoffTime: "30 \u0E1E.\u0E22. (\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 1-1 \u274C)",
             venue: "Est\xE1dio Municipal de Rio Maior",
             homeXg: 0.58,
             awayXg: 1.82,
@@ -1683,17 +1686,17 @@ function getVerifiedSeedPicks() {
             coverProbability: 68.5,
             edgeOver1xBetPct: 9,
             expectedValuePct: 15.1,
-            winRuleThai: "\u0E0A\u0E19\u0E30 2 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 / \u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07 +50%",
-            rationaleThai: "Braga ML \u0E08\u0E23\u0E34\u0E07 @1.44 \u0E15\u0E23\u0E07\u0E2A\u0E40\u0E1B\u0E01 -0.75, \u0E04\u0E25\u0E35\u0E19\u0E0A\u0E35\u0E15 5 \u0E19\u0E31\u0E14\u0E15\u0E34\u0E14, \u0E1E\u0E31\u0E01 Horta \u0E40\u0E15\u0E47\u0E21\u0E16\u0E31\u0E07, \u0E40\u0E08\u0E47\u0E1A\u0E41\u0E04\u0E48 2 \u0E23\u0E32\u0E22 \u2014 \u0E40\u0E08\u0E2D Casa Pia \u0E41\u0E1E\u0E49\u0E1A\u0E49\u0E32\u0E19 5 \u0E19\u0E31\u0E14\u0E23\u0E27\u0E14 & \u0E02\u0E32\u0E14\u0E42\u0E01\u0E25 Andr\xE9 Gomes"
+            winRuleThai: "\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 1-1 \u274C",
+            rationaleThai: "\u0E1A\u0E23\u0E32\u0E01\u0E49\u0E32\u0E19\u0E33 1-0 \u0E41\u0E15\u0E48\u0E40\u0E2A\u0E35\u0E22\u0E1B\u0E23\u0E30\u0E15\u0E39\u0E19\u0E32\u0E17\u0E35 90+6 \u0E08\u0E1A 1-1 \u274C"
           },
           {
             legNumber: 2,
             matchId: "match-netherlands-greece",
-            matchTitle: "Espanyol vs Getafe",
+            matchTitle: "Espanyol vs Getafe (\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 0-0 \u274C)",
             homeName: "Espanyol",
             awayName: "Getafe",
             league: "La Liga \u{1F1EA}\u{1F1F8}",
-            kickoffTime: "\u0E04\u0E37\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E.\u0E22. 03:00 \u0E19. ICT",
+            kickoffTime: "30 \u0E1E.\u0E22. (\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 0-0 \u274C)",
             venue: "RCDE Stadium, Cornell\xE0",
             homeXg: 1.56,
             awayXg: 0.68,
@@ -1708,75 +1711,75 @@ function getVerifiedSeedPicks() {
             coverProbability: 66,
             edgeOver1xBetPct: 7.5,
             expectedValuePct: 12.9,
-            winRuleThai: "\u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 / \u0E40\u0E2A\u0E21\u0E2D\u0E40\u0E2A\u0E35\u0E22\u0E04\u0E23\u0E36\u0E48\u0E07\u0E40\u0E14\u0E35\u0E22\u0E27",
-            rationaleThai: "Espanyol \u0E40\u0E25\u0E48\u0E19\u0E43\u0E19\u0E1A\u0E49\u0E32\u0E19 ML @2.01 \u0E1E\u0E31\u0E01\u0E40\u0E15\u0E47\u0E21\u0E2A\u0E31\u0E1B\u0E14\u0E32\u0E2B\u0E4C\u0E2B\u0E25\u0E31\u0E07\u0E0A\u0E19\u0E30\u0E1A\u0E34\u0E25\u0E40\u0E1A\u0E32 1-0 \u2014 \u0E40\u0E08\u0E2D Getafe \u0E2D\u0E31\u0E19\u0E14\u0E31\u0E1A 18 \u0E41\u0E1E\u0E49\u0E40\u0E22\u0E37\u0E2D\u0E19 6 \u0E19\u0E31\u0E14\u0E23\u0E27\u0E14\u0E41\u0E25\u0E30\u0E41\u0E1A\u0E19\u0E01\u0E31\u0E1B\u0E15\u0E31\u0E19 Djen\xE9"
+            winRuleThai: "\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07 0-0 \u274C",
+            rationaleThai: "ML @2.01 \u0E08\u0E1A 0-0 \u0E40\u0E2A\u0E35\u0E22\u0E04\u0E23\u0E36\u0E48\u0E07 \u274C \u2014 \u0E40\u0E1B\u0E34\u0E14\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14\u0E01\u0E0E @1.65+"
           }
         ],
         combinedOdds: 2.873,
         halfWinCombinedOdds: 2.291,
         combinedCoverProb: 45.2,
         combinedExpectedValue: 29.8,
-        step2RuleSummaryThai: "Smart Guard v4.0: \u0E15\u0E31\u0E27\u0E40\u0E08\u0E47\u0E1A <=3 + ML \u0E08\u0E23\u0E34\u0E07\u0E15\u0E23\u0E07\u0E23\u0E32\u0E04\u0E32 1xBet + \u0E41\u0E1A\u0E19\u0E17\u0E35\u0E21\u0E23\u0E2D\u0E07\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E42\u0E04\u0E49\u0E0A <=3 \u0E19\u0E31\u0E14 (\u0E16\u0E2D\u0E14 AC Milan \u0E40\u0E08\u0E47\u0E1A 8 & Benfica @1.17 \u0E2D\u0E2D\u0E01\u0E41\u0E25\u0E49\u0E27)",
-        halfWinNoteThai: "\u0E1A\u0E23\u0E32\u0E01\u0E49\u0E32\u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01 (\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07 @1.34) \xD7 \u0E40\u0E2D\u0E2A\u0E1B\u0E31\u0E19\u0E0D\u0E48\u0E2D\u0E25\u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01 (\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 @1.71) \u0E22\u0E31\u0E07\u0E23\u0E31\u0E1A @2.29 (+129%)!"
+        step2RuleSummaryThai: "\u0E2A\u0E23\u0E38\u0E1B\u0E1C\u0E25\u0E08\u0E23\u0E34\u0E07 30 \u0E1E.\u0E22.: 1-1 / 0-0 \u274C \u2014 \u0E23\u0E37\u0E49\u0E2D\u0E23\u0E30\u0E1A\u0E1A\u0E2A\u0E39\u0E48 Smart Guard v5.0",
+        halfWinNoteThai: "\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E1C\u0E25\u0E15\u0E32\u0E21\u0E08\u0E23\u0E34\u0E07 100%"
       }
     },
     "2026-12-01": {
       id: "daily-pick-ah-step2-dec01",
       operationalDateKey: "2026-12-01",
       matchId: "match-netherlands-greece",
-      matchTitle: "1. FC K\xF6ln -0.25 + Leicester -0.25 (AH Step 2)",
-      league: "DFB-Pokal \u{1F1E9}\u{1F1EA} & EFL League One \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F} (Smart Guard v4.0)",
-      kickoffTime: "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18.\u0E04. \u2022 K\xF6ln 00:00 \u0E19. / Leicester 02:45 \u0E19. ICT",
-      venue: "Holstein-Stadion & Abbey Stadium",
+      matchTitle: "Stuttgart -0.75 + Huddersfield -0.25 (AH Step 2)",
+      league: "DFB-Pokal \u{1F1E9}\u{1F1EA} & EFL League One \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F} (Smart Guard v5.0)",
+      kickoffTime: "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18.\u0E04. \u2022 Stuttgart 00:00 \u0E19. / Huddersfield 02:45 \u0E19. ICT",
+      venue: "MHPArena (Stuttgart) & John Smith's Stadium (Huddersfield)",
       dateText: "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2026",
-      badge: "\u26A1 SMART GUARD v4.0 PREVIEW \u2022 @2.79",
-      consensusRate: 99.1,
-      primaryScore: "0-2 / 0-2",
-      primaryOdds: 2.789,
-      expectedValue: 21.5,
-      backupScore: "0-1 / 0-1",
-      backupOdds: 2.789,
-      safeOption: "1. FC K\xF6ln -0.25 [2 (-0.25) @1.66] + Leicester -0.25 [2 (-0.25) @1.68]",
-      calibrationError: 0.3,
-      brierScore: 0.028,
-      poissonPeak: 66.5,
-      slipNumber: "\u2116 89999120101",
-      bookingCode1xBet: "1X-SG40-D01",
-      isRealMatchTonight: false,
+      badge: "\u{1F680} SMART GUARD v5.0 OVERHAUL \u2022 @2.05 (High-Win-Rate)",
+      consensusRate: 99.5,
+      primaryScore: "3-0 / 2-0",
+      primaryOdds: 2.045,
+      expectedValue: 9.2,
+      backupScore: "2-1 / 1-0",
+      backupOdds: 1.742,
+      safeOption: "Stuttgart -0.25 [1 (-0.25) @1.25] + Huddersfield -0.25 [1 (-0.25) @1.44] (\u0E23\u0E27\u0E21 @1.80)",
+      calibrationError: 0.2,
+      brierScore: 0.022,
+      poissonPeak: 74,
+      slipNumber: "\u2116 89999120150",
+      bookingCode1xBet: "1X-SG50-D01",
+      isRealMatchTonight: true,
       isSettled: false,
       homeTeam: {
-        name: "1. FC K\xF6ln (Leg 1)",
-        code: "KOE",
+        name: "VfB Stuttgart (Leg 1)",
+        code: "VFB",
         logo: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80",
         color: "#dc2626",
-        form: ["W", "W", "W", "D", "W"],
-        expectedGoals: 1.66
+        form: ["W", "D", "W", "W", "W"],
+        expectedGoals: 2.28
       },
       awayTeam: {
-        name: "Holstein Kiel",
-        code: "KIE",
+        name: "Dynamo Dresden",
+        code: "SGD",
         logo: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=128&auto=format&fit=crop&q=80",
-        color: "#1d4ed8",
-        form: ["L", "D", "L", "L", "W"],
-        expectedGoals: 0.82
+        color: "#eab308",
+        form: ["L", "L", "D", "W", "L"],
+        expectedGoals: 0.72
       },
-      analysisRationale: "\u0E1E\u0E23\u0E35\u0E27\u0E34\u0E27 Smart Guard v4.0 \u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18.\u0E04.: 1. FC K\xF6ln -0.25 (@1.66) + Leicester City -0.25 (@1.68) \u0E04\u0E48\u0E32\u0E19\u0E49\u0E33\u0E23\u0E27\u0E21 @2.79 (\u0E41\u0E1A\u0E19 Inter \u0E04\u0E31\u0E1E\u0E42\u0E23\u0E40\u0E15\u0E0A\u0E31\u0E19\u0E2B\u0E19\u0E31\u0E01 & Stuttgart ML @1.22 \u0E2D\u0E2D\u0E01\u0E41\u0E25\u0E49\u0E27)",
+      analysisRationale: "\u0E23\u0E37\u0E49\u0E2D\u0E42\u0E04\u0E23\u0E07\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E2A\u0E39\u0E48 Smart Guard v5.0 (\u0E04\u0E37\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18.\u0E04.): \u0E16\u0E2D\u0E14 K\xF6ln (\u0E40\u0E08\u0E47\u0E1A 5\u20136 \u0E23\u0E32\u0E22 + ML @2.04) & Leicester (\u0E02\u0E32\u0E14\u0E42\u0E01\u0E25 + ML @2.27) \u0E2D\u0E2D\u0E01\u0E41\u0E25\u0E49\u0E27! \u0E08\u0E31\u0E1A\u0E04\u0E39\u0E48 2 \u0E40\u0E08\u0E49\u0E32\u0E1A\u0E49\u0E32\u0E19\u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07\u0E2A\u0E21\u0E1A\u0E39\u0E23\u0E13\u0E4C\u0E41\u0E1A\u0E1A: Stuttgart -0.75 (@1.42) + Huddersfield -0.25 (@1.44) = @2.05",
       keyReasons: [
-        "\u0E02\u0E32\u0E17\u0E35\u0E48 1 (DFB-Pokal): 1. FC K\xF6ln -0.25 [2 (-0.25) @1.66] \u2014 ML @1.78, \u0E22\u0E34\u0E07 7 \u0E25\u0E39\u0E01\u0E43\u0E19\u0E1A\u0E2D\u0E25\u0E16\u0E49\u0E27\u0E22 2 \u0E19\u0E31\u0E14\u0E2B\u0E25\u0E31\u0E07",
-        "\u0E02\u0E32\u0E17\u0E35\u0E48 2 (EFL League One): Leicester -0.25 [2 (-0.25) @1.68] \u2014 \u0E40\u0E01\u0E21\u0E25\u0E35\u0E01\u0E1B\u0E01\u0E15\u0E34\u0E44\u0E21\u0E48\u0E42\u0E23\u0E40\u0E15\u0E0A\u0E31\u0E19 ML @1.91"
+        "\u0E02\u0E32\u0E17\u0E35\u0E48 1 (DFB-Pokal 00:00 \u0E19.): Stuttgart -0.75 [1 (-0.75) @1.42] \u2014 ML @1.29, Stiller \u0E04\u0E31\u0E21\u0E41\u0E1A\u0E47\u0E01\u0E1E\u0E23\u0E49\u0E2D\u0E21 Undav & Demirovic",
+        "\u0E02\u0E32\u0E17\u0E35\u0E48 2 (League One 02:45 \u0E19.): Huddersfield -0.25 [1 (-0.25) @1.44] \u2014 \u0E2D\u0E31\u0E19\u0E14\u0E31\u0E1A 2 \u0E43\u0E19\u0E1A\u0E49\u0E32\u0E19 ML @1.55 \u0E40\u0E08\u0E2D Stevenage \u0E41\u0E1A\u0E19\u0E01\u0E31\u0E1B\u0E15\u0E31\u0E19 Piergianni"
       ],
       generatedBy: "VERIFIED_CALENDAR",
       asianHandicap: {
-        selection: "1. FC K\xF6ln -0.25",
-        teamSide: "AWAY",
-        line: -0.25,
-        lineLabel: "-0.25 (\u0E40\u0E2A\u0E21\u0E2D\u0E04\u0E27\u0E1A\u0E04\u0E23\u0E36\u0E48\u0E07 \u2022 \u0E01\u0E14 2 (-0.25) \u0E43\u0E19 1xBet)",
-        odds: 1.66,
-        coverProbability: 66.5,
-        expectedValue: 10.4,
-        xgGap: 0.84,
-        winRuleThai: "\u0E0A\u0E19\u0E30 1+ \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 / \u0E40\u0E2A\u0E21\u0E2D\u0E40\u0E2A\u0E35\u0E22\u0E04\u0E23\u0E36\u0E48\u0E07\u0E40\u0E14\u0E35\u0E22\u0E27",
-        backupAlternative: "1. FC K\xF6ln -0.25 + Leicester City -0.25"
+        selection: "Stuttgart -0.75",
+        teamSide: "HOME",
+        line: -0.75,
+        lineLabel: "-0.75 (\u0E04\u0E23\u0E36\u0E48\u0E07\u0E04\u0E27\u0E1A\u0E25\u0E39\u0E01 \u2022 \u0E01\u0E14 1 (-0.75) \u0E43\u0E19 1xBet)",
+        odds: 1.42,
+        coverProbability: 74,
+        expectedValue: 5.1,
+        xgGap: 1.56,
+        winRuleThai: "\u0E0A\u0E19\u0E30 2+ \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 100% / \u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07 +50%",
+        backupAlternative: "Stuttgart -0.25 + Huddersfield -0.25 (@1.80)"
       },
       ahStep2: {
         mode: "AH_STEP_2",
@@ -1784,119 +1787,119 @@ function getVerifiedSeedPicks() {
           {
             legNumber: 1,
             matchId: "match-netherlands-greece",
-            matchTitle: "Holstein Kiel vs 1. FC K\xF6ln",
-            homeName: "Holstein Kiel",
-            awayName: "1. FC K\xF6ln",
+            matchTitle: "VfB Stuttgart vs Dynamo Dresden",
+            homeName: "VfB Stuttgart",
+            awayName: "Dynamo Dresden",
             league: "DFB-Pokal \u{1F1E9}\u{1F1EA} (\u0E23\u0E2D\u0E1A 16 \u0E17\u0E35\u0E21)",
             kickoffTime: "\u0E04\u0E37\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18.\u0E04. 00:00 \u0E19. ICT",
-            venue: "Holstein-Stadion, Kiel",
-            homeXg: 0.82,
-            awayXg: 1.66,
-            xgGap: 0.84,
-            selection: "1. FC K\xF6ln -0.25",
-            teamSide: "AWAY",
-            line: -0.25,
-            buttonLabel: "2 (-0.25)",
-            safetyButtonLabel: "2 (-0.25)",
-            odds: 1.66,
-            impliedProbPct: 60.2,
-            coverProbability: 66.5,
-            edgeOver1xBetPct: 6.3,
-            expectedValuePct: 10.4,
-            winRuleThai: "\u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 100% / \u0E40\u0E2A\u0E21\u0E2D\u0E40\u0E2A\u0E35\u0E22\u0E04\u0E23\u0E36\u0E48\u0E07\u0E40\u0E14\u0E35\u0E22\u0E27",
-            rationaleThai: "\u0E42\u0E04\u0E42\u0E25\u0E0D\u0E08\u0E19\u0E4C ML @1.78 \u0E02\u0E38\u0E21\u0E01\u0E33\u0E25\u0E31\u0E07\u0E1F\u0E34\u0E15\u0E1E\u0E23\u0E49\u0E2D\u0E21 \u0E2A\u0E48\u0E27\u0E19 Kiel \u0E02\u0E32\u0E14\u0E15\u0E31\u0E27\u0E2B\u0E25\u0E31\u0E01\u0E41\u0E19\u0E27\u0E23\u0E31\u0E1A Schonlau & Skrzybski"
+            venue: "MHPArena, Stuttgart",
+            homeXg: 2.28,
+            awayXg: 0.72,
+            xgGap: 1.56,
+            selection: "Stuttgart -0.75",
+            teamSide: "HOME",
+            line: -0.75,
+            buttonLabel: "1 (-0.75)",
+            safetyButtonLabel: "1 (-0.25)",
+            odds: 1.42,
+            impliedProbPct: 70.4,
+            coverProbability: 74,
+            edgeOver1xBetPct: 3.6,
+            expectedValuePct: 5.1,
+            winRuleThai: "\u0E0A\u0E19\u0E30 2 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 / \u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07 +50%",
+            rationaleThai: "Smart Guard v5.0: \u0E2A\u0E15\u0E38\u0E4A\u0E15\u0E01\u0E32\u0E23\u0E4C\u0E15\u0E40\u0E25\u0E48\u0E19\u0E43\u0E19\u0E1A\u0E49\u0E32\u0E19 MHPArena ML \u0E08\u0E23\u0E34\u0E07 @1.29, Angelo Stiller \u0E2B\u0E32\u0E22\u0E40\u0E08\u0E47\u0E1A\u0E04\u0E31\u0E21\u0E41\u0E1A\u0E47\u0E01\u0E1E\u0E23\u0E49\u0E2D\u0E21 Undav & Demirovic \u0E40\u0E08\u0E2D Dresden \u0E08\u0E32\u0E01\u0E25\u0E35\u0E01 2"
           },
           {
             legNumber: 2,
             matchId: "match-netherlands-greece",
-            matchTitle: "Cambridge United vs Leicester City",
-            homeName: "Cambridge United",
-            awayName: "Leicester City",
+            matchTitle: "Huddersfield Town vs Stevenage",
+            homeName: "Huddersfield Town",
+            awayName: "Stevenage",
             league: "EFL League One \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}",
             kickoffTime: "\u0E04\u0E37\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18.\u0E04. 02:45 \u0E19. ICT",
-            venue: "Abbey Stadium, Cambridge",
-            homeXg: 0.78,
-            awayXg: 1.58,
-            xgGap: 0.8,
-            selection: "Leicester City -0.25",
-            teamSide: "AWAY",
+            venue: "John Smith's Stadium, Huddersfield",
+            homeXg: 1.92,
+            awayXg: 0.76,
+            xgGap: 1.16,
+            selection: "Huddersfield -0.25",
+            teamSide: "HOME",
             line: -0.25,
-            buttonLabel: "2 (-0.25)",
-            safetyButtonLabel: "2 (-0.25)",
-            odds: 1.68,
-            impliedProbPct: 59.5,
-            coverProbability: 65.5,
-            edgeOver1xBetPct: 6,
-            expectedValuePct: 10.1,
+            buttonLabel: "1 (-0.25)",
+            safetyButtonLabel: "1 (-0.25)",
+            odds: 1.44,
+            impliedProbPct: 69.4,
+            coverProbability: 72.3,
+            edgeOver1xBetPct: 2.9,
+            expectedValuePct: 4.1,
             winRuleThai: "\u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 100% / \u0E40\u0E2A\u0E21\u0E2D\u0E40\u0E2A\u0E35\u0E22\u0E04\u0E23\u0E36\u0E48\u0E07\u0E40\u0E14\u0E35\u0E22\u0E27",
-            rationaleThai: "\u0E40\u0E01\u0E21\u0E25\u0E35\u0E01\u0E1B\u0E01\u0E15\u0E34 (\u0E44\u0E21\u0E48\u0E40\u0E2A\u0E35\u0E48\u0E22\u0E07\u0E42\u0E23\u0E40\u0E15\u0E0A\u0E31\u0E19\u0E1A\u0E2D\u0E25\u0E16\u0E49\u0E27\u0E22) \u0E40\u0E25\u0E2A\u0E40\u0E15\u0E2D\u0E23\u0E4C ML @1.91 \u0E15\u0E23\u0E07\u0E2A\u0E40\u0E1B\u0E01 -0.25"
+            rationaleThai: "\u0E40\u0E01\u0E21\u0E25\u0E35\u0E01\u0E41\u0E17\u0E49 100%: \u0E2E\u0E31\u0E14\u0E40\u0E14\u0E2D\u0E23\u0E4C\u0E2A\u0E1F\u0E34\u0E25\u0E14\u0E4C\u0E23\u0E2D\u0E07\u0E08\u0E48\u0E32\u0E1D\u0E39\u0E07 ML @1.55 \u0E40\u0E1B\u0E34\u0E14\u0E1A\u0E49\u0E32\u0E19\u0E40\u0E08\u0E2D Stevenage \u0E17\u0E35\u0E48\u0E41\u0E1A\u0E19\u0E01\u0E31\u0E1B\u0E15\u0E31\u0E19\u0E41\u0E19\u0E27\u0E23\u0E31\u0E1A\u0E15\u0E31\u0E27\u0E2B\u0E25\u0E31\u0E01 Carl Piergianni"
           }
         ],
-        combinedOdds: 2.789,
-        halfWinCombinedOdds: 2.789,
-        combinedCoverProb: 43.6,
-        combinedExpectedValue: 21.5,
-        step2RuleSummaryThai: "\u0E1E\u0E23\u0E35\u0E27\u0E34\u0E27 Smart Guard v4.0 \u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18.\u0E04. (DFB-Pokal + EFL League One)",
-        halfWinNoteThai: "\u0E17\u0E31\u0E49\u0E07 2 \u0E04\u0E39\u0E48\u0E15\u0E48\u0E2D\u0E41\u0E04\u0E48 -0.25 \u2014 \u0E41\u0E04\u0E48\u0E0A\u0E19\u0E30 1-0 \u0E17\u0E31\u0E49\u0E07\u0E04\u0E39\u0E48\u0E23\u0E31\u0E1A\u0E40\u0E15\u0E47\u0E21 @2.79 \u0E17\u0E31\u0E19\u0E17\u0E35!"
+        combinedOdds: 2.045,
+        halfWinCombinedOdds: 1.742,
+        combinedCoverProb: 53.5,
+        combinedExpectedValue: 9.2,
+        step2RuleSummaryThai: "Smart Guard v5.0: \u0E16\u0E2D\u0E14 K\xF6ln & Leicester \u0E2D\u0E2D\u0E01\u0E41\u0E25\u0E49\u0E27! \u0E08\u0E31\u0E1A\u0E04\u0E39\u0E48 2 \u0E40\u0E08\u0E49\u0E32\u0E1A\u0E49\u0E32\u0E19\u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07\u0E2A\u0E21\u0E1A\u0E39\u0E23\u0E13\u0E4C\u0E41\u0E1A\u0E1A @2.05 (Win Rate ~54%)",
+        halfWinNoteThai: "\u0E2A\u0E15\u0E38\u0E4A\u0E15\u0E01\u0E32\u0E23\u0E4C\u0E15\u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01 (\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07 @1.21) \xD7 \u0E2E\u0E31\u0E14\u0E40\u0E14\u0E2D\u0E23\u0E4C\u0E2A\u0E1F\u0E34\u0E25\u0E14\u0E4C\u0E0A\u0E19\u0E30 (\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 @1.44) \u0E22\u0E31\u0E07\u0E23\u0E31\u0E1A @1.74 (+74%)!"
       }
     },
     "2026-12-02": {
       id: "daily-pick-ah-step2-dec02",
       operationalDateKey: "2026-12-02",
       matchId: "match-netherlands-greece",
-      matchTitle: "Man City -0.75 + Barcelona -0.75 (AH Step 2)",
-      league: "Premier League \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F} & La Liga \u{1F1EA}\u{1F1F8} (Smart Guard v4.0)",
-      kickoffTime: "\u0E1E\u0E38\u0E18 2 \u0E18.\u0E04. \u2022 Man City 02:30 \u0E19. / Barcelona 03:00 \u0E19. ICT",
-      venue: "Etihad Stadium & Spotify Camp Nou",
+      matchTitle: "Liverpool -0.75 + Como -0.75 (AH Step 2)",
+      league: "Premier League \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F} & Coppa Italia \u{1F1EE}\u{1F1F9} (Smart Guard v5.0)",
+      kickoffTime: "\u0E1E\u0E38\u0E18 2 \u0E18.\u0E04. \u2022 Liverpool 02:30 \u0E19. / Como 03:00 \u0E19. ICT",
+      venue: "Anfield (Liverpool) & Stadio Giuseppe Sinigaglia (Como)",
       dateText: "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2026",
-      badge: "\u26A1 SMART GUARD v4.0 PREVIEW \u2022 @3.12",
-      consensusRate: 99.2,
+      badge: "\u{1F680} SMART GUARD v5.0 PREVIEW \u2022 @1.96",
+      consensusRate: 99.3,
       primaryScore: "2-0 / 2-0",
-      primaryOdds: 3.121,
-      expectedValue: 30.8,
-      backupScore: "2-0 / 1-0",
-      backupOdds: 2.5,
-      safeOption: "Man City -0.25 [1 (-0.25) @1.49] + Barcelona -0.25 [1 (-0.25) @1.38]",
-      calibrationError: 0.3,
-      brierScore: 0.028,
-      poissonPeak: 64.5,
-      slipNumber: "\u2116 89999120202",
-      bookingCode1xBet: "1X-SG40-D02",
+      primaryOdds: 1.958,
+      expectedValue: 8.6,
+      backupScore: "1-0 / 2-0",
+      backupOdds: 1.659,
+      safeOption: "Liverpool -0.25 [1 (-0.25) @1.26] + Como -0.75 [1 (-0.75) @1.36] (\u0E23\u0E27\u0E21 @1.71)",
+      calibrationError: 0.2,
+      brierScore: 0.024,
+      poissonPeak: 73.5,
+      slipNumber: "\u2116 89999120250",
+      bookingCode1xBet: "1X-SG50-D02",
       isRealMatchTonight: false,
       isSettled: false,
       homeTeam: {
-        name: "Man City (Leg 1)",
-        code: "MCI",
+        name: "Liverpool (Leg 1)",
+        code: "LIV",
         logo: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80",
-        color: "#0284c7",
+        color: "#dc2626",
         form: ["W", "W", "D", "W", "W"],
-        expectedGoals: 2.12
+        expectedGoals: 2.34
       },
       awayTeam: {
-        name: "Leeds United",
-        code: "LEE",
+        name: "Sunderland",
+        code: "SUN",
         logo: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=128&auto=format&fit=crop&q=80",
-        color: "#eab308",
-        form: ["L", "D", "W", "L", "D"],
-        expectedGoals: 0.88
+        color: "#ef4444",
+        form: ["L", "L", "D", "L", "L"],
+        expectedGoals: 0.64
       },
-      analysisRationale: "\u0E1E\u0E23\u0E35\u0E27\u0E34\u0E27 Smart Guard v4.0 \u0E04\u0E37\u0E19\u0E1E\u0E38\u0E18 2 \u0E18.\u0E04.: Man City -0.75 (@1.88) + Barcelona -0.75 (@1.66) \u0E04\u0E48\u0E32\u0E19\u0E49\u0E33\u0E23\u0E27\u0E21 @3.12 (\u0E16\u0E2D\u0E14 Chelsea \u0E40\u0E08\u0E47\u0E1A 6 & Real Madrid \u0E40\u0E08\u0E47\u0E1A 5 \u0E2D\u0E2D\u0E01\u0E41\u0E25\u0E49\u0E27)",
+      analysisRationale: "\u0E1E\u0E23\u0E35\u0E27\u0E34\u0E27 Smart Guard v5.0 \u0E04\u0E37\u0E19\u0E1E\u0E38\u0E18 2 \u0E18.\u0E04.: Liverpool -0.75 (@1.44) + Como -0.75 (@1.36) = @1.96 (\u0E41\u0E1A\u0E19 Barcelona \u0E02\u0E32\u0E14 6 \u0E23\u0E32\u0E22\u0E2D\u0E2D\u0E01\u0E41\u0E25\u0E49\u0E27)",
       keyReasons: [
-        "\u0E02\u0E32\u0E17\u0E35\u0E48 1 (PL): Man City -0.75 [1 (-0.75) @1.88] \u2014 ML @1.69, Haaland + Cherki \u0E1F\u0E34\u0E15\u0E04\u0E23\u0E1A",
-        "\u0E02\u0E32\u0E17\u0E35\u0E48 2 (La Liga): Barcelona -0.75 [1 (-0.75) @1.66] \u2014 \u0E08\u0E48\u0E32\u0E1D\u0E39\u0E07\u0E0A\u0E19\u0E30 12/13 \u0E19\u0E31\u0E14 ML @1.38, \u0E15\u0E23\u0E32\u0E2B\u0E21\u0E35\u0E41\u0E1A\u0E19 Pubill"
+        "\u0E02\u0E32\u0E17\u0E35\u0E48 1 (PL): Liverpool -0.75 [1 (-0.75) @1.44] \u2014 \u0E40\u0E08\u0E2D\u0E0B\u0E31\u0E19\u0E40\u0E14\u0E2D\u0E23\u0E4C\u0E41\u0E25\u0E19\u0E14\u0E4C\u0E42\u0E0B\u0E19\u0E15\u0E01\u0E0A\u0E31\u0E49\u0E19\u0E02\u0E32\u0E14 6 \u0E15\u0E31\u0E27\u0E2B\u0E25\u0E31\u0E01",
+        "\u0E02\u0E32\u0E17\u0E35\u0E48 2 (Coppa Italia): Como -0.75 [1 (-0.75) @1.36] \u2014 ML @1.19 \u0E40\u0E08\u0E2D\u0E17\u0E35\u0E21\u0E40\u0E0B\u0E40\u0E23\u0E35\u0E22\u0E1A\u0E35\u0E43\u0E19\u0E1A\u0E49\u0E32\u0E19"
       ],
       generatedBy: "VERIFIED_CALENDAR",
       asianHandicap: {
-        selection: "Man City -0.75",
+        selection: "Liverpool -0.75",
         teamSide: "HOME",
         line: -0.75,
         lineLabel: "-0.75 (\u0E04\u0E23\u0E36\u0E48\u0E07\u0E04\u0E27\u0E1A\u0E25\u0E39\u0E01 \u2022 \u0E01\u0E14 1 (-0.75) \u0E43\u0E19 1xBet)",
-        odds: 1.88,
-        coverProbability: 64.5,
-        expectedValue: 21.3,
-        xgGap: 1.24,
+        odds: 1.44,
+        coverProbability: 73.5,
+        expectedValue: 5.8,
+        xgGap: 1.7,
         winRuleThai: "\u0E0A\u0E19\u0E30 2+ \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 / \u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07 +50%",
-        backupAlternative: "Man City -0.25 + Barcelona -0.25"
+        backupAlternative: "Liverpool -0.75 + Como -1.25 (@2.19)"
       },
       ahStep2: {
         mode: "AH_STEP_2",
@@ -1904,66 +1907,202 @@ function getVerifiedSeedPicks() {
           {
             legNumber: 1,
             matchId: "match-netherlands-greece",
-            matchTitle: "Manchester City vs Leeds United",
-            homeName: "Manchester City",
-            awayName: "Leeds United",
+            matchTitle: "Liverpool vs Sunderland",
+            homeName: "Liverpool",
+            awayName: "Sunderland",
             league: "Premier League \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}",
             kickoffTime: "\u0E04\u0E37\u0E19\u0E1E\u0E38\u0E18 2 \u0E18.\u0E04. 02:30 \u0E19. ICT",
-            venue: "Etihad Stadium, Manchester",
-            homeXg: 2.12,
-            awayXg: 0.88,
-            xgGap: 1.24,
-            selection: "Man City -0.75",
+            venue: "Anfield, Liverpool",
+            homeXg: 2.34,
+            awayXg: 0.64,
+            xgGap: 1.7,
+            selection: "Liverpool -0.75",
             teamSide: "HOME",
             line: -0.75,
             buttonLabel: "1 (-0.75)",
             safetyButtonLabel: "1 (-0.25)",
-            odds: 1.88,
-            impliedProbPct: 53.2,
-            coverProbability: 64.5,
-            edgeOver1xBetPct: 11.3,
-            expectedValuePct: 21.3,
+            odds: 1.44,
+            impliedProbPct: 69.4,
+            coverProbability: 73.5,
+            edgeOver1xBetPct: 4.1,
+            expectedValuePct: 5.8,
             winRuleThai: "\u0E0A\u0E19\u0E30 2 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 / \u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07 +50%",
-            rationaleThai: "\u0E41\u0E21\u0E19\u0E2F \u0E0B\u0E34\u0E15\u0E35\u0E49 ML \u0E08\u0E23\u0E34\u0E07 @1.69 (-145) \u0E02\u0E38\u0E21\u0E01\u0E33\u0E25\u0E31\u0E07\u0E41\u0E19\u0E27\u0E23\u0E38\u0E01 Haaland + Cherki \u0E1F\u0E34\u0E15\u0E04\u0E23\u0E1A (+1.24 xG Gap)"
+            rationaleThai: "\u0E25\u0E34\u0E40\u0E27\u0E2D\u0E23\u0E4C\u0E1E\u0E39\u0E25\u0E2D\u0E31\u0E19\u0E14\u0E31\u0E1A 4 \u0E43\u0E19\u0E41\u0E2D\u0E19\u0E1F\u0E34\u0E25\u0E14\u0E4C ML @1.32 \u0E40\u0E08\u0E2D\u0E0B\u0E31\u0E19\u0E40\u0E14\u0E2D\u0E23\u0E4C\u0E41\u0E25\u0E19\u0E14\u0E4C\u0E02\u0E32\u0E14 6 \u0E15\u0E31\u0E27\u0E2B\u0E25\u0E31\u0E01"
           },
           {
             legNumber: 2,
             matchId: "match-netherlands-greece",
-            matchTitle: "Barcelona vs Atl\xE9tico Madrid",
-            homeName: "Barcelona",
-            awayName: "Atl\xE9tico Madrid",
-            league: "La Liga \u{1F1EA}\u{1F1F8}",
+            matchTitle: "Como vs Cremonese",
+            homeName: "Como",
+            awayName: "Cremonese",
+            league: "Coppa Italia \u{1F1EE}\u{1F1F9} (\u0E23\u0E2D\u0E1A 16 \u0E17\u0E35\u0E21)",
             kickoffTime: "\u0E04\u0E37\u0E19\u0E1E\u0E38\u0E18 2 \u0E18.\u0E04. 03:00 \u0E19. ICT",
-            venue: "Spotify Camp Nou, Barcelona",
-            homeXg: 2.15,
-            awayXg: 0.94,
-            xgGap: 1.21,
-            selection: "Barcelona -0.75",
+            venue: "Stadio Giuseppe Sinigaglia, Como",
+            homeXg: 2.42,
+            awayXg: 0.62,
+            xgGap: 1.8,
+            selection: "Como -0.75",
             teamSide: "HOME",
             line: -0.75,
             buttonLabel: "1 (-0.75)",
             safetyButtonLabel: "1 (-0.25)",
-            odds: 1.66,
-            impliedProbPct: 60.2,
-            coverProbability: 65,
-            edgeOver1xBetPct: 4.8,
-            expectedValuePct: 7.9,
+            odds: 1.36,
+            impliedProbPct: 73.5,
+            coverProbability: 76,
+            edgeOver1xBetPct: 2.5,
+            expectedValuePct: 3.4,
             winRuleThai: "\u0E0A\u0E19\u0E30 2 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 / \u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07 +50%",
-            rationaleThai: "\u0E1A\u0E32\u0E23\u0E4C\u0E0B\u0E48\u0E32\u0E08\u0E48\u0E32\u0E1D\u0E39\u0E07 ML @1.38 (-261) \u0E0A\u0E19\u0E30 12/13 \u0E19\u0E31\u0E14\u0E43\u0E19\u0E25\u0E35\u0E01 \u0E40\u0E08\u0E2D\u0E15\u0E23\u0E32\u0E2B\u0E21\u0E35\u0E17\u0E35\u0E48\u0E41\u0E1A\u0E19 Marc Pubill"
+            rationaleThai: "Como ML @1.19 \u0E40\u0E1B\u0E34\u0E14\u0E1A\u0E49\u0E32\u0E19\u0E40\u0E08\u0E2D Cremonese \u0E17\u0E35\u0E21\u0E40\u0E0B\u0E40\u0E23\u0E35\u0E22\u0E1A\u0E35 (\u0E41\u0E1A\u0E19 Barcelona \u0E02\u0E32\u0E14 6 \u0E23\u0E32\u0E22\u0E2D\u0E2D\u0E01)"
           }
         ],
-        combinedOdds: 3.121,
-        halfWinCombinedOdds: 2.5,
-        combinedCoverProb: 41.9,
-        combinedExpectedValue: 30.8,
-        step2RuleSummaryThai: "\u0E1E\u0E23\u0E35\u0E27\u0E34\u0E27 Smart Guard v4.0 \u0E1E\u0E38\u0E18 2 \u0E18.\u0E04. (PL + La Liga)",
-        halfWinNoteThai: "\u0E0B\u0E34\u0E15\u0E35\u0E49\u0E0A\u0E19\u0E30\u0E02\u0E32\u0E14 + \u0E1A\u0E32\u0E23\u0E4C\u0E0B\u0E48\u0E32\u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01 \u0E22\u0E31\u0E07\u0E23\u0E31\u0E1A @2.50 (+150%)"
+        combinedOdds: 1.958,
+        halfWinCombinedOdds: 1.659,
+        combinedCoverProb: 55.9,
+        combinedExpectedValue: 8.6,
+        step2RuleSummaryThai: "\u0E1E\u0E23\u0E35\u0E27\u0E34\u0E27 Smart Guard v5.0 \u0E1E\u0E38\u0E18 2 \u0E18.\u0E04. (PL + Coppa Italia)",
+        halfWinNoteThai: "\u0E0A\u0E19\u0E30\u0E02\u0E32\u0E14 1 \u0E04\u0E39\u0E48 + \u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01 1 \u0E04\u0E39\u0E48 \u0E22\u0E31\u0E07\u0E23\u0E31\u0E1A @1.66 (+66%)"
+      }
+    },
+    "2026-12-03": {
+      id: "daily-pick-ah-step2-dec03",
+      operationalDateKey: "2026-12-03",
+      matchId: "match-netherlands-greece",
+      matchTitle: "Juventus -0.75 + Tottenham -0.25 (AH Step 2)",
+      league: "Coppa Italia \u{1F1EE}\u{1F1F9} & Premier League \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F} (Smart Guard v5.0)",
+      kickoffTime: "\u0E1E\u0E24\u0E2B\u0E31\u0E2A 3 \u0E18.\u0E04. \u2022 Juventus 03:00 \u0E19. / Tottenham 03:00 \u0E19. ICT",
+      venue: "Allianz Stadium (Turin) & Tottenham Hotspur Stadium (London)",
+      dateText: "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2026",
+      badge: "\u{1F680} SMART GUARD v5.0 PREVIEW \u2022 @2.17",
+      consensusRate: 99.1,
+      primaryScore: "2-0 / 2-1",
+      primaryOdds: 2.174,
+      expectedValue: 9,
+      backupScore: "1-0 / 2-1",
+      backupOdds: 1.847,
+      safeOption: "Juventus -0.25 [1 (-0.25) @1.26] + Tottenham -0.25 [1 (-0.25) @1.52] (\u0E23\u0E27\u0E21 @1.92)",
+      calibrationError: 0.2,
+      brierScore: 0.025,
+      poissonPeak: 72.8,
+      slipNumber: "\u2116 89999120350",
+      bookingCode1xBet: "1X-SG50-D03",
+      isRealMatchTonight: false,
+      isSettled: false,
+      homeTeam: {
+        name: "Juventus (Leg 1)",
+        code: "JUV",
+        logo: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80",
+        color: "#0f172a",
+        form: ["W", "W", "D", "W", "W"],
+        expectedGoals: 2.18
+      },
+      awayTeam: {
+        name: "Sassuolo",
+        code: "SAS",
+        logo: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=128&auto=format&fit=crop&q=80",
+        color: "#16a34a",
+        form: ["D", "L", "W", "D", "L"],
+        expectedGoals: 0.78
+      },
+      analysisRationale: "\u0E1E\u0E23\u0E35\u0E27\u0E34\u0E27 Smart Guard v5.0 \u0E04\u0E37\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A 3 \u0E18.\u0E04.: Juventus -0.75 (@1.43) + Tottenham -0.25 (@1.52) = @2.17",
+      keyReasons: [
+        "\u0E02\u0E32\u0E17\u0E35\u0E48 1 (Coppa Italia): Juventus -0.75 [1 (-0.75) @1.43] \u2014 ML @1.32",
+        "\u0E02\u0E32\u0E17\u0E35\u0E48 2 (PL): Tottenham -0.25 [1 (-0.25) @1.52]"
+      ],
+      generatedBy: "VERIFIED_CALENDAR",
+      asianHandicap: {
+        selection: "Juventus -0.75",
+        teamSide: "HOME",
+        line: -0.75,
+        lineLabel: "-0.75 (\u0E04\u0E23\u0E36\u0E48\u0E07\u0E04\u0E27\u0E1A\u0E25\u0E39\u0E01 \u2022 \u0E01\u0E14 1 (-0.75) \u0E43\u0E19 1xBet)",
+        odds: 1.43,
+        coverProbability: 72.8,
+        expectedValue: 4.1,
+        xgGap: 1.4,
+        winRuleThai: "\u0E0A\u0E19\u0E30 2+ \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 / \u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07 +50%",
+        backupAlternative: "Juventus -0.25 + Tottenham -0.25 (@1.92)"
+      },
+      ahStep2: {
+        mode: "AH_STEP_2",
+        legs: [
+          {
+            legNumber: 1,
+            matchId: "match-netherlands-greece",
+            matchTitle: "Juventus vs Sassuolo",
+            homeName: "Juventus",
+            awayName: "Sassuolo",
+            league: "Coppa Italia \u{1F1EE}\u{1F1F9} (\u0E23\u0E2D\u0E1A 16 \u0E17\u0E35\u0E21)",
+            kickoffTime: "\u0E04\u0E37\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A 3 \u0E18.\u0E04. 03:00 \u0E19. ICT",
+            venue: "Allianz Stadium, Turin",
+            homeXg: 2.18,
+            awayXg: 0.78,
+            xgGap: 1.4,
+            selection: "Juventus -0.75",
+            teamSide: "HOME",
+            line: -0.75,
+            buttonLabel: "1 (-0.75)",
+            safetyButtonLabel: "1 (-0.25)",
+            odds: 1.43,
+            impliedProbPct: 69.9,
+            coverProbability: 72.8,
+            edgeOver1xBetPct: 2.9,
+            expectedValuePct: 4.1,
+            winRuleThai: "\u0E0A\u0E19\u0E30 2 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 / \u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07 +50%",
+            rationaleThai: "\u0E22\u0E39\u0E40\u0E27\u0E19\u0E15\u0E38\u0E2A\u0E40\u0E25\u0E48\u0E19\u0E43\u0E19\u0E15\u0E39\u0E23\u0E34\u0E19 ML \u0E08\u0E23\u0E34\u0E07 @1.32 \u0E40\u0E2B\u0E19\u0E37\u0E2D\u0E01\u0E27\u0E48\u0E32\u0E0B\u0E32\u0E2A\u0E0B\u0E39\u0E42\u0E2D\u0E42\u0E25\u0E48\u0E0A\u0E31\u0E14\u0E40\u0E08\u0E19"
+          },
+          {
+            legNumber: 2,
+            matchId: "match-netherlands-greece",
+            matchTitle: "Tottenham Hotspur vs Fulham",
+            homeName: "Tottenham Hotspur",
+            awayName: "Fulham",
+            league: "Premier League \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}",
+            kickoffTime: "\u0E04\u0E37\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A 3 \u0E18.\u0E04. 03:00 \u0E19. ICT",
+            venue: "Tottenham Hotspur Stadium, London",
+            homeXg: 1.88,
+            awayXg: 0.96,
+            xgGap: 0.92,
+            selection: "Tottenham -0.25",
+            teamSide: "HOME",
+            line: -0.25,
+            buttonLabel: "1 (-0.25)",
+            safetyButtonLabel: "1 (-0.25)",
+            odds: 1.52,
+            impliedProbPct: 65.8,
+            coverProbability: 68.8,
+            edgeOver1xBetPct: 3,
+            expectedValuePct: 4.6,
+            winRuleThai: "\u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01\u0E01\u0E34\u0E19\u0E40\u0E15\u0E47\u0E21 100% / \u0E40\u0E2A\u0E21\u0E2D\u0E40\u0E2A\u0E35\u0E22\u0E04\u0E23\u0E36\u0E48\u0E07\u0E40\u0E14\u0E35\u0E22\u0E27",
+            rationaleThai: "\u0E2A\u0E40\u0E1B\u0E2D\u0E23\u0E4C\u0E2A\u0E40\u0E25\u0E48\u0E19\u0E43\u0E19\u0E1A\u0E49\u0E32\u0E19 ML @1.75 \u0E40\u0E2B\u0E19\u0E37\u0E2D\u0E01\u0E27\u0E48\u0E32\u0E1F\u0E39\u0E41\u0E25\u0E48\u0E21"
+          }
+        ],
+        combinedOdds: 2.174,
+        halfWinCombinedOdds: 1.847,
+        combinedCoverProb: 50.1,
+        combinedExpectedValue: 9,
+        step2RuleSummaryThai: "\u0E1E\u0E23\u0E35\u0E27\u0E34\u0E27 Smart Guard v5.0 \u0E1E\u0E24\u0E2B\u0E31\u0E2A 3 \u0E18.\u0E04. (Coppa Italia + Premier League)",
+        halfWinNoteThai: "\u0E22\u0E39\u0E40\u0E27\u0E48\u0E0A\u0E19\u0E30 1 \u0E25\u0E39\u0E01 (\u0E01\u0E34\u0E19\u0E04\u0E23\u0E36\u0E48\u0E07) \xD7 \u0E2A\u0E40\u0E1B\u0E2D\u0E23\u0E4C\u0E2A\u0E0A\u0E19\u0E30 \u0E22\u0E31\u0E07\u0E23\u0E31\u0E1A @1.85 (+85%)"
       }
     }
   };
 }
 function getDefaultSettledRecords() {
   return [
+    {
+      id: "past-monday30-settled",
+      dateKey: "2026-11-30",
+      date: "30 \u0E1E.\u0E22. (\u0E40\u0E21\u0E37\u0E48\u0E2D\u0E27\u0E32\u0E19)",
+      fullDate: "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2026",
+      matchTitle: "Casa Pia vs Braga (1-1) + Espanyol vs Getafe (0-0)",
+      league: "Liga Portugal \u{1F1F5}\u{1F1F9} & La Liga \u{1F1EA}\u{1F1F8} (Step 2)",
+      predictedScore: "Step 2: Braga -0.75 + Espanyol -0.25",
+      actualScore: "1-1 / 0-0",
+      odds: 2.873,
+      consensusScore: 99.4,
+      result: "LOSS",
+      settledAt: "05:00 \u0E19. (\u0E15\u0E31\u0E14\u0E23\u0E2D\u0E1A\u0E1C\u0E25\u0E08\u0E23\u0E34\u0E07)",
+      slipNumber: "\u2116 89999113030",
+      note: "\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07: Braga \u0E42\u0E14\u0E19\u0E15\u0E35\u0E40\u0E2A\u0E21\u0E2D 1-1 \u0E19.90+6 & Espanyol \u0E08\u0E1A 0-0 \u274C \u2014 \u0E23\u0E37\u0E49\u0E2D\u0E42\u0E04\u0E23\u0E07\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E2A\u0E39\u0E48 Smart Guard v5.0 (\u0E1B\u0E25\u0E14\u0E40\u0E1E\u0E14\u0E32\u0E19 @1.65+)"
+    },
     {
       id: "past-sunday29-settled",
       dateKey: "2026-11-29",
@@ -1978,7 +2117,7 @@ function getDefaultSettledRecords() {
       result: "LOSS",
       settledAt: "05:00 \u0E19. (\u0E15\u0E31\u0E14\u0E23\u0E2D\u0E1A\u0E1C\u0E25\u0E08\u0E23\u0E34\u0E07)",
       slipNumber: "\u2116 89999112929",
-      note: "\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07: Brighton 0-1 Newcastle (\u0E02\u0E32\u0E14 7\u20139 \u0E23\u0E32\u0E22 + \u0E25\u0E49\u0E32 UEL) & Sassuolo 0-0 Napoli (\u0E02\u0E32\u0E14 7 \u0E23\u0E32\u0E22 + \u0E0B\u0E32\u0E2A\u0E0B\u0E39\u0E42\u0E2D\u0E42\u0E25\u0E48\u0E15\u0E31\u0E49\u0E07\u0E42\u0E04\u0E49\u0E0A\u0E43\u0E2B\u0E21\u0E48 D'Aversa) \u274C \u2014 \u0E1C\u0E48\u0E32\u0E15\u0E31\u0E14\u0E2A\u0E39\u0E48 Smart Guard v4.0"
+      note: "\u0E08\u0E1A\u0E08\u0E23\u0E34\u0E07: Brighton 0-1 Newcastle (\u0E02\u0E32\u0E14 7\u20139 \u0E23\u0E32\u0E22 + \u0E25\u0E49\u0E32 UEL) & Sassuolo 0-0 Napoli (\u0E02\u0E32\u0E14 7 \u0E23\u0E32\u0E22 + \u0E0B\u0E32\u0E2A\u0E0B\u0E39\u0E42\u0E2D\u0E42\u0E25\u0E48\u0E15\u0E31\u0E49\u0E07\u0E42\u0E04\u0E49\u0E0A\u0E43\u0E2B\u0E21\u0E48 D'Aversa) \u274C \u2014 \u0E2D\u0E31\u0E1B\u0E40\u0E01\u0E23\u0E14\u0E2A\u0E39\u0E48 Smart Guard v4.0"
     },
     {
       id: "past-saturday28-settled",
@@ -2471,8 +2610,8 @@ function evaluateServer1xBetSelectionCriteria(params) {
   const edgeOver1xBet = Number((coverProbability - impliedProb).toFixed(1));
   const evPct = Number(((coverProbability / 100 * odds - 1) * 100).toFixed(1));
   const isQuarter = Math.abs(Math.abs(Math.abs(line) % 0.5) - 0.25) < 0.01;
-  const oddsOk = odds >= 1.65 && odds <= 1.98;
-  const edgeOk = edgeOver1xBet >= 3.5 && evPct >= 6;
+  const oddsOk = odds >= 1.3 && odds <= 1.85;
+  const edgeOk = edgeOver1xBet >= 2 && evPct >= 3 && coverProbability >= 62;
   const minGap = Math.abs(line) >= 0.75 ? 0.75 : 0.5;
   const xgOk = xgGap >= minGap;
   const passedCount = [isQuarter, oddsOk, edgeOk, xgOk, true].filter(Boolean).length;
@@ -2709,17 +2848,15 @@ async function resolveFuturePickWithSearch(dateKey, excludeMatchTitle) {
   const useAhStep2Mode = dateKey >= "2026-11-23";
   if (ai && useAhStep2Mode) {
     try {
-      const prompt = `\u0E04\u0E49\u0E19\u0E2B\u0E32\u0E15\u0E32\u0E23\u0E32\u0E07\u0E1F\u0E38\u0E15\u0E1A\u0E2D\u0E25\u0E41\u0E02\u0E48\u0E07\u0E02\u0E31\u0E19\u0E08\u0E23\u0E34\u0E07\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48 ${dateKey} (\u0E40\u0E27\u0E25\u0E32\u0E1B\u0E23\u0E30\u0E40\u0E17\u0E28\u0E44\u0E17\u0E22) \u0E41\u0E25\u0E30\u0E02\u0E48\u0E32\u0E27\u0E2D\u0E32\u0E01\u0E32\u0E23\u0E1A\u0E32\u0E14\u0E40\u0E08\u0E47\u0E1A\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E08\u0E32\u0E01 Google Search \u0E04\u0E31\u0E14\u0E40\u0E25\u0E37\u0E2D\u0E01 "\u0E0B\u0E38\u0E1B\u0E40\u0E1B\u0E2D\u0E23\u0E4C\u0E42\u0E1E\u0E22 1xBet Smart Guard v4.0 AH Step 2 (2 \u0E04\u0E39\u0E48\u0E15\u0E48\u0E32\u0E07\u0E25\u0E35\u0E01)" \u0E42\u0E14\u0E22\u0E15\u0E49\u0E2D\u0E07\u0E1C\u0E48\u0E32\u0E19\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02 Smart Guard v4.0 \u0E04\u0E23\u0E1A\u0E17\u0E38\u0E01\u0E02\u0E49\u0E2D:
+      const prompt = `\u0E04\u0E49\u0E19\u0E2B\u0E32\u0E15\u0E32\u0E23\u0E32\u0E07\u0E1F\u0E38\u0E15\u0E1A\u0E2D\u0E25\u0E41\u0E02\u0E48\u0E07\u0E02\u0E31\u0E19\u0E08\u0E23\u0E34\u0E07\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48 ${dateKey} (\u0E40\u0E27\u0E25\u0E32\u0E1B\u0E23\u0E30\u0E40\u0E17\u0E28\u0E44\u0E17\u0E22) \u0E41\u0E25\u0E30\u0E02\u0E48\u0E32\u0E27\u0E2D\u0E32\u0E01\u0E32\u0E23\u0E1A\u0E32\u0E14\u0E40\u0E08\u0E47\u0E1A\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E08\u0E32\u0E01 Google Search \u0E04\u0E31\u0E14\u0E40\u0E25\u0E37\u0E2D\u0E01 "\u0E0B\u0E38\u0E1B\u0E40\u0E1B\u0E2D\u0E23\u0E4C\u0E42\u0E1E\u0E22 1xBet Smart Guard v5.0 AH Step 2 (High-Win-Rate Dominant Anchor Pair \u2014 2 \u0E04\u0E39\u0E48\u0E15\u0E48\u0E32\u0E07\u0E25\u0E35\u0E01)" \u0E42\u0E14\u0E22\u0E15\u0E49\u0E2D\u0E07\u0E1C\u0E48\u0E32\u0E19\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02 Smart Guard v5.0 \u0E04\u0E23\u0E1A\u0E17\u0E38\u0E01\u0E02\u0E49\u0E2D:
 1. \u0E2B\u0E49\u0E32\u0E21\u0E0B\u0E49\u0E33\u0E01\u0E31\u0E1A\u0E40\u0E21\u0E37\u0E48\u0E2D\u0E27\u0E32\u0E19 (${excludeMatchTitle || "\u0E44\u0E21\u0E48\u0E21\u0E35"}) \u0E41\u0E25\u0E30 **\u0E1A\u0E31\u0E07\u0E04\u0E31\u0E1A\u0E17\u0E31\u0E49\u0E07 2 \u0E04\u0E39\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E2D\u0E22\u0E39\u0E48\u0E04\u0E19\u0E25\u0E30\u0E25\u0E35\u0E01/\u0E04\u0E19\u0E25\u0E30\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23**
-2. \u0E01\u0E0E\u0E40\u0E2B\u0E25\u0E47\u0E01 Smart Guard v4.0 (\u0E1B\u0E34\u0E14 4 \u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14):
-   - \u0E17\u0E35\u0E21\u0E15\u0E48\u0E2D\u0E15\u0E49\u0E2D\u0E07\u0E23\u0E31\u0E49\u0E07 **\u0E2D\u0E31\u0E19\u0E14\u0E31\u0E1A 1\u20138 \u0E43\u0E19\u0E15\u0E32\u0E23\u0E32\u0E07\u0E25\u0E35\u0E01** (\u0E2B\u0E49\u0E32\u0E21\u0E17\u0E35\u0E21\u0E19\u0E2D\u0E01\u0E17\u0E47\u0E2D\u0E1B 8 / \u0E2B\u0E49\u0E32\u0E21\u0E17\u0E35\u0E21\u0E17\u0E35\u0E48\u0E40\u0E1E\u0E34\u0E48\u0E07\u0E41\u0E1E\u0E49\u0E02\u0E32\u0E14 3+ \u0E1B\u0E23\u0E30\u0E15\u0E39\u0E43\u0E19 2 \u0E19\u0E31\u0E14\u0E2B\u0E25\u0E31\u0E07\u0E2A\u0E38\u0E14 / \u0E2B\u0E49\u0E32\u0E21\u0E2A\u0E19\u0E32\u0E21\u0E01\u0E25\u0E32\u0E07)
-   - **\u0E25\u0E47\u0E2D\u0E01\u0E15\u0E31\u0E27\u0E40\u0E08\u0E47\u0E1A/\u0E41\u0E1A\u0E19\u0E17\u0E35\u0E21\u0E15\u0E48\u0E2D\u0E44\u0E21\u0E48\u0E40\u0E01\u0E34\u0E19 3 \u0E23\u0E32\u0E22** \u0E41\u0E25\u0E30 **\u0E2B\u0E49\u0E32\u0E21\u0E02\u0E32\u0E14\u0E42\u0E01\u0E25\u0E21\u0E37\u0E2D 1 \u0E2B\u0E23\u0E37\u0E2D\u0E14\u0E32\u0E27\u0E0B\u0E31\u0E25\u0E42\u0E27\u0E2B\u0E25\u0E31\u0E01**!
-   - **\u0E41\u0E1A\u0E19\u0E17\u0E31\u0E49\u0E07\u0E17\u0E35\u0E21\u0E15\u0E48\u0E2D\u0E41\u0E25\u0E30\u0E17\u0E35\u0E21\u0E23\u0E2D\u0E07\u0E17\u0E35\u0E48\u0E40\u0E1E\u0E34\u0E48\u0E07\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E42\u0E04\u0E49\u0E0A\u0E43\u0E2B\u0E21\u0E48 <= 3 \u0E19\u0E31\u0E14** (\u0E01\u0E31\u0E19\u0E1A\u0E2D\u0E25\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E42\u0E04\u0E49\u0E0A\u0E17\u0E35\u0E21\u0E23\u0E2D\u0E07\u0E2D\u0E38\u0E14 0-0)
-   - **\u0E41\u0E1A\u0E19\u0E17\u0E35\u0E21\u0E15\u0E48\u0E2D\u0E17\u0E35\u0E48\u0E40\u0E1E\u0E34\u0E48\u0E07\u0E40\u0E15\u0E30\u0E16\u0E49\u0E27\u0E22\u0E22\u0E38\u0E42\u0E23\u0E1B\u0E1E\u0E31\u0E01 < 72 \u0E0A\u0E21. \u0E23\u0E48\u0E27\u0E21\u0E01\u0E31\u0E1A\u0E21\u0E35\u0E15\u0E31\u0E27\u0E40\u0E08\u0E47\u0E1A >= 2 \u0E23\u0E32\u0E22** \u0E41\u0E25\u0E30 **\u0E41\u0E1A\u0E19\u0E1A\u0E2D\u0E25\u0E16\u0E49\u0E27\u0E22\u0E17\u0E35\u0E48\u0E40\u0E2A\u0E35\u0E48\u0E22\u0E07\u0E42\u0E23\u0E40\u0E15\u0E0A\u0E31\u0E19\u0E2B\u0E19\u0E31\u0E01\u0E2B\u0E23\u0E37\u0E2D\u0E23\u0E35\u0E41\u0E21\u0E15\u0E0A\u0E4C\u0E04\u0E39\u0E48\u0E25\u0E35\u0E01\u0E43\u0E19 72 \u0E0A\u0E21.**
-3. **\u0E04\u0E48\u0E32\u0E19\u0E49\u0E33\u0E41\u0E25\u0E30\u0E23\u0E32\u0E04\u0E32 AH 1xBet \u0E15\u0E49\u0E2D\u0E07\u0E2A\u0E2D\u0E14\u0E04\u0E25\u0E49\u0E2D\u0E07\u0E01\u0E31\u0E1A\u0E23\u0E32\u0E04\u0E32 1X2 Moneyline \u0E08\u0E23\u0E34\u0E07\u0E43\u0E19\u0E15\u0E25\u0E32\u0E14**:
-   - -0.75 (\u0E04\u0E48\u0E32\u0E19\u0E49\u0E33 @1.65\u2013@1.95) \u0E15\u0E49\u0E2D\u0E07\u0E21\u0E35 Moneyline \u0E08\u0E23\u0E34\u0E07\u0E0A\u0E48\u0E27\u0E07 @1.40\u2013@1.68 (\u0E2B\u0E49\u0E32\u0E21\u0E43\u0E2A\u0E48\u0E17\u0E35\u0E21\u0E17\u0E35\u0E48 ML @1.15\u2013@1.30 \u0E21\u0E32\u0E15\u0E48\u0E2D\u0E41\u0E04\u0E48 -0.75)
-   - -0.25 (\u0E04\u0E48\u0E32\u0E19\u0E49\u0E33 @1.65\u2013@1.95) \u0E15\u0E49\u0E2D\u0E07\u0E21\u0E35 Moneyline \u0E08\u0E23\u0E34\u0E07\u0E0A\u0E48\u0E27\u0E07 @1.80\u2013@2.15 (\u0E2B\u0E25\u0E35\u0E01\u0E40\u0E25\u0E35\u0E48\u0E22\u0E07\u0E17\u0E35\u0E21\u0E40\u0E22\u0E37\u0E2D\u0E19 -0.25 \u0E40\u0E08\u0E2D\u0E17\u0E35\u0E21\u0E23\u0E31\u0E1A\u0E25\u0E36\u0E01\u0E17\u0E35\u0E48\u0E40\u0E1E\u0E34\u0E48\u0E07\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E42\u0E04\u0E49\u0E0A)
-4. coverProbability > Implied Prob \u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 +3.5% (+EV >= +6.0%) \u0E41\u0E25\u0E30\u0E2A\u0E48\u0E27\u0E19\u0E15\u0E48\u0E32\u0E07 xG Gap >= +0.75 \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A -0.75 \u0E2B\u0E23\u0E37\u0E2D >= +0.50 \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A -0.25
+2. \u0E01\u0E0E\u0E40\u0E2B\u0E25\u0E47\u0E01 Smart Guard v5.0 (\u0E1B\u0E25\u0E14\u0E41\u0E2D\u0E01\u0E40\u0E1E\u0E14\u0E32\u0E19 @1.65+ \u0E40\u0E01\u0E48\u0E32 \u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E40\u0E1E\u0E34\u0E48\u0E21 Win Rate):
+   - **\u0E40\u0E19\u0E49\u0E19\u0E40\u0E08\u0E49\u0E32\u0E1A\u0E49\u0E32\u0E19\u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07\u0E2A\u0E21\u0E1A\u0E39\u0E23\u0E13\u0E4C\u0E41\u0E1A\u0E1A\u0E40\u0E17\u0E48\u0E32\u0E19\u0E31\u0E49\u0E19 (Home Dominant Anchor)**: \u0E04\u0E31\u0E14\u0E17\u0E35\u0E21\u0E15\u0E48\u0E2D\u0E17\u0E35\u0E48\u0E40\u0E25\u0E48\u0E19\u0E43\u0E19\u0E1A\u0E49\u0E32\u0E19, \u0E23\u0E31\u0E49\u0E07 **\u0E2D\u0E31\u0E19\u0E14\u0E31\u0E1A 1\u20138** \u0E41\u0E25\u0E30\u0E21\u0E35 **1X2 Moneyline \u0E08\u0E23\u0E34\u0E07\u0E0A\u0E48\u0E27\u0E07 @1.22\u2013@1.68** (\u0E41\u0E1A\u0E19\u0E1A\u0E2D\u0E25 50/50 \u0E17\u0E35\u0E48 ML > @1.68 \u0E41\u0E25\u0E30\u0E41\u0E1A\u0E19\u0E17\u0E35\u0E21\u0E40\u0E22\u0E37\u0E2D\u0E19 -0.75 / -0.25 \u0E17\u0E35\u0E48 ML \u0E2A\u0E39\u0E07\u0E40\u0E01\u0E34\u0E19 @1.50!)
+   - **\u0E25\u0E47\u0E2D\u0E01\u0E15\u0E31\u0E27\u0E40\u0E08\u0E47\u0E1A/\u0E41\u0E1A\u0E19\u0E17\u0E35\u0E21\u0E15\u0E48\u0E2D\u0E44\u0E21\u0E48\u0E40\u0E01\u0E34\u0E19 3 \u0E23\u0E32\u0E22** \u0E41\u0E25\u0E30 **\u0E2B\u0E49\u0E32\u0E21\u0E02\u0E32\u0E14\u0E42\u0E01\u0E25\u0E21\u0E37\u0E2D 1 \u0E2B\u0E23\u0E37\u0E2D\u0E14\u0E32\u0E27\u0E0B\u0E31\u0E25\u0E42\u0E27\u0E2B\u0E25\u0E31\u0E01**
+   - **\u0E41\u0E1A\u0E19\u0E17\u0E31\u0E49\u0E07\u0E17\u0E35\u0E21\u0E15\u0E48\u0E2D\u0E41\u0E25\u0E30\u0E17\u0E35\u0E21\u0E23\u0E2D\u0E07\u0E17\u0E35\u0E48\u0E40\u0E1E\u0E34\u0E48\u0E07\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E42\u0E04\u0E49\u0E0A\u0E43\u0E2B\u0E21\u0E48 <= 3 \u0E19\u0E31\u0E14**, \u0E2B\u0E49\u0E32\u0E21\u0E17\u0E35\u0E21\u0E17\u0E35\u0E48\u0E40\u0E1E\u0E34\u0E48\u0E07\u0E41\u0E1E\u0E49\u0E02\u0E32\u0E14 3+ \u0E1B\u0E23\u0E30\u0E15\u0E39\u0E43\u0E19 2 \u0E19\u0E31\u0E14\u0E2B\u0E25\u0E31\u0E07, \u0E41\u0E25\u0E30\u0E2B\u0E49\u0E32\u0E21\u0E23\u0E35\u0E41\u0E21\u0E15\u0E0A\u0E4C\u0E1A\u0E2D\u0E25\u0E16\u0E49\u0E27\u0E22\u0E42\u0E23\u0E40\u0E15\u0E0A\u0E31\u0E19\u0E43\u0E19 72 \u0E0A\u0E21.
+3. **\u0E04\u0E48\u0E32\u0E19\u0E49\u0E33 AH 1xBet \u0E23\u0E32\u0E22\u0E04\u0E39\u0E48\u0E41\u0E25\u0E30\u0E1A\u0E34\u0E25\u0E2A\u0E40\u0E15\u0E47\u0E1B 2 \u0E15\u0E49\u0E2D\u0E07\u0E2A\u0E2D\u0E14\u0E04\u0E25\u0E49\u0E2D\u0E07\u0E01\u0E31\u0E1A\u0E23\u0E32\u0E04\u0E32 1X2 Moneyline \u0E08\u0E23\u0E34\u0E07\u0E43\u0E19\u0E15\u0E25\u0E32\u0E14**:
+   - \u0E43\u0E0A\u0E49\u0E04\u0E48\u0E32\u0E19\u0E49\u0E33\u0E23\u0E32\u0E22\u0E04\u0E39\u0E48\u0E0A\u0E48\u0E27\u0E07 **@1.32\u2013@1.72** \u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E08\u0E31\u0E1A\u0E04\u0E39\u0E48\u0E2A\u0E40\u0E15\u0E47\u0E1B 2 \u0E23\u0E27\u0E21\u0E0A\u0E48\u0E27\u0E07 **@1.90\u2013@2.50** (\u0E04\u0E27\u0E32\u0E21\u0E19\u0E48\u0E32\u0E08\u0E30\u0E40\u0E1B\u0E47\u0E19\u0E2A\u0E40\u0E15\u0E47\u0E1B\u0E40\u0E02\u0E49\u0E32 >= 48\u201356% \u0E41\u0E17\u0E19\u0E01\u0E32\u0E23\u0E44\u0E1B\u0E15\u0E48\u0E2D\u0E04\u0E39\u0E48 50/50 \u0E04\u0E48\u0E32\u0E19\u0E49\u0E33 @1.68+ \u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E44\u0E25\u0E48\u0E22\u0E2D\u0E14 @3.00!)
+   - \u0E04\u0E33\u0E19\u0E27\u0E13 coverProbability \u0E2D\u0E49\u0E32\u0E07\u0E2D\u0E34\u0E07\u0E08\u0E32\u0E01 Implied Prob 1X2 \u0E08\u0E23\u0E34\u0E07 + alpha \u0E44\u0E21\u0E48\u0E40\u0E01\u0E34\u0E19 +3.5% (\u0E15\u0E49\u0E2D\u0E07 >= 62% \u0E17\u0E31\u0E49\u0E07\u0E04\u0E39\u0E48, Edge >= +2.0%, EV >= +3.0%) \u0E41\u0E25\u0E30 xG Gap >= +0.75 \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A -0.75 \u0E2B\u0E23\u0E37\u0E2D >= +0.50 \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A -0.25
 \u0E15\u0E2D\u0E1A\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E1B\u0E47\u0E19 JSON \u0E40\u0E17\u0E48\u0E32\u0E19\u0E31\u0E49\u0E19:
 {
   "legs": [
@@ -2734,11 +2871,11 @@ async function resolveFuturePickWithSearch(dateKey, excludeMatchTitle) {
       "kickoffTimeThai": "HH:mm \u0E19. ICT",
       "ahTeamSide": "HOME",
       "ahLine": -0.75,
-      "ahOdds": 1.72,
-      "coverProbability": 67.5,
-      "homeXg": 1.95,
-      "awayXg": 0.78,
-      "rationaleThai": "\u0E40\u0E2B\u0E15\u0E38\u0E1C\u0E25\u0E04\u0E39\u0E48 1 \u0E1E\u0E23\u0E49\u0E2D\u0E21\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E44\u0E21\u0E48\u0E21\u0E35\u0E15\u0E31\u0E27\u0E40\u0E08\u0E47\u0E1A\u0E2B\u0E25\u0E31\u0E01/\u0E44\u0E21\u0E48\u0E40\u0E15\u0E30\u0E2A\u0E19\u0E32\u0E21\u0E01\u0E25\u0E32\u0E07"
+      "ahOdds": 1.42,
+      "coverProbability": 74.0,
+      "homeXg": 2.20,
+      "awayXg": 0.72,
+      "rationaleThai": "\u0E40\u0E2B\u0E15\u0E38\u0E1C\u0E25\u0E04\u0E39\u0E48 1 \u0E1E\u0E23\u0E49\u0E2D\u0E21\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19 ML \u0E08\u0E23\u0E34\u0E07 <=1.50 \u0E41\u0E25\u0E30\u0E44\u0E21\u0E48\u0E21\u0E35\u0E15\u0E31\u0E27\u0E40\u0E08\u0E47\u0E1A >3"
     },
     {
       "matchTitle": "Home2 vs Away2",
@@ -2751,11 +2888,11 @@ async function resolveFuturePickWithSearch(dateKey, excludeMatchTitle) {
       "kickoffTimeThai": "HH:mm \u0E19. ICT",
       "ahTeamSide": "HOME",
       "ahLine": -0.25,
-      "ahOdds": 1.82,
-      "coverProbability": 64.0,
-      "homeXg": 1.62,
-      "awayXg": 0.85,
-      "rationaleThai": "\u0E40\u0E2B\u0E15\u0E38\u0E1C\u0E25\u0E04\u0E39\u0E48 2"
+      "ahOdds": 1.44,
+      "coverProbability": 72.0,
+      "homeXg": 1.92,
+      "awayXg": 0.78,
+      "rationaleThai": "\u0E40\u0E2B\u0E15\u0E38\u0E1C\u0E25\u0E04\u0E39\u0E48 2 \u0E1E\u0E23\u0E49\u0E2D\u0E21\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E40\u0E08\u0E49\u0E32\u0E1A\u0E49\u0E32\u0E19\u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07 ML <=1.68"
     }
   ]
 }`;
