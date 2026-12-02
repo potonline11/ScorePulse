@@ -1128,6 +1128,143 @@ export const DAILY_SCREENING_CANDIDATES_DEC01: AsianHandicapCandidate[] = [
 ];
 
 /**
+ * Smart Guard v6.0 — "ONE MATCH SUPER WIN" (Single Match 1xBet AH -0.75 Only)
+ * Effective from Thursday 3 Dec 2026 onwards:
+ * Eliminates the 2nd leg parlay drag (after Leg 1 hit 3 of last 4 days while Leg 2 killed Step 2).
+ * Selects ONLY the single safest, highest-conviction Home Dominant Anchor at 1xBet line -0.75.
+ */
+export const ONE_MATCH_SUPER_WIN_RULES = {
+  MODE: 'ONE_MATCH_SUPER_WIN' as const,
+  VERSION: 'Smart Guard v6.0',
+  FIXED_LINE: -0.75,
+  MIN_ODDS: 1.32,
+  MAX_ODDS: 1.85,
+  MAX_FAV_ML_ODDS: 1.60,
+  MIN_COVER_PROB_PCT: 66.0,
+  MIN_XG_GAP: 0.95,
+  HOME_ANCHOR_ONLY: true,
+  MAX_KEY_INJURIES: 3,
+};
+
+/**
+ * Thursday 3 Dec 2026 — One Match Super Win (1xBet AH -0.75) 5-Match Screening Matrix
+ * Cuts out Tottenham vs Fulham (ML 1.90 London derby coin-flip) and Copa del Rey away banana-skin ties.
+ * Winner #1: Juventus vs Sassuolo — Juventus -0.75 [1 (-0.75) @1.45]
+ */
+export const DAILY_SCREENING_CANDIDATES_DEC03: AsianHandicapCandidate[] = [
+  {
+    id: 'cand-dec03-juventus-sassuolo',
+    matchTitle: 'Juventus vs Sassuolo',
+    league: 'Coppa Italia 🇮🇹 (รอบ 16 ทีม)',
+    kickoffThai: '03:00 น. (คืนพฤหัส 3 ธ.ค.)',
+    recommendedLine: 'Juventus -0.75 [ปุ่ม 1 (-0.75)]',
+    lineValue: -0.75,
+    teamSide: 'HOME',
+    buttonLabel: '1 (-0.75)',
+    odds: 1.45,
+    homeXg: 2.18,
+    awayXg: 0.78,
+    xgGap: 1.40,
+    winProbability: 74.2,
+    impliedProbPct: 69.0,
+    edgeOver1xBetPct: 5.2,
+    confidenceScore: 99.6,
+    isSelectedTopPick: true,
+    passes1xBetGate: true,
+    verdictThai:
+      '👑 ONE MATCH SUPER WIN อันดับ 1 (ผ่านเกณฑ์ v6.0 ครบ 100%): ยูเวนตุสเล่นในบ้าน Allianz Stadium ML จริง @1.32 ขุมกำลังแกนหลักครบ (Bremer, Koopmeiners, Douglas Luiz, Conceição, Kolo Muani) xG Gap +1.40 ชนะ 1 ลูกกินครึ่ง / ชนะ 2+ ลูกกินเต็ม!',
+  },
+  {
+    id: 'cand-dec03-tottenham-fulham',
+    matchTitle: 'Tottenham Hotspur vs Fulham',
+    league: 'Premier League 🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    kickoffThai: '03:00 น. (คืนพฤหัส 3 ธ.ค.)',
+    recommendedLine: 'Tottenham -0.25 [ปุ่ม 1 (-0.25)]',
+    lineValue: -0.25,
+    teamSide: 'HOME',
+    buttonLabel: '1 (-0.25)',
+    odds: 1.56,
+    homeXg: 1.82,
+    awayXg: 1.06,
+    xgGap: 0.76,
+    winProbability: 54.0,
+    impliedProbPct: 64.1,
+    edgeOver1xBetPct: -10.1,
+    confidenceScore: 58.0,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'ตัดทิ้งโดย Smart Guard v6.0 (ดาร์บี้ลอนดอน ML @1.90 สูงเกินเพดาน!): ราคา ML แท้ @1.90 โอกาสชนะแค่ ~52% เสี่ยงดึงบิลพังเหมือนขา 2 ใน Step 2 (Man Utd / Como) ตัดออกเพื่อเน้นเดี่ยวคู่เดียวชัวร์สุด!',
+  },
+  {
+    id: 'cand-dec03-coria-valencia',
+    matchTitle: 'CD Coria vs Valencia',
+    league: 'Copa del Rey 🇪🇸',
+    kickoffThai: '03:00 น. (คืนพฤหัส 3 ธ.ค.)',
+    recommendedLine: 'Valencia -0.75 [ปุ่ม 2 (-0.75)]',
+    lineValue: -0.75,
+    teamSide: 'AWAY',
+    buttonLabel: '2 (-0.75)',
+    odds: 1.48,
+    homeXg: 0.70,
+    awayXg: 1.68,
+    xgGap: 0.98,
+    winProbability: 62.5,
+    impliedProbPct: 67.6,
+    edgeOver1xBetPct: -5.1,
+    confidenceScore: 63.0,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'ตัดทิ้งโดย Smart Guard v6.0 (ทีมเยือนบอลถ้วยสนามหญ้าเทียม/โรเตชัน): บาเลนเซียต้องออกไปเยือนสนามเล็กและจัดชุดสำรอง ผิดกฎ Home Dominant Anchor',
+  },
+  {
+    id: 'cand-dec03-paso-sevilla',
+    matchTitle: 'Atlético Paso vs Sevilla',
+    league: 'Copa del Rey 🇪🇸',
+    kickoffThai: '03:00 น. (คืนพฤหัส 3 ธ.ค.)',
+    recommendedLine: 'Sevilla -0.75 [ปุ่ม 2 (-0.75)]',
+    lineValue: -0.75,
+    teamSide: 'AWAY',
+    buttonLabel: '2 (-0.75)',
+    odds: 1.50,
+    homeXg: 0.72,
+    awayXg: 1.64,
+    xgGap: 0.92,
+    winProbability: 61.0,
+    impliedProbPct: 66.7,
+    edgeOver1xBetPct: -5.7,
+    confidenceScore: 61.5,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'ตัดทิ้งโดย Smart Guard v6.0 (เยือนเกาะคานารี + เดินทางไกล): เซบีย่าต้องบินไปเยือนเกาะ La Palma สภาพสนามและโรเตชันเสี่ยงยิงขาดยาก',
+  },
+  {
+    id: 'cand-dec03-jaen-osasuna',
+    matchTitle: 'Real Jaén vs Osasuna',
+    league: 'Copa del Rey 🇪🇸',
+    kickoffThai: '02:00 น. (คืนพฤหัส 3 ธ.ค.)',
+    recommendedLine: 'Osasuna -0.75 [ปุ่ม 2 (-0.75)]',
+    lineValue: -0.75,
+    teamSide: 'AWAY',
+    buttonLabel: '2 (-0.75)',
+    odds: 1.52,
+    homeXg: 0.74,
+    awayXg: 1.62,
+    xgGap: 0.88,
+    winProbability: 60.5,
+    impliedProbPct: 65.8,
+    edgeOver1xBetPct: -5.3,
+    confidenceScore: 60.0,
+    isSelectedTopPick: false,
+    passes1xBetGate: false,
+    verdictThai:
+      'ตัดทิ้งโดย Smart Guard v6.0 (เกมเยือนบอลถ้วย): โอซาซูน่าเป็นทีมเยือน ผิดเกณฑ์ Home Anchor Only และ xG Gap ต่ำกว่า +0.95',
+  },
+];
+
+/**
  * Screens matches from the fixture pool using Smart Guard v5.0 (market-calibrated probabilities + Home Dominance + High-Win-Rate @1.30–@1.85 range),
  * returning qualified picks (preventing coin-flip ML >1.68 parlays).
  */

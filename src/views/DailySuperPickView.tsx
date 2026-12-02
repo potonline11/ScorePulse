@@ -30,6 +30,8 @@ import {
   SUPER_PICK_TUESDAY_1,
   SUPER_PICK_WEDNESDAY_2,
   SUPER_PICK_THURSDAY_3,
+  SUPER_PICK_FRIDAY_4,
+  SUPER_PICK_SATURDAY_5,
   SUPER_PICK_MONDAY_16,
   SUPER_PICK_SUNDAY_15,
   SUPER_PICK_SATURDAY_14,
@@ -40,6 +42,8 @@ import {
   SUPER_PICK_MONDAY_9,
   SUPER_PICK_SUNDAY_8,
   SUPER_PICK_SATURDAY_7,
+  SETTLED_WEDNESDAY_2_RECORD,
+  SETTLED_TUESDAY_1_RECORD,
   SETTLED_MONDAY_30_RECORD,
   SETTLED_SUNDAY_29_RECORD,
   SETTLED_SATURDAY_28_RECORD,
@@ -96,6 +100,7 @@ import {
   DAILY_SCREENING_CANDIDATES_NOV29,
   DAILY_SCREENING_CANDIDATES_NOV30,
   DAILY_SCREENING_CANDIDATES_DEC01,
+  DAILY_SCREENING_CANDIDATES_DEC03,
   evaluateOneXBetCriteria,
   screenMatchesBy1xBetCriteria,
   rollStep2PairFromMatches,
@@ -629,6 +634,8 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
 
   // Dynamic history starting from server-settled records & all verified settled days (most recent first)
   const baseHistory = [
+    SETTLED_WEDNESDAY_2_RECORD,
+    SETTLED_TUESDAY_1_RECORD,
     SETTLED_MONDAY_30_RECORD,
     SETTLED_SUNDAY_29_RECORD,
     SETTLED_SATURDAY_28_RECORD,
@@ -696,15 +703,18 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
     if (isStep2Record) {
       return {
         side,
+        lineUsed: -0.75,
         settled: null,
         isStep2Record: true,
         isAhWin: h.result === 'WIN',
       };
     }
-    // Evaluate against real 1xBet quarter-line Asian Handicap (-0.25)
-    const settled = settleAsianHandicapFromScore(h.actualScore, side.teamSide, -0.25);
+    const lineUsed = h.predictedScore && h.predictedScore.includes('-0.75') ? -0.75 : -0.25;
+    // Evaluate against real 1xBet quarter-line Asian Handicap (-0.75 for One Match Super Win, -0.25 legacy)
+    const settled = settleAsianHandicapFromScore(h.actualScore, side.teamSide, lineUsed);
     return {
       side,
+      lineUsed,
       settled,
       isStep2Record: false,
       isAhWin: (settled?.profitFactor ?? 0) > 0,
@@ -1588,7 +1598,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap text-[11px]">
                 <span className="font-black uppercase tracking-wider text-slate-950 bg-gradient-to-r from-amber-400 to-emerald-400 px-2.5 py-0.5 rounded">
-                  🏆 ซุปเปอร์โพย 1xBet เอเชียนแฮนดิแคป (คัดเดี่ยว 1 คู่)
+                  👑 ONE MATCH SUPER WIN &bull; 1xBet AH ({ahPick.line}) คัดเดี่ยว 1 คู่ชัวร์สุด
                 </span>
                 <span className="font-mono font-bold text-emerald-300 tabular-nums">
                   Cover Prob {ahPick.coverProbability}% &middot; xG Gap +{ahPick.xgGap.toFixed(2)}
@@ -1624,15 +1634,20 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
 
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs sm:text-sm font-bold text-amber-400 font-mono whitespace-nowrap bg-amber-400/10 px-2.5 py-1.5 rounded-lg border border-amber-400/30 tabular-nums">
-                    ค่าน้ำ 1xBet: @{formatAhOdds(ahPick.odds)}
+                    กินเต็ม (2+ ลูก): @{formatAhOdds(ahPick.odds)}
                   </span>
+                  {ahPick.line === -0.75 && (
+                    <span className="text-xs font-bold text-sky-300 font-mono whitespace-nowrap bg-sky-500/10 px-2.5 py-1.5 rounded-lg border border-sky-400/35 tabular-nums">
+                      กินครึ่ง (1 ลูก): @{formatAhOdds(Number((1 + (ahPick.odds - 1) / 2).toFixed(3)))} (ไม่เสียทุน!)
+                    </span>
+                  )}
                   <span className="text-xs font-black text-emerald-300 bg-emerald-950/80 px-2.5 py-1.5 rounded-lg border border-emerald-500/40 whitespace-nowrap tabular-nums">
                     EV +{ahPick.expectedValue}%
                   </span>
                 </div>
               </div>
               <div className="text-[10px] text-sky-300/90 mt-1.5 font-medium">
-                📲 วิธีหาใน 1xBet: ค้นหาคู่ <strong className="text-white">{pick.matchTitle}</strong> &rarr; แถบ <strong className="text-white">เวลาปกติ</strong> &rarr; หมวด <strong className="text-emerald-300">เอเชียนแฮนดิแคป</strong> &rarr; กดปุ่ม <strong className="text-amber-300 font-mono">{formatOneXBetAhButton(ahPick.teamSide, ahPick.line)}</strong> (ราคา 1xBet เป็นราคาควบ .25/.75)
+                📲 วิธีหาใน 1xBet: ค้นหาคู่ <strong className="text-white">{pick.matchTitle}</strong> &rarr; แถบ <strong className="text-white">เวลาปกติ</strong> &rarr; หมวด <strong className="text-emerald-300">เอเชียนแฮนดิแคป</strong> &rarr; กดเดี่ยวปุ่มเดียว <strong className="text-amber-300 font-mono">{formatOneXBetAhButton(ahPick.teamSide, ahPick.line)}</strong> (เลิกต่อ 2 ขา!)
               </div>
             </div>
 
@@ -1641,7 +1656,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
               className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-400 hover:from-emerald-300 hover:to-sky-300 text-slate-950 font-black text-xs transition-all active:scale-95 shadow-lg shadow-emerald-500/25 cursor-pointer shrink-0 w-full sm:w-auto whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-[3]" />
-              <span>ใส่บิล 1xBet ({formatOneXBetAhButton(ahPick.teamSide, ahPick.line)})</span>
+              <span>ใส่บิลเดี่ยว 1xBet ({formatOneXBetAhButton(ahPick.teamSide, ahPick.line)})</span>
             </button>
           </div>
 
@@ -1807,6 +1822,83 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
           )}
         </div>
         )}
+
+          {/* Smart Guard v6.0 ONE MATCH SUPER WIN Pivot Banner & Dec 3 5-Match Screening Matrix */}
+          {(pick.id === SUPER_PICK_THURSDAY_3.id || pick.id === SUPER_PICK_FRIDAY_4.id || pick.id === SUPER_PICK_SATURDAY_5.id) && (
+            <div className="mt-4 space-y-3">
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-950/35 via-slate-950/90 to-emerald-950/35 border border-amber-400/60 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="font-black text-amber-300 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    <span>👑 ปรับโครงสร้างถาวร: ONE MATCH SUPER WIN (Smart Guard v6.0 • เดี่ยว 1 คู่ AH -0.75)</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-mono font-black text-[10px]">
+                    ตัดขา 2 ทิ้งถาวร • Win Rate ~74%
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-200 leading-relaxed">
+                  สถิติจริงพิสูจน์ชัด: ใน 4 รอบล่าสุด <strong className="text-emerald-300">ขา 1 แม่นถึง 3/4 คู่</strong> (Inter 4-0 ✅, Stuttgart 2-1 ✅, Liverpool 2-1 ✅) แต่ <strong className="text-rose-300">ขา 2 ดึงบิล Step 2 ตายซ้ำซาก</strong> (Man Utd 0-4 ❌, Como 0-2 ❌) — ตั้งแต่วันพฤหัส 3 ธ.ค. เป็นต้นไป ระบบยกเลิก Step 2 ถาวรและคัดเฉพาะ <strong className="text-amber-300">1 คู่ที่ชัวร์ที่สุดของวันราคา -0.75</strong> ชนะ 1 ลูกกินครึ่งไม่เสียทุน ชนะ 2+ ลูกกินเต็ม!
+                </p>
+              </div>
+
+              {pick.id === SUPER_PICK_THURSDAY_3.id && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between flex-wrap gap-1 text-[11px]">
+                    <span className="font-bold text-amber-300">
+                      📋 ตารางคัดกรอง ONE MATCH SUPER WIN พฤหัส 3 ธ.ค. (คัด 1 คู่ชัวร์สุดจาก 5 คู่ &bull; ตัด Tottenham &amp; บอลเยือน Copa del Rey ออก!)
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      เกณฑ์ v6.0: เจ้าบ้าน ML &le;@1.60 + ราคา -0.75 + xG Gap &ge;+0.95
+                    </span>
+                  </div>
+                  <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-slate-950/85 overflow-hidden text-[11px]">
+                    {DAILY_SCREENING_CANDIDATES_DEC03.map((cand) => (
+                      <div
+                        key={cand.id}
+                        className={`p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                          cand.isSelectedTopPick ? 'bg-emerald-950/35' : 'opacity-75'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span
+                              className={`font-black font-mono text-[10px] px-1.5 py-0.5 rounded ${
+                                cand.isSelectedTopPick
+                                  ? 'bg-amber-400 text-slate-950'
+                                  : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                              }`}
+                            >
+                              {cand.isSelectedTopPick ? '👑 ONE MATCH #1' : 'ตัดออก (v6.0)'}
+                            </span>
+                            <span className="font-bold text-white">{cand.matchTitle}</span>
+                            <span className="text-[10px] text-slate-400">{cand.league}</span>
+                            <span className="text-slate-400 font-mono text-[10px] tabular-nums">
+                              xG {cand.homeXg.toFixed(2)}–{cand.awayXg.toFixed(2)} (Gap +{cand.xgGap.toFixed(2)})
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-slate-300 mt-1">{cand.verdictThai}</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums text-[10px]">
+                          <span className="text-slate-400">Prob {cand.winProbability}%</span>
+                          <span
+                            className={
+                              cand.edgeOver1xBetPct >= 2.5 ? 'text-emerald-300 font-bold' : 'text-rose-400 font-bold'
+                            }
+                          >
+                            Edge {cand.edgeOver1xBetPct >= 0 ? `+${cand.edgeOver1xBetPct}` : cand.edgeOver1xBetPct}%
+                          </span>
+                          <span className={cand.isSelectedTopPick ? 'text-amber-300 font-black' : 'text-slate-400'}>
+                            {cand.buttonLabel}
+                          </span>
+                          <span className="text-sky-300 font-bold">@{formatAhOdds(cand.odds)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Smart Guard v5.0 Overhaul Post-Mortem & Dec 1 7-Match Screening Matrix */}
           {pick.id === SUPER_PICK_TUESDAY_1.id && (
@@ -2242,7 +2334,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
               <div>
                 <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
                   <Shuffle className="w-3.5 h-3.5 text-amber-400" />
-                  <span>🎲 สุ่มคัดคู่จากตาราง (โหมด AH Step 2 &amp; เดี่ยว 1xBet 5 ข้อ)</span>
+                  <span>🎲 สุ่มคัดคู่จากตาราง (เน้นเดี่ยว One Match AH -0.75 &amp; สเต็ป 2)</span>
                 </div>
                 <p className="text-[10px] text-slate-400 mt-0.5 font-mono tabular-nums">
                   กรองจากตารางแข่งขันทั้งหมด: ผ่านเกณฑ์ 1xBet {poolScreenResult.qualified.length}/
@@ -2252,18 +2344,18 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
               </div>
               <div className="flex items-center flex-wrap gap-1.5 shrink-0">
                 <button
-                  onClick={handleRollStep2Candidate}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-500 to-emerald-400 hover:brightness-110 text-white font-black text-[11px] transition-all active:scale-95 cursor-pointer shadow"
-                >
-                  <Zap className="w-3.5 h-3.5" />
-                  <span>สุ่ม AH Step 2 (2 คู่ 5/5)</span>
-                </button>
-                <button
                   onClick={handleRoll1xBetCandidate}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] transition-all active:scale-95 cursor-pointer shadow"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 hover:brightness-110 text-slate-950 font-black text-[11px] transition-all active:scale-95 cursor-pointer shadow"
                 >
                   <Shuffle className="w-3.5 h-3.5" />
-                  <span>สุ่มเดี่ยว 1 คู่</span>
+                  <span>👑 สุ่มเดี่ยว 1 คู่ (AH -0.75)</span>
+                </button>
+                <button
+                  onClick={handleRollStep2Candidate}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-violet-300 border border-violet-500/40 font-black text-[11px] transition-all active:scale-95 cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>สุ่ม Step 2 (สำรอง)</span>
                 </button>
                 {(rolledPoolPick || rolledStep2Pair) && (
                   <button
@@ -2789,10 +2881,12 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
         {/* History List */}
         <div className="space-y-2">
           {displayedHistory.map((h, index) => {
-            const { side, settled, isStep2Record, isAhWin } = evaluateHistoryAh(h);
+            const { side, lineUsed, settled, isStep2Record, isAhWin } = evaluateHistoryAh(h);
             const isCsWin = h.result === 'WIN';
             const isJustSettled =
               index === 0 ||
+              h.id === SETTLED_WEDNESDAY_2_RECORD.id ||
+              h.id === SETTLED_TUESDAY_1_RECORD.id ||
               h.id === SETTLED_MONDAY_30_RECORD.id ||
               h.id === SETTLED_SUNDAY_29_RECORD.id ||
               h.id === SETTLED_SATURDAY_28_RECORD.id ||
@@ -2838,7 +2932,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
                         </>
                       ) : (
                         <>
-                          1xBet AH: <strong className="text-amber-300">{side.favTeam} -0.25 ({formatOneXBetAhButton(side.teamSide, -0.25)})</strong> &middot; จบจริง:{' '}
+                          1xBet AH: <strong className="text-amber-300">{side.favTeam} {lineUsed} ({formatOneXBetAhButton(side.teamSide, lineUsed)})</strong> &middot; จบจริง:{' '}
                           <strong className={isAhWin ? 'text-emerald-300' : 'text-rose-300'}>{h.actualScore}</strong>{' '}
                           <span className="text-slate-500">(โพย {h.predictedScore} {isCsWin ? '🎯' : '❌'})</span>
                         </>

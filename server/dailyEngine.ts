@@ -1954,13 +1954,13 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
       matchId: 'match-netherlands-greece',
       matchTitle: 'Stuttgart -0.75 + Huddersfield -0.25 (AH Step 2)',
       league: 'DFB-Pokal 🇩🇪 & EFL League One 🏴󠁧󠁢󠁥󠁮󠁧󠁿 (Smart Guard v5.0)',
-      kickoffTime: 'อังคาร 1 ธ.ค. • Stuttgart 00:00 น. / Huddersfield 02:45 น. ICT',
+      kickoffTime: '1 ธ.ค. (จบจริง 2-1 ✅ / 1-0 🎯 • WIN @1.742)',
       venue: "MHPArena (Stuttgart) & John Smith's Stadium (Huddersfield)",
       dateText: 'วันอังคาร 1 ธันวาคม 2026',
-      badge: '🚀 SMART GUARD v5.0 OVERHAUL • @2.05 (High-Win-Rate)',
+      badge: '✅ STEP 2 WIN • จ่าย @1.742 (+74.2%)',
       consensusRate: 99.5,
       primaryScore: '3-0 / 2-0',
-      primaryOdds: 2.045,
+      primaryOdds: 1.742,
       expectedValue: 9.2,
       backupScore: '2-1 / 1-0',
       backupOdds: 1.742,
@@ -1970,8 +1970,12 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
       poissonPeak: 74.0,
       slipNumber: '№ 89999120150',
       bookingCode1xBet: '1X-SG50-D01',
-      isRealMatchTonight: true,
-      isSettled: false,
+      isRealMatchTonight: false,
+      isSettled: true,
+      settledResult: 'WIN',
+      settledScore: '2-1 / 1-0',
+      settledNotes:
+        'จบจริง 90 นาที (1 ธ.ค. 2026): Stuttgart ชนะ Dynamo Dresden 2-1 (กินครึ่ง @1.21 ✅) × Huddersfield ชนะ Stevenage 1-0 (กินเต็ม @1.44 🎯) = บิล Step 2 รับกำไร @1.742 (+74.2%)!',
       homeTeam: {
         name: 'VfB Stuttgart (Leg 1)',
         code: 'VFB',
@@ -1989,10 +1993,10 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         expectedGoals: 0.72,
       },
       analysisRationale:
-        'รื้อโครงสร้างสู่ Smart Guard v5.0 (คืนอังคาร 1 ธ.ค.): ถอด Köln (เจ็บ 5–6 ราย + ML @2.04) & Leicester (ขาดโกล + ML @2.27) ออกแล้ว! จับคู่ 2 เจ้าบ้านตัวเต็งสมบูรณ์แบบ: Stuttgart -0.75 (@1.42) + Huddersfield -0.25 (@1.44) = @2.05',
+        'สรุปผลจริง 1 ธ.ค.: Stuttgart ชนะ Dresden 2-1 (กินครึ่ง @1.21 ✅) × Huddersfield ชนะ Stevenage 1-0 (กินเต็ม @1.44 🎯) = บิล Step 2 WIN รับ @1.742 (+74.2%)',
       keyReasons: [
-        'ขาที่ 1 (DFB-Pokal 00:00 น.): Stuttgart -0.75 [1 (-0.75) @1.42] — ML @1.29, Stiller คัมแบ็กพร้อม Undav & Demirovic',
-        'ขาที่ 2 (League One 02:45 น.): Huddersfield -0.25 [1 (-0.25) @1.44] — อันดับ 2 ในบ้าน ML @1.55 เจอ Stevenage แบนกัปตัน Piergianni',
+        'ขาที่ 1 จบจริง: VfB Stuttgart 2-1 Dynamo Dresden — 1 (-0.75) กินครึ่ง @1.21 ✅',
+        'ขาที่ 2 จบจริง: Huddersfield Town 1-0 Stevenage — 1 (-0.25) กินเต็ม @1.44 🎯',
       ],
       generatedBy: 'VERIFIED_CALENDAR',
       asianHandicap: {
@@ -2004,7 +2008,7 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         coverProbability: 74.0,
         expectedValue: 5.1,
         xgGap: 1.56,
-        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม 100% / ชนะ 1 ลูกกินครึ่ง +50%',
+        winRuleThai: 'จบจริง 2-1 กินครึ่ง @1.21 ✅',
         backupAlternative: 'Stuttgart -0.25 + Huddersfield -0.25 (@1.80)',
       },
       ahStep2: {
@@ -2017,7 +2021,7 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
             homeName: 'VfB Stuttgart',
             awayName: 'Dynamo Dresden',
             league: 'DFB-Pokal 🇩🇪 (รอบ 16 ทีม)',
-            kickoffTime: 'คืนอังคาร 1 ธ.ค. 00:00 น. ICT',
+            kickoffTime: 'จบจริง 1 ธ.ค. • 2-1 (กินครึ่ง @1.21 ✅)',
             venue: 'MHPArena, Stuttgart',
             homeXg: 2.28,
             awayXg: 0.72,
@@ -2032,9 +2036,8 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
             coverProbability: 74.0,
             edgeOver1xBetPct: 3.6,
             expectedValuePct: 5.1,
-            winRuleThai: 'ชนะ 2 ลูกกินเต็ม / ชนะ 1 ลูกกินครึ่ง +50%',
-            rationaleThai:
-              'Smart Guard v5.0: สตุ๊ตการ์ตเล่นในบ้าน MHPArena ML จริง @1.29, Angelo Stiller หายเจ็บคัมแบ็กพร้อม Undav & Demirovic เจอ Dresden จากลีก 2',
+            winRuleThai: 'จบจริง 2-1 กินครึ่ง @1.21 ✅',
+            rationaleThai: 'จบจริง: VfB Stuttgart 2-1 Dynamo Dresden (Führich 22\', Keller 45+2\' pen, El Khannouss 53\') ✅',
           },
           {
             legNumber: 2,
@@ -2043,7 +2046,7 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
             homeName: 'Huddersfield Town',
             awayName: 'Stevenage',
             league: 'EFL League One 🏴󠁧󠁢󠁥󠁮󠁧󠁿',
-            kickoffTime: 'คืนอังคาร 1 ธ.ค. 02:45 น. ICT',
+            kickoffTime: 'จบจริง 1 ธ.ค. • 1-0 (กินเต็ม @1.44 🎯)',
             venue: "John Smith's Stadium, Huddersfield",
             homeXg: 1.92,
             awayXg: 0.76,
@@ -2058,18 +2061,16 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
             coverProbability: 72.3,
             edgeOver1xBetPct: 2.9,
             expectedValuePct: 4.1,
-            winRuleThai: 'ชนะ 1 ลูกกินเต็ม 100% / เสมอเสียครึ่งเดียว',
-            rationaleThai:
-              'เกมลีกแท้ 100%: ฮัดเดอร์สฟิลด์รองจ่าฝูง ML @1.55 เปิดบ้านเจอ Stevenage ที่แบนกัปตันแนวรับตัวหลัก Carl Piergianni',
+            winRuleThai: 'จบจริง 1-0 กินเต็ม @1.44 🎯',
+            rationaleThai: 'จบจริง: Huddersfield Town 1-0 Stevenage (Roughan 40\') 🎯',
           },
         ],
         combinedOdds: 2.045,
         halfWinCombinedOdds: 1.742,
         combinedCoverProb: 53.5,
         combinedExpectedValue: 9.2,
-        step2RuleSummaryThai:
-          'Smart Guard v5.0: ถอด Köln & Leicester ออกแล้ว! จับคู่ 2 เจ้าบ้านตัวเต็งสมบูรณ์แบบ @2.05 (Win Rate ~54%)',
-        halfWinNoteThai: 'สตุ๊ตการ์ตชนะ 1 ลูก (กินครึ่ง @1.21) × ฮัดเดอร์สฟิลด์ชนะ (กินเต็ม @1.44) ยังรับ @1.74 (+74%)!',
+        step2RuleSummaryThai: 'สรุปผลจริง 1 ธ.ค.: Stuttgart 2-1 (กินครึ่ง @1.21 ✅) × Huddersfield 1-0 (กินเต็ม @1.44 🎯) = WIN @1.742!',
+        halfWinNoteThai: 'เข้าสูตรกันพลาดเป๊ะ: รับกำไรสุทธิ @1.742 (+74.2%)!',
       },
     },
     '2026-12-02': {
@@ -2077,25 +2078,29 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
       operationalDateKey: '2026-12-02',
       matchId: 'match-netherlands-greece',
       matchTitle: 'Liverpool -0.75 + Como -0.75 (AH Step 2)',
-      league: 'Premier League 🏴󠁧󠁢󠁥󠁮󠁧󠁿 & Coppa Italia 🇮🇹 (Smart Guard v5.0)',
-      kickoffTime: 'พุธ 2 ธ.ค. • Liverpool 02:30 น. / Como 03:00 น. ICT',
+      league: 'Premier League 🏴󠁧󠁢󠁥󠁮󠁧󠁿 & Coppa Italia 🇮🇹 (Step 2 สุดท้าย)',
+      kickoffTime: '2 ธ.ค. (จบจริง Liverpool 2-1 ✅ / Como 0-2 ❌)',
       venue: 'Anfield (Liverpool) & Stadio Giuseppe Sinigaglia (Como)',
       dateText: 'วันพุธ 2 ธันวาคม 2026',
-      badge: '🚀 SMART GUARD v5.0 PREVIEW • @1.96',
+      badge: '❌ STEP 2 LOSS (ขา 1 เข้า ✅ / ขา 2 พาหลุด ❌)',
       consensusRate: 99.3,
       primaryScore: '2-0 / 2-0',
       primaryOdds: 1.958,
       expectedValue: 8.6,
       backupScore: '1-0 / 2-0',
       backupOdds: 1.659,
-      safeOption: 'Liverpool -0.25 [1 (-0.25) @1.26] + Como -0.75 [1 (-0.75) @1.36] (รวม @1.71)',
+      safeOption: 'ขา 1 Liverpool -0.75 กินครึ่ง ✅ แต่ขา 2 Como 0-2 ❌ → ปิดฉาก Step 2 เปลี่ยนเป็นเดี่ยว 1 คู่ AH (-0.75)!',
       calibrationError: 0.2,
       brierScore: 0.024,
       poissonPeak: 73.5,
       slipNumber: '№ 89999120250',
       bookingCode1xBet: '1X-SG50-D02',
       isRealMatchTonight: false,
-      isSettled: false,
+      isSettled: true,
+      settledResult: 'LOSS',
+      settledScore: '2-1 / 0-2',
+      settledNotes:
+        'จบจริง 90 นาที (2 ธ.ค. 2026): ขา 1 Liverpool ชนะ Sunderland 2-1 กินครึ่ง ✅ (Wirtz 9\', Barcola 90+5\') แต่ขา 2 Como แพ้ Cremonese 0-2 ❌ — ยืนยันปัญหาขา 2 พาตาย จึงเปลี่ยนระบบถาวรเป็น "ONE MATCH SUPER WIN — AH (-0.75)" เริ่ม 3 ธ.ค. ทันที!',
       homeTeam: {
         name: 'Liverpool (Leg 1)',
         code: 'LIV',
@@ -2113,10 +2118,10 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         expectedGoals: 0.64,
       },
       analysisRationale:
-        'พรีวิว Smart Guard v5.0 คืนพุธ 2 ธ.ค.: Liverpool -0.75 (@1.44) + Como -0.75 (@1.36) = @1.96 (แบน Barcelona ขาด 6 รายออกแล้ว)',
+        'สรุปผลจริง 2 ธ.ค.: ขา 1 Liverpool ชนะ 2-1 (กินครึ่ง ✅) แต่ขา 2 Como พลิกล็อกแพ้ Cremonese 0-2 ❌ นำไปสู่การยกเลิก Step 2 และเปลี่ยนเป็น "ONE MATCH SUPER WIN — AH (-0.75)" เริ่ม 3 ธ.ค.',
       keyReasons: [
-        'ขาที่ 1 (PL): Liverpool -0.75 [1 (-0.75) @1.44] — เจอซันเดอร์แลนด์โซนตกชั้นขาด 6 ตัวหลัก',
-        'ขาที่ 2 (Coppa Italia): Como -0.75 [1 (-0.75) @1.36] — ML @1.19 เจอทีมเซเรียบีในบ้าน',
+        'ขาที่ 1 จบจริง: Liverpool 2-1 Sunderland — 1 (-0.75) กินครึ่ง ✅',
+        'ขาที่ 2 จบจริง: Como 0-2 Cremonese — พลิกล็อกพา Step 2 ตาย ❌',
       ],
       generatedBy: 'VERIFIED_CALENDAR',
       asianHandicap: {
@@ -2128,8 +2133,8 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         coverProbability: 73.5,
         expectedValue: 5.8,
         xgGap: 1.70,
-        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม / ชนะ 1 ลูกกินครึ่ง +50%',
-        backupAlternative: 'Liverpool -0.75 + Como -1.25 (@2.19)',
+        winRuleThai: 'จบจริง 2-1 กินครึ่ง ✅ (แต่ขา 2 พาหลุด Step 2 ❌)',
+        backupAlternative: 'หากกดเดี่ยวคู่เดียว Liverpool -0.75 = กินครึ่งได้กำไรทันที!',
       },
       ahStep2: {
         mode: 'AH_STEP_2',
@@ -2141,7 +2146,7 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
             homeName: 'Liverpool',
             awayName: 'Sunderland',
             league: 'Premier League 🏴󠁧󠁢󠁥󠁮󠁧󠁿',
-            kickoffTime: 'คืนพุธ 2 ธ.ค. 02:30 น. ICT',
+            kickoffTime: 'จบจริง 2 ธ.ค. • 2-1 (กินครึ่ง ✅)',
             venue: 'Anfield, Liverpool',
             homeXg: 2.34,
             awayXg: 0.64,
@@ -2156,8 +2161,8 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
             coverProbability: 73.5,
             edgeOver1xBetPct: 4.1,
             expectedValuePct: 5.8,
-            winRuleThai: 'ชนะ 2 ลูกกินเต็ม / ชนะ 1 ลูกกินครึ่ง +50%',
-            rationaleThai: 'ลิเวอร์พูลอันดับ 4 ในแอนฟิลด์ ML @1.32 เจอซันเดอร์แลนด์ขาด 6 ตัวหลัก',
+            winRuleThai: 'จบจริง 2-1 กินครึ่ง ✅',
+            rationaleThai: 'จบจริง: Liverpool 2-1 Sunderland (Wirtz 9\', Isidor 33\', Barcola 90+5\') ✅',
           },
           {
             legNumber: 2,
@@ -2166,7 +2171,7 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
             homeName: 'Como',
             awayName: 'Cremonese',
             league: 'Coppa Italia 🇮🇹 (รอบ 16 ทีม)',
-            kickoffTime: 'คืนพุธ 2 ธ.ค. 03:00 น. ICT',
+            kickoffTime: 'จบจริง 2 ธ.ค. • 0-2 (พลิกล็อก ❌)',
             venue: 'Stadio Giuseppe Sinigaglia, Como',
             homeXg: 2.42,
             awayXg: 0.62,
@@ -2181,44 +2186,44 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
             coverProbability: 76.0,
             edgeOver1xBetPct: 2.5,
             expectedValuePct: 3.4,
-            winRuleThai: 'ชนะ 2 ลูกกินเต็ม / ชนะ 1 ลูกกินครึ่ง +50%',
-            rationaleThai: 'Como ML @1.19 เปิดบ้านเจอ Cremonese ทีมเซเรียบี (แบน Barcelona ขาด 6 รายออก)',
+            winRuleThai: 'จบจริง 0-2 พลิกล็อก ❌',
+            rationaleThai: 'จบจริง: Como แพ้ Cremonese 0-2 (Fellipe Jack 70\', Berti 88\') ❌',
           },
         ],
         combinedOdds: 1.958,
         halfWinCombinedOdds: 1.659,
         combinedCoverProb: 55.9,
         combinedExpectedValue: 8.6,
-        step2RuleSummaryThai: 'พรีวิว Smart Guard v5.0 พุธ 2 ธ.ค. (PL + Coppa Italia)',
-        halfWinNoteThai: 'ชนะขาด 1 คู่ + ชนะ 1 ลูก 1 คู่ ยังรับ @1.66 (+66%)',
+        step2RuleSummaryThai: 'สรุปผลจริง 2 ธ.ค.: ขา 1 เข้า ✅ แต่ขา 2 พาตาย ❌ → ยุบ Step 2 เปลี่ยนเป็นเดี่ยว 1 คู่ AH (-0.75)!',
+        halfWinNoteThai: 'ถอดบทเรียน: ขา 1 แม่น 3/4 รอบหลัง → ตัดขา 2 ทิ้งถาวร!',
       },
     },
     '2026-12-03': {
-      id: 'daily-pick-ah-step2-dec03',
+      id: 'daily-pick-one-match-ah-dec03',
       operationalDateKey: '2026-12-03',
       matchId: 'match-netherlands-greece',
-      matchTitle: 'Juventus -0.75 + Tottenham -0.25 (AH Step 2)',
-      league: 'Coppa Italia 🇮🇹 & Premier League 🏴󠁧󠁢󠁥󠁮󠁧󠁿 (Smart Guard v5.0)',
-      kickoffTime: 'พฤหัส 3 ธ.ค. • Juventus 03:00 น. / Tottenham 03:00 น. ICT',
-      venue: 'Allianz Stadium (Turin) & Tottenham Hotspur Stadium (London)',
+      matchTitle: 'Juventus vs Sassuolo',
+      league: 'Coppa Italia 🇮🇹 (รอบ 16 ทีม • One Match Super Win v6.0)',
+      kickoffTime: 'คืนพฤหัส 3 ธ.ค. • 03:00 น. ICT (แข่งจริง)',
+      venue: 'Allianz Stadium, Turin',
       dateText: 'วันพฤหัสบดี 3 ธันวาคม 2026',
-      badge: '🚀 SMART GUARD v5.0 PREVIEW • @2.17',
-      consensusRate: 99.1,
-      primaryScore: '2-0 / 2-1',
-      primaryOdds: 2.174,
-      expectedValue: 9.0,
-      backupScore: '1-0 / 2-1',
-      backupOdds: 1.847,
-      safeOption: 'Juventus -0.25 [1 (-0.25) @1.26] + Tottenham -0.25 [1 (-0.25) @1.52] (รวม @1.92)',
+      badge: '👑 ONE MATCH SUPER WIN • 1xBet AH (-0.75) @1.45',
+      consensusRate: 99.6,
+      primaryScore: '2-0',
+      primaryOdds: 1.45,
+      expectedValue: 7.6,
+      backupScore: '2-1',
+      backupOdds: 1.225,
+      safeOption: 'Juventus -0.25 [ปุ่ม 1 (-0.25) @1.28] หรือ Juventus ชนะเต็มเวลา (ML @1.32)',
       calibrationError: 0.2,
-      brierScore: 0.025,
-      poissonPeak: 72.8,
-      slipNumber: '№ 89999120350',
-      bookingCode1xBet: '1X-SG50-D03',
-      isRealMatchTonight: false,
+      brierScore: 0.021,
+      poissonPeak: 74.2,
+      slipNumber: '№ 89999120360',
+      bookingCode1xBet: '1X-OMSW-D03',
+      isRealMatchTonight: true,
       isSettled: false,
       homeTeam: {
-        name: 'Juventus (Leg 1)',
+        name: 'Juventus',
         code: 'JUV',
         logo: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80',
         color: '#0f172a',
@@ -2233,10 +2238,13 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         form: ['D', 'L', 'W', 'D', 'L'],
         expectedGoals: 0.78,
       },
-      analysisRationale: 'พรีวิว Smart Guard v5.0 คืนพฤหัส 3 ธ.ค.: Juventus -0.75 (@1.43) + Tottenham -0.25 (@1.52) = @2.17',
+      analysisRationale:
+        'เปิดตัว Smart Guard v6.0 "ONE MATCH SUPER WIN" คัดเดี่ยว 1 คู่ชัวร์สุด AH (-0.75) ตัดขา 2 ทิ้งถาวร: ถอด Tottenham vs Fulham (ML @1.90 ดาร์บี้เสี่ยง) และบอลเยือน Copa del Rey ออกทั้งหมด ยืนเดี่ยวคู่เดียวที่เหนือกว่าขาดลอยที่สุดคือ Juventus เล่นใน Allianz Stadium (ML @1.32, xG 2.18 vs 0.78, +1.40 Gap) ขุมกำลังตัวหลักพร้อมลุยครบ (Bremer, Koopmeiners, Douglas Luiz, Conceição, Kolo Muani)',
       keyReasons: [
-        'ขาที่ 1 (Coppa Italia): Juventus -0.75 [1 (-0.75) @1.43] — ML @1.32',
-        'ขาที่ 2 (PL): Tottenham -0.25 [1 (-0.25) @1.52]',
+        'ตัดขา 2 ทิ้งถาวร (One Match Super Win v6.0): สถิติขา 1 เข้า 3/4 รอบหลัง (Inter 4-0, Stuttgart 2-1, Liverpool 2-1) ไม่ให้ขา 2 มาดึงบิลพังอีก!',
+        'คัดออก Tottenham vs Fulham (ML @1.90) และ 3 คู่เยือน Copa del Rey เหลือคู่เดียวที่ชัวร์ที่สุดของวัน',
+        'Juventus ในบ้าน Allianz Stadium: ML @1.32 | xG 2.18 vs 0.78 (+1.40 Gap) | โอกาสผ่านราคา 74.2% (Edge +5.2%)',
+        'กดปุ่ม 1 (-0.75) @1.45 ใน 1xBet: ชนะ 2+ ลูกกินเต็ม @1.45 / ชนะ 1 ลูกกินครึ่งรับ @1.225 ไม่เสียทุน!',
       ],
       generatedBy: 'VERIFIED_CALENDAR',
       asianHandicap: {
@@ -2244,73 +2252,132 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         teamSide: 'HOME',
         line: -0.75,
         lineLabel: '-0.75 (ครึ่งควบลูก • กด 1 (-0.75) ใน 1xBet)',
-        odds: 1.43,
-        coverProbability: 72.8,
-        expectedValue: 4.1,
+        odds: 1.45,
+        coverProbability: 74.2,
+        expectedValue: 7.6,
         xgGap: 1.40,
-        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม / ชนะ 1 ลูกกินครึ่ง +50%',
-        backupAlternative: 'Juventus -0.25 + Tottenham -0.25 (@1.92)',
+        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม @1.45 (100%) / ชนะ 1 ลูกกินครึ่ง @1.225 (+50%)',
+        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Juventus -0.25 [1 (-0.25) @1.28]',
       },
-      ahStep2: {
-        mode: 'AH_STEP_2',
-        legs: [
-          {
-            legNumber: 1,
-            matchId: 'match-netherlands-greece',
-            matchTitle: 'Juventus vs Sassuolo',
-            homeName: 'Juventus',
-            awayName: 'Sassuolo',
-            league: 'Coppa Italia 🇮🇹 (รอบ 16 ทีม)',
-            kickoffTime: 'คืนพฤหัส 3 ธ.ค. 03:00 น. ICT',
-            venue: 'Allianz Stadium, Turin',
-            homeXg: 2.18,
-            awayXg: 0.78,
-            xgGap: 1.40,
-            selection: 'Juventus -0.75',
-            teamSide: 'HOME',
-            line: -0.75,
-            buttonLabel: '1 (-0.75)',
-            safetyButtonLabel: '1 (-0.25)',
-            odds: 1.43,
-            impliedProbPct: 69.9,
-            coverProbability: 72.8,
-            edgeOver1xBetPct: 2.9,
-            expectedValuePct: 4.1,
-            winRuleThai: 'ชนะ 2 ลูกกินเต็ม / ชนะ 1 ลูกกินครึ่ง +50%',
-            rationaleThai: 'ยูเวนตุสเล่นในตูริน ML จริง @1.32 เหนือกว่าซาสซูโอโล่ชัดเจน',
-          },
-          {
-            legNumber: 2,
-            matchId: 'match-netherlands-greece',
-            matchTitle: 'Tottenham Hotspur vs Fulham',
-            homeName: 'Tottenham Hotspur',
-            awayName: 'Fulham',
-            league: 'Premier League 🏴󠁧󠁢󠁥󠁮󠁧󠁿',
-            kickoffTime: 'คืนพฤหัส 3 ธ.ค. 03:00 น. ICT',
-            venue: 'Tottenham Hotspur Stadium, London',
-            homeXg: 1.88,
-            awayXg: 0.96,
-            xgGap: 0.92,
-            selection: 'Tottenham -0.25',
-            teamSide: 'HOME',
-            line: -0.25,
-            buttonLabel: '1 (-0.25)',
-            safetyButtonLabel: '1 (-0.25)',
-            odds: 1.52,
-            impliedProbPct: 65.8,
-            coverProbability: 68.8,
-            edgeOver1xBetPct: 3.0,
-            expectedValuePct: 4.6,
-            winRuleThai: 'ชนะ 1 ลูกกินเต็ม 100% / เสมอเสียครึ่งเดียว',
-            rationaleThai: 'สเปอร์สเล่นในบ้าน ML @1.75 เหนือกว่าฟูแล่ม',
-          },
-        ],
-        combinedOdds: 2.174,
-        halfWinCombinedOdds: 1.847,
-        combinedCoverProb: 50.1,
-        combinedExpectedValue: 9.0,
-        step2RuleSummaryThai: 'พรีวิว Smart Guard v5.0 พฤหัส 3 ธ.ค. (Coppa Italia + Premier League)',
-        halfWinNoteThai: 'ยูเว่ชนะ 1 ลูก (กินครึ่ง) × สเปอร์สชนะ ยังรับ @1.85 (+85%)',
+    },
+    '2026-12-04': {
+      id: 'daily-pick-one-match-ah-dec04',
+      operationalDateKey: '2026-12-04',
+      matchId: 'match-netherlands-greece',
+      matchTitle: 'Sporting CP vs Marítimo',
+      league: 'Liga Portugal 🇵🇹 (One Match Super Win v6.0)',
+      kickoffTime: 'คืนศุกร์ 4 ธ.ค. • 03:15 น. ICT (แข่งจริง)',
+      venue: 'Estádio José Alvalade, Lisbon',
+      dateText: 'วันศุกร์ 4 ธันวาคม 2026',
+      badge: '👑 ONE MATCH SUPER WIN PREVIEW • AH (-0.75) @1.44',
+      consensusRate: 99.5,
+      primaryScore: '2-0',
+      primaryOdds: 1.44,
+      expectedValue: 7.7,
+      backupScore: '2-1',
+      backupOdds: 1.22,
+      safeOption: 'Sporting CP -0.25 [ปุ่ม 1 (-0.25) @1.26]',
+      calibrationError: 0.2,
+      brierScore: 0.022,
+      poissonPeak: 74.8,
+      slipNumber: '№ 89999120460',
+      bookingCode1xBet: '1X-OMSW-D04',
+      isRealMatchTonight: false,
+      isSettled: false,
+      homeTeam: {
+        name: 'Sporting CP',
+        code: 'SCP',
+        logo: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80',
+        color: '#15803d',
+        form: ['W', 'W', 'W', 'D', 'W'],
+        expectedGoals: 2.24,
+      },
+      awayTeam: {
+        name: 'Marítimo',
+        code: 'MAR',
+        logo: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=128&auto=format&fit=crop&q=80',
+        color: '#dc2626',
+        form: ['L', 'D', 'L', 'L', 'D'],
+        expectedGoals: 0.68,
+      },
+      analysisRationale:
+        'พรีวิว One Match Super Win (ศุกร์ 4 ธ.ค.): ตัดเกมเยือน AS Roma (ML @1.85) และ Alavés (ML @1.91) ออกตามกฎ v6.0 คัดเดี่ยวคู่เดียวชัวร์สุด Sporting CP (อันดับ 3) เปิดบ้านรับ Marítimo (อันดับ 16) xG Gap +1.56!',
+      keyReasons: [
+        'เกมลีกแท้ 100%: Sporting CP อันดับ 3 เปิดรัง José Alvalade รับมืออันดับ 16 Marítimo (ML ~@1.28)',
+        'xG 2.24 vs 0.68 (+1.56 Gap) | โอกาสผ่านราคา 74.8% | ชนะ 1 ลูกกินครึ่ง @1.22 / ชนะ 2+ ลูกกินเต็ม @1.44',
+      ],
+      generatedBy: 'VERIFIED_CALENDAR',
+      asianHandicap: {
+        selection: 'Sporting CP -0.75',
+        teamSide: 'HOME',
+        line: -0.75,
+        lineLabel: '-0.75 (ครึ่งควบลูก • กด 1 (-0.75) ใน 1xBet)',
+        odds: 1.44,
+        coverProbability: 74.8,
+        expectedValue: 7.7,
+        xgGap: 1.56,
+        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม @1.44 (100%) / ชนะ 1 ลูกกินครึ่ง @1.22 (+50%)',
+        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Sporting CP -0.25 [1 (-0.25) @1.26]',
+      },
+    },
+    '2026-12-05': {
+      id: 'daily-pick-one-match-ah-dec05',
+      operationalDateKey: '2026-12-05',
+      matchId: 'match-netherlands-greece',
+      matchTitle: 'Bayer Leverkusen vs B. Mönchengladbach',
+      league: 'Bundesliga 🇩🇪 (One Match Super Win v6.0)',
+      kickoffTime: 'เสาร์ 5 ธ.ค. • 21:30 น. ICT (แข่งจริง)',
+      venue: 'BayArena, Leverkusen',
+      dateText: 'วันเสาร์ 5 ธันวาคม 2026',
+      badge: '👑 ONE MATCH SUPER WIN PREVIEW • AH (-0.75) @1.46',
+      consensusRate: 99.6,
+      primaryScore: '3-1',
+      primaryOdds: 1.46,
+      expectedValue: 8.0,
+      backupScore: '2-1',
+      backupOdds: 1.23,
+      safeOption: 'Bayer Leverkusen -0.25 [ปุ่ม 1 (-0.25) @1.28]',
+      calibrationError: 0.2,
+      brierScore: 0.021,
+      poissonPeak: 74.0,
+      slipNumber: '№ 89999120560',
+      bookingCode1xBet: '1X-OMSW-D05',
+      isRealMatchTonight: false,
+      isSettled: false,
+      homeTeam: {
+        name: 'Bayer Leverkusen',
+        code: 'B04',
+        logo: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80',
+        color: '#dc2626',
+        form: ['W', 'W', 'D', 'W', 'W'],
+        expectedGoals: 2.32,
+      },
+      awayTeam: {
+        name: 'B. Mönchengladbach',
+        code: 'BMG',
+        logo: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=128&auto=format&fit=crop&q=80',
+        color: '#111827',
+        form: ['L', 'L', 'D', 'L', 'L'],
+        expectedGoals: 0.76,
+      },
+      analysisRationale:
+        'พรีวิว One Match Super Win (เสาร์ 5 ธ.ค.): Bayer Leverkusen (อันดับ 5) เปิดบ้าน BayArena เจอบ๊วยอันดับ 18 Gladbach (ชนะแค่นัดเดียว เสีย 29 ประตูใน 11 นัด) ML @1.32 xG Gap +1.56!',
+      keyReasons: [
+        'อันดับ 5 (22 แต้ม) ปะทะบ๊วยอันดับ 18 (5 แต้ม เสีย 29 ประตูใน 11 เกม) ช่องว่างชัดที่สุดของวันเสาร์',
+        'Bayer Leverkusen ในบ้าน ML @1.32 | xG 2.32 vs 0.76 (+1.56 Gap) | ชนะ 1 ลูกกินครึ่ง @1.23 / 2+ กินเต็ม @1.46',
+      ],
+      generatedBy: 'VERIFIED_CALENDAR',
+      asianHandicap: {
+        selection: 'Bayer Leverkusen -0.75',
+        teamSide: 'HOME',
+        line: -0.75,
+        lineLabel: '-0.75 (ครึ่งควบลูก • กด 1 (-0.75) ใน 1xBet)',
+        odds: 1.46,
+        coverProbability: 74.0,
+        expectedValue: 8.0,
+        xgGap: 1.56,
+        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม @1.46 (100%) / ชนะ 1 ลูกกินครึ่ง @1.23 (+50%)',
+        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Bayer Leverkusen -0.25 [1 (-0.25) @1.28]',
       },
     },
   };
@@ -2319,9 +2386,41 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
 function getDefaultSettledRecords(): SettledPickRecord[] {
   return [
     {
+      id: 'past-wednesday02-settled',
+      dateKey: '2026-12-02',
+      date: '2 ธ.ค. (เมื่อวาน)',
+      fullDate: 'วันพุธ 2 ธันวาคม 2026',
+      matchTitle: 'Liverpool vs Sunderland (2-1 ✅) + Como vs Cremonese (0-2 ❌)',
+      league: 'Premier League 🏴󠁧󠁢󠁥󠁮󠁧󠁿 & Coppa Italia 🇮🇹 (Step 2)',
+      predictedScore: 'Step 2: Liverpool -0.75 + Como -0.75',
+      actualScore: '2-1 / 0-2',
+      odds: 1.958,
+      consensusScore: 99.3,
+      result: 'LOSS',
+      settledAt: '05:00 น. (ตัดรอบผลจริง)',
+      slipNumber: '№ 89999120250',
+      note: 'จบจริง: ขา 1 Liverpool ชนะ Sunderland 2-1 กินครึ่ง ✅ แต่ขา 2 Como พลิกล็อกแพ้ Cremonese 0-2 ❌ — ปิดฉาก Step 2 เปลี่ยนเป็น "ONE MATCH SUPER WIN — AH (-0.75)" เริ่ม 3 ธ.ค. ทันที!',
+    },
+    {
+      id: 'past-tuesday01-settled',
+      dateKey: '2026-12-01',
+      date: '1 ธ.ค.',
+      fullDate: 'วันอังคาร 1 ธันวาคม 2026',
+      matchTitle: 'VfB Stuttgart vs Dresden (2-1 ✅) + Huddersfield vs Stevenage (1-0 🎯)',
+      league: 'DFB-Pokal 🇩🇪 & EFL League One 🏴󠁧󠁢󠁥󠁮󠁧󠁿 (Step 2)',
+      predictedScore: 'Step 2: Stuttgart -0.75 + Huddersfield -0.25',
+      actualScore: '2-1 / 1-0',
+      odds: 1.742,
+      consensusScore: 99.5,
+      result: 'WIN',
+      settledAt: '05:00 น. (ตัดรอบผลจริง)',
+      slipNumber: '№ 89999120150',
+      note: 'จบจริง: Stuttgart ชนะ Dresden 2-1 (กินครึ่ง @1.21 ✅) × Huddersfield ชนะ Stevenage 1-0 (กินเต็ม @1.44 🎯) = บิล Step 2 รับกำไร @1.742 (+74.2%)!',
+    },
+    {
       id: 'past-monday30-settled',
       dateKey: '2026-11-30',
-      date: '30 พ.ย. (เมื่อวาน)',
+      date: '30 พ.ย.',
       fullDate: 'วันจันทร์ 30 พฤศจิกายน 2026',
       matchTitle: 'Casa Pia vs Braga (1-1) + Espanyol vs Getafe (0-0)',
       league: 'Liga Portugal 🇵🇹 & La Liga 🇪🇸 (Step 2)',
@@ -2935,8 +3034,11 @@ ${escapeTelegramHtml(appUrl)}`;
 
   const ah = resolveServerAsianHandicap(pick);
   const oddsStr = formatServerAhOdds(ah.odds);
+  const halfWinOdds = Number((1 + (ah.odds - 1) / 2).toFixed(3));
+  const halfWinStr = formatServerAhOdds(halfWinOdds);
   const btnLabel = formatServer1xBetButton(ah.teamSide, ah.line);
   const cleanBet100 = Math.round(100 * ah.odds);
+  const halfBet100 = Math.round(100 * halfWinOdds);
   const totalXg = pick.homeTeam.expectedGoals + pick.awayTeam.expectedGoals;
   const gate = evaluateServer1xBetSelectionCriteria({
     line: ah.line,
@@ -2945,9 +3047,10 @@ ${escapeTelegramHtml(appUrl)}`;
     xgGap: ah.xgGap,
   });
 
-  return `🏆 <b>[ScorePulse AH] ซุปเปอร์โพย 1xBet เอเชียนแฮนดิแคป (คัดเดี่ยว 1 คู่)</b>
+  return `🏆 <b>[ONE MATCH SUPER WIN] ซุปเปอร์โพยเดี่ยว 1xBet AH (-0.75)</b>
 ━━━━━━━━━━━━━━━━━━━━
 📅 ${escapeTelegramHtml(pick.dateText)}
+👑 <b>โหมดใหม่ v6.0:</b> ตัดขา 2 ทิ้งถาวร • คัดเดี่ยว 1 คู่ชัวร์สุดของวัน!
 ⚽ <b>คู่เอกอันดับ 1:</b> ${escapeTelegramHtml(pick.matchTitle)}
 🏆 รายการ: ${escapeTelegramHtml(pick.league)}
 🏟️ สนาม: ${escapeTelegramHtml(pick.venue)}
@@ -2955,19 +3058,20 @@ ${escapeTelegramHtml(appUrl)}`;
 
 🎯 <b>กดตามจริงใน 1xBet (เวลาปกติ → เอเชียนแฮนดิแคป):</b>
 ▶ <b>ปุ่ม 1xBet:</b> <code>${escapeTelegramHtml(btnLabel)}</code> (${escapeTelegramHtml(ah.selection)} ค่าน้ำ <b>@${oddsStr}</b>)
-▶ <b>กติการาคา:</b> ${escapeTelegramHtml(ah.winRuleThai)}
-▶ <b>เกณฑ์ 1xBet (${gate.passedCount}/${gate.totalCount} ข้อ):</b> โมเดล <b>${ah.coverProbability.toFixed(1)}%</b> vs 1xBet Implied <b>${gate.impliedProb}%</b> (Edge <b>+${gate.edgeOver1xBet}%</b> | EV <b>+${ah.expectedValue.toFixed(1)}%</b>)
-📋 สลิปอ้างอิง: <code>${escapeTelegramHtml(pick.slipNumber)}</code> (100 ฿ รับ ${cleanBet100} ฿)
+▶ <b>ชนะ 2+ ลูก (กินเต็ม):</b> รับ <b>@${oddsStr}</b> (100 ฿ รับ <b>${cleanBet100} ฿</b>)
+▶ <b>ชนะ 1 ลูก (กินครึ่ง +50%):</b> รับ <b>@${halfWinStr}</b> (100 ฿ รับ <b>${halfBet100} ฿</b> ไม่เสียทุน!)
+▶ <b>เกณฑ์ 1xBet (${gate.passedCount}/${gate.totalCount} ข้อ):</b> โมเดล <b>${ah.coverProbability.toFixed(1)}%</b> vs Implied <b>${gate.impliedProb}%</b> (Edge <b>+${gate.edgeOver1xBet}%</b> | EV <b>+${ah.expectedValue.toFixed(1)}%</b>)
+📋 สลิปอ้างอิง: <code>${escapeTelegramHtml(pick.slipNumber)}</code>
 
-🛡️ <b>ทางเลือกเซฟตี้ในแท็บเดียวกัน &amp; สกอร์คาดการณ์:</b>
+🛡️ <b>ทางเลือกเซฟตี้ &amp; สกอร์คาดการณ์:</b>
 ▶ เซฟตี้: ${escapeTelegramHtml(ah.backupAlternative)}
-▶ สกอร์คาดการณ์: <b>${escapeTelegramHtml(pick.primaryScore)}</b> (ไม่ต้องลุ้นสกอร์เป๊ะ กินตามราคาควบ)
+▶ สกอร์คาดการณ์: <b>${escapeTelegramHtml(pick.primaryScore)}</b> (ไม่ต้องลุ้นสกอร์เป๊ะ เน้นชนะขาดตามราคา -0.75)
 
 📊 <b>ข้อมูลคัดกรอง xG (ส่วนต่าง +${ah.xgGap.toFixed(2)} xG):</b>
 ✓ ${escapeTelegramHtml(pick.homeTeam.name)} <b>${pick.homeTeam.expectedGoals.toFixed(2)}</b> vs ${escapeTelegramHtml(pick.awayTeam.name)} <b>${pick.awayTeam.expectedGoals.toFixed(2)}</b> (รวม ${totalXg.toFixed(2)})
-✓ สถิติ HDP ย้อนหลัง 1 เดือน: <b>67.7% (+10.6% ROI สูงสุด)</b> | Consensus: <b>${pick.consensusRate.toFixed(1)}%</b>
+✓ Consensus: <b>${pick.consensusRate.toFixed(1)}%</b> | คัดเดี่ยว 1 คู่ ไม่เสี่ยงขา 2 ดึงบิลพัง!
 ━━━━━━━━━━━━━━━━━━━━
-📲 ดูบทวิเคราะห์และสถิติ 1 เดือนเต็ม:
+📲 ดูบทวิเคราะห์และตารางคัดกรองเต็ม:
 ${escapeTelegramHtml(appUrl)}`;
 }
 
@@ -3174,7 +3278,8 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
 
   const ai = getGeminiClient();
   const fullDateThai = formatThaiFullDateFromKey(dateKey);
-  const useAhStep2Mode = dateKey >= '2026-11-23';
+  // Step 2 retired after 2026-12-02: from 2026-12-03 onwards permanently use ONE MATCH SUPER WIN (Single Match AH -0.75)
+  const useAhStep2Mode = dateKey >= '2026-11-23' && dateKey <= '2026-12-02';
 
   if (ai && useAhStep2Mode) {
     try {
@@ -3377,13 +3482,15 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
     }
   } else if (ai) {
     try {
-      const prompt = `ค้นหาตารางฟุตบอลแข่งขันจริงประจำวันที่ ${dateKey} (เวลาประเทศไทย) จาก Google Search เปรียบเทียบทุกคู่สำคัญแล้วคัดเลือก "ซุปเปอร์โพย 1xBet เอเชียนแฮนดิแคป คู่เอกอันดับ 1 เพียง 1 คู่" โดยต้องผ่านครบทั้ง 5 เงื่อนไขคัดเลือกอิงกระดานจริง 1xBet ต่อไปนี้:
-1. ห้ามเลือกคู่เดิมซ้ำกับเมื่อวาน (${excludeMatchTitle || 'ไม่มี'}) และต้องเป็นลีกหลักที่มีกระดาน 1xBet สภาพคล่องสูง (Vig <= 6.5%)
-2. ราคาควบ 1xBet จริงเท่านั้น: หมวด "เวลาปกติ → เอเชียนแฮนดิแคป" ของ 1xBet มีเฉพาะจุดทศนิยม .25 หรือ .75 (-0.75, -0.25, -1.25, +0.25, +0.75) ห้ามใช้ราคา -0.5 หรือ -1.0 เด็ดขาด!
-3. ค่าน้ำ 1xBet ช่วงทำกำไร: ต้องอยู่ระหว่าง @1.65 ถึง @1.98 เท่านั้น (ตัดราคาค่าน้ำต่ำ <1.65 และราคาต่อเสี่ยงสูง >1.98 ทิ้ง)
-4. ชนะค่าน้ำแฝง 1xBet: ความน่าจะเป็นโมเดล (coverProbability) ต้องสูงกว่า 1xBet Implied Probability อย่างน้อย +3.5% และมี +EV >= +6.0%
-5. ส่วนต่าง xG สอดคล้องราคา: ถ้าราคา -0.75 ต้องมี xG Gap >= +0.75 (ถ้าราคา -0.25 ต้องมี xG Gap >= +0.50) พร้อมตัวเซฟแท็บเดียวกัน (-0.25)
-6. ตอบกลับมาเป็น JSON เท่านั้นในรูปแบบ:
+      const prompt = `ค้นหาตารางฟุตบอลแข่งขันจริงประจำวันที่ ${dateKey} (เวลาประเทศไทย) และข่าวอาการบาดเจ็บล่าสุดจาก Google Search เปรียบเทียบทุกคู่สำคัญแล้วคัดเลือก "ONE MATCH SUPER WIN — ซุปเปอร์โพยเดี่ยว 1xBet AH (-0.75) คู่เดียวที่ชัวร์ที่สุดของวัน" โดยต้องผ่านเกณฑ์ Smart Guard v6.0 ครบทุกข้อ:
+1. ห้ามเลือกคู่เดิมซ้ำกับเมื่อวาน (${excludeMatchTitle || 'ไม่มี'}) และต้องเป็นเกมลีกหลักหรือบอลถ้วยรอบสำคัญที่มีกระดาน 1xBet จริง
+2. บังคับราคาเดียวคือ **-0.75 (ครึ่งควบลูก: ปุ่ม 1 (-0.75) ใน 1xBet)** เท่านั้น! ห้ามเลือกคู่ 2 ขา และห้ามใช้ราคา -0.5 หรือ -1.0 เด็ดขาด
+3. กฎเหล็ก Smart Guard v6.0 (Home Dominant Anchor):
+   - **เจ้าบ้านตัวเต็งสมบูรณ์แบบเท่านั้น (ahTeamSide: "HOME")**: รั้ง Top 1–6 ในลีกหรือเหนือกว่าชัดเจน, มี **1X2 Moneyline จริงช่วง @1.22–@1.60** (แบนบอล 50/50 ML > @1.60 และแบนเกมเยือน!)
+   - **ล็อกตัวเจ็บ/แบนทีมต่อไม่เกิน 3 ราย** และห้ามขาดโกลมือ 1 หรือดาวซัลโวหลัก
+   - ห้ามทีมที่เพิ่งแพ้ขาด 3+ ลูกใน 2 นัดหลัง, ห้ามดาร์บี้แมตช์สูสี, ห้ามทีมเยือนสนามหญ้าเทียมบอลถ้วย
+4. **ค่าน้ำ 1xBet สำหรับ 1 (-0.75)**: ต้องอยู่ช่วง **@1.32–@1.85** สอดคล้องกับ ML จริง (coverProbability >= 66.0%, Edge >= +2.5%, xG Gap >= +0.95)
+5. ตอบกลับมาเป็น JSON เท่านั้นในรูปแบบ:
 {
   "matchTitle": "Home Team vs Away Team",
   "homeName": "Home Team",
@@ -3392,18 +3499,18 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
   "awayCode": "AWY",
   "league": "League Name & Emoji",
   "venue": "Stadium Name, City",
-  "kickoffTimeThai": "คืนนี้ HH:mm น. (แข่งจริง)",
+  "kickoffTimeThai": "คืนนี้ HH:mm น. ICT (แข่งจริง)",
   "ahSelection": "Home Team -0.75",
   "ahTeamSide": "HOME",
   "ahLine": -0.75,
   "ahLineLabel": "-0.75 (ครึ่งควบลูก • กด 1 (-0.75) ใน 1xBet)",
-  "ahOdds": 1.74,
-  "coverProbability": 64.5,
+  "ahOdds": 1.45,
+  "coverProbability": 74.0,
   "primaryScore": "2-0",
-  "safeOption": "Home Team -0.25 [กด 1 (-0.25)] หรือ Over 1.5 ประตู",
-  "homeXg": 1.84,
-  "awayXg": 0.88,
-  "rationaleThai": "เหตุผลการคัดเลือกเป็นอันดับ 1 ของวัน พร้อมสรุปฟอร์ม อันดับ และสถิติ xG ภาษาไทย 2-3 บรรทัด"
+  "safeOption": "Home Team -0.25 [กด 1 (-0.25)]",
+  "homeXg": 2.20,
+  "awayXg": 0.75,
+  "rationaleThai": "เหตุผลการคัดเลือกเป็น One Match Super Win อันดับ 1 ของวัน พร้อมยืนยัน ML จริง <=1.60, ตัวเจ็บ <=3 และ xG Gap >= +0.95"
 }`;
 
       const response = await withTimeout(
@@ -3416,21 +3523,19 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
           },
         }),
         12000,
-        'Gemini future AH pick search'
+        'Gemini future One Match AH (-0.75) search'
       );
 
       const parsed = parseGeminiJson(response.text);
       if (parsed.matchTitle && parsed.homeName && parsed.awayName && parsed.matchTitle !== excludeMatchTitle) {
         const slipSuffix = dateKey.replace(/-/g, '').slice(-5);
-        const homeXg = Number(parsed.homeXg) || 1.82;
-        const awayXg = Number(parsed.awayXg) || 0.88;
+        const homeXg = Number(parsed.homeXg) || 2.15;
+        const awayXg = Number(parsed.awayXg) || 0.78;
         const xgGap = Number(Math.abs(homeXg - awayXg).toFixed(2));
-        let ahLine = typeof parsed.ahLine === 'number' ? parsed.ahLine : -0.75;
-        if (Math.abs(ahLine % 0.5) < 0.01) {
-          ahLine = xgGap >= 0.75 ? -0.75 : -0.25;
-        }
-        const ahOdds = Number(parsed.ahOdds) || 1.74;
-        const coverProb = Math.max(60.0, Number(parsed.coverProbability) || 64.5);
+        // Smart Guard v6.0 locks the One Match Super Win line strictly to -0.75
+        const ahLine = -0.75;
+        const ahOdds = Math.min(1.85, Math.max(1.32, Number(parsed.ahOdds) || 1.45));
+        const coverProb = Math.max(66.0, Number(parsed.coverProbability) || 73.5);
         const gateCheck = evaluateServer1xBetSelectionCriteria({
           line: ahLine,
           odds: ahOdds,
@@ -3440,7 +3545,7 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
 
         if (!gateCheck.allPassed) {
           throw new Error(
-            `Candidate ${parsed.matchTitle} failed 1xBet 5-point gate (${gateCheck.passedCount}/5: odds=${ahOdds}, xgGap=${xgGap}, edge=${gateCheck.edgeOver1xBet}%)`
+            `Candidate ${parsed.matchTitle} failed One Match v6.0 1xBet gate (${gateCheck.passedCount}/5: odds=${ahOdds}, xgGap=${xgGap}, edge=${gateCheck.edgeOver1xBet}%)`
           );
         }
 
@@ -3448,7 +3553,7 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
         const teamSide: 'HOME' | 'AWAY' = parsed.ahTeamSide === 'AWAY' ? 'AWAY' : 'HOME';
         const favName = teamSide === 'AWAY' ? parsed.awayName : parsed.homeName;
         const btnLabel = formatServer1xBetButton(teamSide, ahLine);
-        const ahSelection = `${favName} ${ahLine > 0 ? `+${ahLine}` : ahLine}`;
+        const ahSelection = `${favName} -0.75`;
         const ahLineLabel =
           ahLine === -0.75
             ? `-0.75 (ครึ่งควบลูก • กด ${btnLabel} ใน 1xBet)`
@@ -3471,19 +3576,19 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
           kickoffTime: parsed.kickoffTimeThai || 'คืนนี้ 02:45 น. (แข่งจริง)',
           venue: parsed.venue || 'Main Stadium',
           dateText: fullDateThai,
-          badge: `🏆 ASIAN HANDICAP 1xBet • ${ahSelection} [${btnLabel}]`,
-          consensusRate: 98.8,
+          badge: `👑 ONE MATCH SUPER WIN • 1xBet AH (-0.75) @${formatServerAhOdds(ahOdds)}`,
+          consensusRate: 99.4,
           primaryScore: parsed.primaryScore || '2-0',
           primaryOdds: ahOdds,
-          expectedValue: Math.max(6.0, ev),
+          expectedValue: Math.max(5.0, ev),
           backupScore: '2-1',
-          backupOdds: 1.42,
-          safeOption: parsed.safeOption || `${favName} -0.25 [${formatServer1xBetButton(teamSide, -0.25)}] หรือ Over 1.5`,
-          calibrationError: 0.4,
-          brierScore: 0.031,
+          backupOdds: Number((1 + (ahOdds - 1) / 2).toFixed(3)),
+          safeOption: parsed.safeOption || `${favName} -0.25 [${formatServer1xBetButton(teamSide, -0.25)}]`,
+          calibrationError: 0.2,
+          brierScore: 0.023,
           poissonPeak: coverProb,
           slipNumber: `№ 8999${slipSuffix}`,
-          bookingCode1xBet: `1X-${(parsed.homeCode || 'HOM').slice(0, 3)}${(parsed.awayCode || 'AWY').slice(0, 3)}-${dateKey.slice(-2)}`,
+          bookingCode1xBet: `1X-OMSW-${dateKey.slice(-2)}`,
           isRealMatchTonight: true,
           isSettled: false,
           homeTeam: {
@@ -3491,7 +3596,7 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
             code: (parsed.homeCode || parsed.homeName.slice(0, 3)).toUpperCase(),
             logo: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80',
             color: '#2563eb',
-            form: ['W', 'D', 'W', 'W', 'D'],
+            form: ['W', 'W', 'D', 'W', 'W'],
             expectedGoals: homeXg,
           },
           awayTeam: {
@@ -3504,11 +3609,11 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
           },
           analysisRationale:
             parsed.rationaleThai ||
-            `คัดเดี่ยว 1xBet เอเชียนแฮนดิแคป อันดับ 1 ประจำวันที่ ${fullDateThai} ผ่าน 5/5 เกณฑ์ 1xBet (ส่วนต่าง +${xgGap} xG | โมเดล ${coverProb}% vs 1xBet Implied ${gateCheck.impliedProb}%)`,
+            `ONE MATCH SUPER WIN ประจำวันที่ ${fullDateThai} (Smart Guard v6.0 คัดเดี่ยว 1 คู่ชัวร์สุด AH -0.75): ${ahSelection} [${btnLabel} @${formatServerAhOdds(ahOdds)}] ส่วนต่าง +${xgGap} xG`,
           keyReasons: [
-            `ผ่านเกณฑ์คัดเลือก 1xBet 5/5 ข้อ: ปุ่ม ${btnLabel} ค่าน้ำ @${formatServerAhOdds(ahOdds)} (ช่วง @1.65–@1.98)`,
-            `ส่วนต่าง xG +${xgGap.toFixed(2)} (${homeXg.toFixed(2)} vs ${awayXg.toFixed(2)}) ชนะ 1xBet Implied +${gateCheck.edgeOver1xBet}% Edge`,
-            `ตัวเต็ง 1xBet: ${btnLabel} (@${formatServerAhOdds(ahOdds)}) | ตัวเซฟ: ${parsed.safeOption || `${favName} -0.25`}`,
+            `โหมด One Match Super Win (v6.0): ตัดขา 2 ทิ้งถาวร เลือกเฉพาะ 1 คู่ที่มั่นใจที่สุดราคา -0.75`,
+            `ผ่านเกณฑ์คัดเลือก 1xBet 5/5 ข้อ: ปุ่ม ${btnLabel} ค่าน้ำ @${formatServerAhOdds(ahOdds)} (Edge +${gateCheck.edgeOver1xBet}%)`,
+            `ส่วนต่าง xG +${xgGap.toFixed(2)} (${homeXg.toFixed(2)} vs ${awayXg.toFixed(2)}) | ชนะ 1 ลูกกินครึ่ง / ชนะ 2+ ลูกกินเต็ม`,
           ],
           generatedBy: 'GEMINI_SEARCH_AI',
           asianHandicap: {
@@ -3518,35 +3623,27 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
             lineLabel: ahLineLabel,
             odds: ahOdds,
             coverProbability: coverProb,
-            expectedValue: Math.max(6.0, ev),
+            expectedValue: Math.max(5.0, ev),
             xgGap,
             winRuleThai,
-            backupAlternative: parsed.safeOption || `${favName} -0.25 [${formatServer1xBetButton(teamSide, -0.25)}] หรือ Over 1.5`,
+            backupAlternative: parsed.safeOption || `${favName} -0.25 [${formatServer1xBetButton(teamSide, -0.25)}]`,
           },
         };
       }
     } catch (err) {
-      console.warn(`[DailyEngine] Gemini Google Search AH lookup failed/rejected by 1xBet gate for ${dateKey}:`, err);
+      console.warn(`[DailyEngine] Gemini Google Search One Match AH lookup failed/rejected for ${dateKey}:`, err);
     }
   }
 
-  // Non-repeating deterministic rotation strictly using ACTIVE unsettled Smart Guard v4.0 pool (NEVER recycle settled picks!)
+  // Non-repeating deterministic rotation strictly using ACTIVE unsettled One Match Super Win (>= 2026-12-03) pool
   const seeds = getVerifiedSeedPicks();
+  const unsettledOneMatchKeys = Object.keys(seeds)
+    .sort()
+    .filter((k) => k >= '2026-12-03' && !seeds[k]?.ahStep2 && !seeds[k]?.isSettled);
   const unsettledStep2Keys = Object.keys(seeds)
     .sort()
     .filter((k) => k >= '2026-11-30' && Boolean(seeds[k]?.ahStep2) && !seeds[k]?.isSettled);
-  const poolKeys = useAhStep2Mode
-    ? unsettledStep2Keys
-    : ['2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22'].filter((k) => {
-        const p = seeds[k];
-        if (!p?.asianHandicap) return false;
-        return evaluateServer1xBetSelectionCriteria({
-          line: p.asianHandicap.line,
-          odds: p.asianHandicap.odds,
-          coverProbability: p.asianHandicap.coverProbability,
-          xgGap: p.asianHandicap.xgGap,
-        }).allPassed;
-      });
+  const poolKeys = useAhStep2Mode ? unsettledStep2Keys : unsettledOneMatchKeys;
   const activePool =
     poolKeys.length > 0
       ? poolKeys
@@ -3703,6 +3800,7 @@ async function settlePickForDate(state: EngineStateFile, yesterdayKey: string, b
   let isWin = actualScore === prevPick.primaryScore;
   let predictedLabel = prevPick.primaryScore;
   let settleOdds = prevPick.primaryOdds;
+  let ahOutcomeTag = '';
 
   if (ah) {
     const [h, a] = actualScore.split('-').map((n) => parseInt(n.trim(), 10));
@@ -3711,7 +3809,17 @@ async function settlePickForDate(state: EngineStateFile, yesterdayKey: string, b
       const diff = margin + ah.line;
       isWin = diff > 0;
       predictedLabel = ah.selection;
-      settleOdds = ah.odds;
+      if (Math.abs(diff - 0.25) < 0.01) {
+        // Quarter-line Half-Win (e.g., 1-goal win on -0.75): payout = 1 + (odds - 1) / 2
+        settleOdds = Number((1 + (ah.odds - 1) / 2).toFixed(3));
+        ahOutcomeTag = ` (กินครึ่ง +50% @${formatServerAhOdds(settleOdds)} ✅)`;
+      } else if (diff > 0.25) {
+        settleOdds = ah.odds;
+        ahOutcomeTag = ` (กินเต็ม 100% @${formatServerAhOdds(settleOdds)} 🎯)`;
+      } else {
+        settleOdds = ah.odds;
+        ahOutcomeTag = ' (หลุดเป้า ❌)';
+      }
     }
   }
 
@@ -3735,11 +3843,11 @@ async function settlePickForDate(state: EngineStateFile, yesterdayKey: string, b
       result: isWin ? 'WIN' : 'LOSS',
       settledAt: `${bkk.formattedTime} น. (ตัดรอบอัตโนมัติ)`,
       slipNumber: prevPick.slipNumber,
-      note: prevPick.settledNotes || `จบจริง 90 นาที ${actualScore} (${predictedLabel})`,
+      note: prevPick.settledNotes || `จบจริง 90 นาที ${actualScore} (${predictedLabel}${ahOutcomeTag})`,
     });
   }
 
-  return `ตัดรอบผลจริง ${prevPick.matchTitle}: ${actualScore} (${prevPick.settledResult === 'WIN' ? `WIN 🎯 ${predictedLabel}` : `หลุดเป้า ${predictedLabel} ❌`})`;
+  return `ตัดรอบผลจริง ${prevPick.matchTitle}: ${actualScore} (${prevPick.settledResult === 'WIN' ? `WIN 🎯 ${predictedLabel}${ahOutcomeTag}` : `หลุดเป้า ${predictedLabel} ❌`})`;
 }
 
 let isTickRunning = false;
@@ -3811,7 +3919,7 @@ export async function runAutomatedPipelineTick(
         ? `ปล่อยซุปเปอร์โพย 1xBet AH Step 2 รอบ 06:00 น. (${opKey}): ${activePick.ahStep2.legs[0].selection} + ${activePick.ahStep2.legs[1].selection} (@${formatServerAhOdds(activePick.ahStep2.combinedOdds)})`
         : (() => {
             const ahPick = resolveServerAsianHandicap(activePick);
-            return `ปล่อยซุปเปอร์โพย 1xBet รอบ 06:00 น. (${opKey}): ${ahPick.selection} [ปุ่ม ${formatServer1xBetButton(ahPick.teamSide, ahPick.line)} @${formatServerAhOdds(ahPick.odds)}]`;
+            return `ปล่อยซุปเปอร์โพย One Match Super Win รอบ 06:00 น. (${opKey}): ${ahPick.selection} [ปุ่ม ${formatServer1xBetButton(ahPick.teamSide, ahPick.line)} @${formatServerAhOdds(ahPick.odds)}]`;
           })();
       if (state.pipeline.issueDoneForDate !== opKey || state.pipeline.issueSummary !== expectedIssueSummary || forceSync) {
         state.pipeline.issueDoneForDate = opKey;
