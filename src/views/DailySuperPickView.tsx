@@ -32,6 +32,11 @@ import {
   SUPER_PICK_THURSDAY_3,
   SUPER_PICK_FRIDAY_4,
   SUPER_PICK_SATURDAY_5,
+  SUPER_PICK_SUNDAY_6,
+  SUPER_PICK_MONDAY_7,
+  SUPER_PICK_TUESDAY_8,
+  SUPER_PICK_WEDNESDAY_9,
+  SUPER_PICK_THURSDAY_10,
   SUPER_PICK_MONDAY_16,
   SUPER_PICK_SUNDAY_15,
   SUPER_PICK_SATURDAY_14,
@@ -42,6 +47,9 @@ import {
   SUPER_PICK_MONDAY_9,
   SUPER_PICK_SUNDAY_8,
   SUPER_PICK_SATURDAY_7,
+  SETTLED_SATURDAY_5_RECORD,
+  SETTLED_FRIDAY_4_RECORD,
+  SETTLED_THURSDAY_3_RECORD,
   SETTLED_WEDNESDAY_2_RECORD,
   SETTLED_TUESDAY_1_RECORD,
   SETTLED_MONDAY_30_RECORD,
@@ -101,6 +109,7 @@ import {
   DAILY_SCREENING_CANDIDATES_NOV30,
   DAILY_SCREENING_CANDIDATES_DEC01,
   DAILY_SCREENING_CANDIDATES_DEC03,
+  DAILY_SCREENING_CANDIDATES_DEC06,
   evaluateOneXBetCriteria,
   screenMatchesBy1xBetCriteria,
   rollStep2PairFromMatches,
@@ -634,6 +643,9 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
 
   // Dynamic history starting from server-settled records & all verified settled days (most recent first)
   const baseHistory = [
+    SETTLED_SATURDAY_5_RECORD,
+    SETTLED_FRIDAY_4_RECORD,
+    SETTLED_THURSDAY_3_RECORD,
     SETTLED_WEDNESDAY_2_RECORD,
     SETTLED_TUESDAY_1_RECORD,
     SETTLED_MONDAY_30_RECORD,
@@ -1823,23 +1835,87 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
         </div>
         )}
 
-          {/* Smart Guard v6.0 ONE MATCH SUPER WIN Pivot Banner & Dec 3 5-Match Screening Matrix */}
-          {(pick.id === SUPER_PICK_THURSDAY_3.id || pick.id === SUPER_PICK_FRIDAY_4.id || pick.id === SUPER_PICK_SATURDAY_5.id) && (
+          {/* Smart Guard v6.0 ONE MATCH SUPER WIN Pivot Banner & Screening Matrices (Dec 6 & Dec 3) */}
+          {(pick.id === SUPER_PICK_SUNDAY_6.id ||
+            pick.id === SUPER_PICK_MONDAY_7.id ||
+            pick.id === SUPER_PICK_TUESDAY_8.id ||
+            pick.id === SUPER_PICK_WEDNESDAY_9.id ||
+            pick.id === SUPER_PICK_THURSDAY_10.id ||
+            pick.id === SUPER_PICK_THURSDAY_3.id ||
+            pick.id === SUPER_PICK_FRIDAY_4.id ||
+            pick.id === SUPER_PICK_SATURDAY_5.id) && (
             <div className="mt-4 space-y-3">
               <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-950/35 via-slate-950/90 to-emerald-950/35 border border-amber-400/60 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="font-black text-amber-300 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>👑 ปรับโครงสร้างถาวร: ONE MATCH SUPER WIN (Smart Guard v6.0 • เดี่ยว 1 คู่ AH -0.75)</span>
+                    <span>👑 ONE MATCH SUPER WIN (Smart Guard v6.0 • เดี่ยว 1 คู่ AH -0.75 • ชนะรวด 3/3 วัน!)</span>
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-mono font-black text-[10px]">
-                    ตัดขา 2 ทิ้งถาวร • Win Rate ~74%
+                  <span className="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 font-mono font-black text-[10px]">
+                    3/3 WIN STREAK (100%)
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-200 leading-relaxed">
-                  สถิติจริงพิสูจน์ชัด: ใน 4 รอบล่าสุด <strong className="text-emerald-300">ขา 1 แม่นถึง 3/4 คู่</strong> (Inter 4-0 ✅, Stuttgart 2-1 ✅, Liverpool 2-1 ✅) แต่ <strong className="text-rose-300">ขา 2 ดึงบิล Step 2 ตายซ้ำซาก</strong> (Man Utd 0-4 ❌, Como 0-2 ❌) — ตั้งแต่วันพฤหัส 3 ธ.ค. เป็นต้นไป ระบบยกเลิก Step 2 ถาวรและคัดเฉพาะ <strong className="text-amber-300">1 คู่ที่ชัวร์ที่สุดของวันราคา -0.75</strong> ชนะ 1 ลูกกินครึ่งไม่เสียทุน ชนะ 2+ ลูกกินเต็ม!
+                  พิสูจน์ผลจริงหลังตัดขา 2 ทิ้งถาวร: <strong className="text-emerald-300">ชนะรวด 3 วันติด 100%</strong> — พฤหัส 3 ธ.ค. Juventus 2-1 (กินครึ่ง @1.225 ✅), ศุกร์ 4 ธ.ค. Sporting CP 3-2 (กินครึ่ง @1.22 ✅), เสาร์ 5 ธ.ค. Bayer Leverkusen 3-1 (<strong className="text-amber-300">กินเต็ม @1.46 🎯</strong>)! คัดเดี่ยวเฉพาะ <strong className="text-amber-300">1 คู่ที่ชัวร์ที่สุดของวันราคา -0.75</strong> พร้อมระบบล็อกห้ามส่งคู่เก่าซ้ำเข้า Telegram ถาวร!
                 </p>
               </div>
+
+              {pick.id === SUPER_PICK_SUNDAY_6.id && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between flex-wrap gap-1 text-[11px]">
+                    <span className="font-bold text-amber-300">
+                      📋 ตารางคัดกรอง ONE MATCH SUPER WIN อาทิตย์ 6 ธ.ค. (คัด 1 คู่ชัวร์สุดจาก 5 คู่ &bull; ตัด Juventus ขาดตัวหลัก &amp; ดาร์บี้เสี่ยงออก!)
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      เกณฑ์ v6.0: เจ้าบ้าน ML &le;@1.60 + ตัวเจ็บ &le;3 + ราคา -0.75 + xG Gap &ge;+0.95
+                    </span>
+                  </div>
+                  <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-slate-950/85 overflow-hidden text-[11px]">
+                    {DAILY_SCREENING_CANDIDATES_DEC06.map((cand) => (
+                      <div
+                        key={cand.id}
+                        className={`p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                          cand.isSelectedTopPick ? 'bg-emerald-950/35' : 'opacity-75'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span
+                              className={`font-black font-mono text-[10px] px-1.5 py-0.5 rounded ${
+                                cand.isSelectedTopPick
+                                  ? 'bg-amber-400 text-slate-950'
+                                  : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                              }`}
+                            >
+                              {cand.isSelectedTopPick ? '👑 ONE MATCH #1' : 'ตัดออก (v6.0)'}
+                            </span>
+                            <span className="font-bold text-white">{cand.matchTitle}</span>
+                            <span className="text-[10px] text-slate-400">{cand.league}</span>
+                            <span className="text-slate-400 font-mono text-[10px] tabular-nums">
+                              xG {cand.homeXg.toFixed(2)}–{cand.awayXg.toFixed(2)} (Gap +{cand.xgGap.toFixed(2)})
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-slate-300 mt-1">{cand.verdictThai}</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums text-[10px]">
+                          <span className="text-slate-400">Prob {cand.winProbability}%</span>
+                          <span
+                            className={
+                              cand.edgeOver1xBetPct >= 2.5 ? 'text-emerald-300 font-bold' : 'text-rose-400 font-bold'
+                            }
+                          >
+                            Edge {cand.edgeOver1xBetPct >= 0 ? `+${cand.edgeOver1xBetPct}` : cand.edgeOver1xBetPct}%
+                          </span>
+                          <span className={cand.isSelectedTopPick ? 'text-amber-300 font-black' : 'text-slate-400'}>
+                            {cand.buttonLabel}
+                          </span>
+                          <span className="text-sky-300 font-bold">@{formatAhOdds(cand.odds)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {pick.id === SUPER_PICK_THURSDAY_3.id && (
                 <div className="space-y-2">
@@ -2885,6 +2961,9 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
             const isCsWin = h.result === 'WIN';
             const isJustSettled =
               index === 0 ||
+              h.id === SETTLED_SATURDAY_5_RECORD.id ||
+              h.id === SETTLED_FRIDAY_4_RECORD.id ||
+              h.id === SETTLED_THURSDAY_3_RECORD.id ||
               h.id === SETTLED_WEDNESDAY_2_RECORD.id ||
               h.id === SETTLED_TUESDAY_1_RECORD.id ||
               h.id === SETTLED_MONDAY_30_RECORD.id ||

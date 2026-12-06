@@ -2204,10 +2204,10 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
       matchId: 'match-netherlands-greece',
       matchTitle: 'Juventus vs Sassuolo',
       league: 'Coppa Italia 🇮🇹 (รอบ 16 ทีม • One Match Super Win v6.0)',
-      kickoffTime: 'คืนพฤหัส 3 ธ.ค. • 03:00 น. ICT (แข่งจริง)',
+      kickoffTime: '3 ธ.ค. (จบจริง 2-1 กินครึ่ง +50% @1.225 ✅)',
       venue: 'Allianz Stadium, Turin',
       dateText: 'วันพฤหัสบดี 3 ธันวาคม 2026',
-      badge: '👑 ONE MATCH SUPER WIN • 1xBet AH (-0.75) @1.45',
+      badge: '✅ ONE MATCH WIN (กินครึ่ง @1.225) • จบจริง 2-1',
       consensusRate: 99.6,
       primaryScore: '2-0',
       primaryOdds: 1.45,
@@ -2220,8 +2220,11 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
       poissonPeak: 74.2,
       slipNumber: '№ 89999120360',
       bookingCode1xBet: '1X-OMSW-D03',
-      isRealMatchTonight: true,
-      isSettled: false,
+      isRealMatchTonight: false,
+      isSettled: true,
+      settledScore: '2-1',
+      settledResult: 'WIN',
+      settledNotes: 'จบจริง: Juventus ชนะ Sassuolo 2-1 (Douglas Luiz 11\', Cabal 21\' o.g., Kolo Muani 43\' pen) → กินครึ่ง +50% รับ @1.225 ✅',
       homeTeam: {
         name: 'Juventus',
         code: 'JUV',
@@ -2239,12 +2242,10 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         expectedGoals: 0.78,
       },
       analysisRationale:
-        'เปิดตัว Smart Guard v6.0 "ONE MATCH SUPER WIN" คัดเดี่ยว 1 คู่ชัวร์สุด AH (-0.75) ตัดขา 2 ทิ้งถาวร: ถอด Tottenham vs Fulham (ML @1.90 ดาร์บี้เสี่ยง) และบอลเยือน Copa del Rey ออกทั้งหมด ยืนเดี่ยวคู่เดียวที่เหนือกว่าขาดลอยที่สุดคือ Juventus เล่นใน Allianz Stadium (ML @1.32, xG 2.18 vs 0.78, +1.40 Gap) ขุมกำลังตัวหลักพร้อมลุยครบ (Bremer, Koopmeiners, Douglas Luiz, Conceição, Kolo Muani)',
+        'สรุปผลจริง One Match Super Win (พฤหัส 3 ธ.ค.): Juventus ชนะ Sassuolo 2-1 (Douglas Luiz 11\', Cabal 21\' o.g., Kolo Muani 43\' pen) — เปิดหัวโหมดเดี่ยว AH (-0.75) ด้วยบิลบวกกินครึ่ง +50% รับ @1.225 ✅',
       keyReasons: [
-        'ตัดขา 2 ทิ้งถาวร (One Match Super Win v6.0): สถิติขา 1 เข้า 3/4 รอบหลัง (Inter 4-0, Stuttgart 2-1, Liverpool 2-1) ไม่ให้ขา 2 มาดึงบิลพังอีก!',
-        'คัดออก Tottenham vs Fulham (ML @1.90) และ 3 คู่เยือน Copa del Rey เหลือคู่เดียวที่ชัวร์ที่สุดของวัน',
-        'Juventus ในบ้าน Allianz Stadium: ML @1.32 | xG 2.18 vs 0.78 (+1.40 Gap) | โอกาสผ่านราคา 74.2% (Edge +5.2%)',
-        'กดปุ่ม 1 (-0.75) @1.45 ใน 1xBet: ชนะ 2+ ลูกกินเต็ม @1.45 / ชนะ 1 ลูกกินครึ่งรับ @1.225 ไม่เสียทุน!',
+        'จบจริง 2-1 (Douglas Luiz 11\', Cabal 21\' o.g., Kolo Muani 43\' pen): Juventus -0.75 กินครึ่ง +50% รับ @1.225 ✅',
+        'เปิดหัวโหมด One Match Super Win v6.0 ด้วยบิลบวกทันที!',
       ],
       generatedBy: 'VERIFIED_CALENDAR',
       asianHandicap: {
@@ -2256,8 +2257,8 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         coverProbability: 74.2,
         expectedValue: 7.6,
         xgGap: 1.40,
-        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม @1.45 (100%) / ชนะ 1 ลูกกินครึ่ง @1.225 (+50%)',
-        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Juventus -0.25 [1 (-0.25) @1.28]',
+        winRuleThai: 'จบจริง 2-1 → ชนะ 1 ลูก กินครึ่ง +50% รับ @1.225 ✅',
+        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Juventus -0.25 [1 (-0.25) @1.28] กินเต็ม ✅',
       },
     },
     '2026-12-04': {
@@ -2266,10 +2267,10 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
       matchId: 'match-netherlands-greece',
       matchTitle: 'Sporting CP vs Marítimo',
       league: 'Liga Portugal 🇵🇹 (One Match Super Win v6.0)',
-      kickoffTime: 'คืนศุกร์ 4 ธ.ค. • 03:15 น. ICT (แข่งจริง)',
+      kickoffTime: '4 ธ.ค. (จบจริง 3-2 กินครึ่ง +50% @1.22 ✅)',
       venue: 'Estádio José Alvalade, Lisbon',
       dateText: 'วันศุกร์ 4 ธันวาคม 2026',
-      badge: '👑 ONE MATCH SUPER WIN PREVIEW • AH (-0.75) @1.44',
+      badge: '✅ ONE MATCH WIN (กินครึ่ง @1.22) • จบจริง 3-2',
       consensusRate: 99.5,
       primaryScore: '2-0',
       primaryOdds: 1.44,
@@ -2283,7 +2284,10 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
       slipNumber: '№ 89999120460',
       bookingCode1xBet: '1X-OMSW-D04',
       isRealMatchTonight: false,
-      isSettled: false,
+      isSettled: true,
+      settledScore: '3-2',
+      settledResult: 'WIN',
+      settledNotes: 'จบจริง: Sporting CP ชนะ Marítimo 3-2 (Luis Guilherme 21\', 54\', Araújo 60\' / Fresneda 35\' o.g., Danilović 45+6\' pen) → กินครึ่ง +50% รับ @1.22 ✅',
       homeTeam: {
         name: 'Sporting CP',
         code: 'SCP',
@@ -2301,10 +2305,10 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         expectedGoals: 0.68,
       },
       analysisRationale:
-        'พรีวิว One Match Super Win (ศุกร์ 4 ธ.ค.): ตัดเกมเยือน AS Roma (ML @1.85) และ Alavés (ML @1.91) ออกตามกฎ v6.0 คัดเดี่ยวคู่เดียวชัวร์สุด Sporting CP (อันดับ 3) เปิดบ้านรับ Marítimo (อันดับ 16) xG Gap +1.56!',
+        'สรุปผลจริง One Match Super Win (ศุกร์ 4 ธ.ค.): Sporting CP เปิดรังเชือด Marítimo 3-2 (Luis Guilherme 21\', 54\', Araújo 60\') — กินครึ่ง +50% รับ @1.22 ✅ บวก 2 วันติด!',
       keyReasons: [
-        'เกมลีกแท้ 100%: Sporting CP อันดับ 3 เปิดรัง José Alvalade รับมืออันดับ 16 Marítimo (ML ~@1.28)',
-        'xG 2.24 vs 0.68 (+1.56 Gap) | โอกาสผ่านราคา 74.8% | ชนะ 1 ลูกกินครึ่ง @1.22 / ชนะ 2+ ลูกกินเต็ม @1.44',
+        'จบจริง 3-2 (Luis Guilherme 21\', 54\', Araújo 60\'): Sporting CP -0.75 กินครึ่ง +50% รับ @1.22 ✅',
+        'สถิติโหมด One Match Super Win v6.0 ชนะ 2 วันติด (2/2 WIN)',
       ],
       generatedBy: 'VERIFIED_CALENDAR',
       asianHandicap: {
@@ -2316,8 +2320,8 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         coverProbability: 74.8,
         expectedValue: 7.7,
         xgGap: 1.56,
-        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม @1.44 (100%) / ชนะ 1 ลูกกินครึ่ง @1.22 (+50%)',
-        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Sporting CP -0.25 [1 (-0.25) @1.26]',
+        winRuleThai: 'จบจริง 3-2 → ชนะ 1 ลูก กินครึ่ง +50% รับ @1.22 ✅',
+        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Sporting CP -0.25 [1 (-0.25) @1.26] กินเต็ม ✅',
       },
     },
     '2026-12-05': {
@@ -2326,10 +2330,10 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
       matchId: 'match-netherlands-greece',
       matchTitle: 'Bayer Leverkusen vs B. Mönchengladbach',
       league: 'Bundesliga 🇩🇪 (One Match Super Win v6.0)',
-      kickoffTime: 'เสาร์ 5 ธ.ค. • 21:30 น. ICT (แข่งจริง)',
+      kickoffTime: '5 ธ.ค. (จบจริง 3-1 กินเต็ม 100% @1.46 🎯)',
       venue: 'BayArena, Leverkusen',
       dateText: 'วันเสาร์ 5 ธันวาคม 2026',
-      badge: '👑 ONE MATCH SUPER WIN PREVIEW • AH (-0.75) @1.46',
+      badge: '🎯 ONE MATCH FULL WIN (@1.46) • จบจริง 3-1 (3/3 ติด!)',
       consensusRate: 99.6,
       primaryScore: '3-1',
       primaryOdds: 1.46,
@@ -2343,7 +2347,10 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
       slipNumber: '№ 89999120560',
       bookingCode1xBet: '1X-OMSW-D05',
       isRealMatchTonight: false,
-      isSettled: false,
+      isSettled: true,
+      settledScore: '3-1',
+      settledResult: 'WIN',
+      settledNotes: 'จบจริง: Bayer Leverkusen ชนะ B. Mönchengladbach 3-1 (Mohya 4\' / Patrik Schick 80\' pen, 89\', 90+6\' pen) → กินเต็ม 100% รับ @1.46 🎯 (3/3 ติด!)',
       homeTeam: {
         name: 'Bayer Leverkusen',
         code: 'B04',
@@ -2361,10 +2368,10 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         expectedGoals: 0.76,
       },
       analysisRationale:
-        'พรีวิว One Match Super Win (เสาร์ 5 ธ.ค.): Bayer Leverkusen (อันดับ 5) เปิดบ้าน BayArena เจอบ๊วยอันดับ 18 Gladbach (ชนะแค่นัดเดียว เสีย 29 ประตูใน 11 นัด) ML @1.32 xG Gap +1.56!',
+        'สรุปผลจริง One Match Super Win (เสาร์ 5 ธ.ค.): Patrik Schick ซัดแฮตทริกท้ายเกม (น.80 pen, น.89, น.90+6 pen) พา Bayer Leverkusen ชนะ 3-1 ตรงสกอร์คาดการณ์! กินเต็ม 100% @1.46 🎯 ทำสถิติชนะรวด 3/3 วัน!',
       keyReasons: [
-        'อันดับ 5 (22 แต้ม) ปะทะบ๊วยอันดับ 18 (5 แต้ม เสีย 29 ประตูใน 11 เกม) ช่องว่างชัดที่สุดของวันเสาร์',
-        'Bayer Leverkusen ในบ้าน ML @1.32 | xG 2.32 vs 0.76 (+1.56 Gap) | ชนะ 1 ลูกกินครึ่ง @1.23 / 2+ กินเต็ม @1.46',
+        'จบจริง 3-1 (Schick แฮตทริก น.80 pen, 89\', 90+6\' pen): กินเต็ม 100% @1.46 🎯 ตรงสกอร์คาดการณ์ 3-1!',
+        'สถิติโหมด One Match Super Win v6.0 ชนะรวด 3/3 วัน (100%)',
       ],
       generatedBy: 'VERIFIED_CALENDAR',
       asianHandicap: {
@@ -2376,8 +2383,314 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
         coverProbability: 74.0,
         expectedValue: 8.0,
         xgGap: 1.56,
-        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม @1.46 (100%) / ชนะ 1 ลูกกินครึ่ง @1.23 (+50%)',
-        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Bayer Leverkusen -0.25 [1 (-0.25) @1.28]',
+        winRuleThai: 'จบจริง 3-1 → ชนะห่าง 2 ลูก กินเต็ม 100% รับ @1.46 🎯',
+        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Bayer Leverkusen -0.25 [1 (-0.25) @1.28] กินเต็ม ✅',
+      },
+    },
+    '2026-12-06': {
+      id: 'daily-pick-one-match-ah-dec06',
+      operationalDateKey: '2026-12-06',
+      matchId: 'match-netherlands-greece',
+      matchTitle: 'AC Milan vs Parma',
+      league: 'Serie A 🇮🇹 (แมตช์เดย์ 14 • One Match Super Win v6.0)',
+      kickoffTime: 'คืนอาทิตย์ 6 ธ.ค. • 02:45 น. ICT (แข่งจริง)',
+      venue: 'San Siro, Milan',
+      dateText: 'วันอาทิตย์ 6 ธันวาคม 2026',
+      badge: '👑 ONE MATCH SUPER WIN (สถิติ 3/3 ติด!) • 1xBet AH (-0.75) @1.36',
+      consensusRate: 99.7,
+      primaryScore: '2-0',
+      primaryOdds: 1.36,
+      expectedValue: 6.8,
+      backupScore: '2-1',
+      backupOdds: 1.18,
+      safeOption: 'AC Milan -0.25 [ปุ่ม 1 (-0.25) @1.20] หรือ AC Milan ชนะเต็มเวลา (ML @1.24)',
+      calibrationError: 0.2,
+      brierScore: 0.020,
+      poissonPeak: 78.5,
+      slipNumber: '№ 89999120660',
+      bookingCode1xBet: '1X-OMSW-D06',
+      isRealMatchTonight: true,
+      isSettled: false,
+      homeTeam: {
+        name: 'AC Milan',
+        code: 'MIL',
+        logo: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80',
+        color: '#dc2626',
+        form: ['W', 'W', 'W', 'W', 'D'],
+        expectedGoals: 2.45,
+      },
+      awayTeam: {
+        name: 'Parma',
+        code: 'PAR',
+        logo: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=128&auto=format&fit=crop&q=80',
+        color: '#eab308',
+        form: ['L', 'L', 'L', 'D', 'L'],
+        expectedGoals: 0.62,
+      },
+      analysisRationale:
+        'ONE MATCH SUPER WIN ประจำวันอาทิตย์ 6 ธ.ค. 2026 (ลุ้นบวก 4 วันติด หลังชนะรวด 3/3 วันในโหมด v6.0!): คัดทิ้ง Juventus vs Udinese (ยูเว่ขาดตัวหลักแบน/เจ็บเพียบ ทั้ง Yildiz, Locatelli, Thuram, Kolo Muani), Newcastle vs Sunderland (ดาร์บี้ ML @1.74), Atlético vs Real Betis (Top 4 ชนกัน ML @1.66) และ Marseille vs Nice (ML @1.86) ออกทั้งหมด! ยืนเดี่ยวคู่เดียวที่เหนือกว่าขาดลอยที่สุดคือ AC Milan (อันดับ 4, 30 แต้ม ชนะ 4 นัดรวด) เปิดซาน ซีโร่ รับรองบ๊วย Parma (อันดับ 19, 8 แต้ม เสีย 25 ลูกใน 13 นัด ฟอร์ม L-L-L-D-L) ราคา ML จริง @1.22–@1.25 / ส่วนต่าง +1.83 xG!',
+      keyReasons: [
+        'ฟอร์มต่างชั้นสุดขั้วใน Serie A MD14: AC Milan อันดับ 4 (30 แต้ม ชนะ 4 นัดติด) ปะทะรองบ๊วย Parma อันดับ 19 (8 แต้ม เสีย 25 ลูกใน 13 เกม ฟอร์ม L-L-L-D-L)',
+        'ตัดคู่กับดักออกเรียบ: Juventus (ขาด Yildiz/Locatelli/Thuram/Kolo Muani), Newcastle (ดาร์บี้ @1.74), Atlético (@1.66), Marseille (@1.86)',
+        'ราคาตลาด 1X2 แท้: AC Milan @1.22–@1.25 | xG 2.45 vs 0.62 (+1.83 Gap) | โอกาสผ่าน 78.5% (Edge +5.0%)',
+        'กดปุ่ม 1 (-0.75) @1.36 ใน 1xBet: ชนะ 2+ ลูกกินเต็ม @1.36 / ชนะเฉียด 1 ลูกกินครึ่ง @1.18 ไม่เสียทุน!',
+      ],
+      generatedBy: 'VERIFIED_CALENDAR',
+      asianHandicap: {
+        selection: 'AC Milan -0.75',
+        teamSide: 'HOME',
+        line: -0.75,
+        lineLabel: '-0.75 (ครึ่งควบลูก • กด 1 (-0.75) ใน 1xBet)',
+        odds: 1.36,
+        coverProbability: 78.5,
+        expectedValue: 6.8,
+        xgGap: 1.83,
+        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม @1.36 (100%) / ชนะ 1 ลูกกินครึ่ง @1.18 (+50% ไม่เสียทุน!)',
+        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: AC Milan -0.25 [1 (-0.25) @1.20]',
+      },
+    },
+    '2026-12-07': {
+      id: 'daily-pick-one-match-ah-dec07',
+      operationalDateKey: '2026-12-07',
+      matchId: 'match-netherlands-greece',
+      matchTitle: 'Sevilla vs Málaga',
+      league: 'La Liga 🇪🇸 (One Match Super Win v6.0)',
+      kickoffTime: 'คืนจันทร์ 7 ธ.ค. • 03:00 น. ICT (แข่งจริง)',
+      venue: 'Estadio Ramón Sánchez-Pizjuán, Seville',
+      dateText: 'วันจันทร์ 7 ธันวาคม 2026',
+      badge: '👑 ONE MATCH SUPER WIN PREVIEW • AH (-0.75) @1.60',
+      consensusRate: 99.4,
+      primaryScore: '2-0',
+      primaryOdds: 1.60,
+      expectedValue: 9.6,
+      backupScore: '2-1',
+      backupOdds: 1.30,
+      safeOption: 'Sevilla -0.25 [ปุ่ม 1 (-0.25) @1.36]',
+      calibrationError: 0.2,
+      brierScore: 0.023,
+      poissonPeak: 68.5,
+      slipNumber: '№ 89999120760',
+      bookingCode1xBet: '1X-OMSW-D07',
+      isRealMatchTonight: false,
+      isSettled: false,
+      homeTeam: {
+        name: 'Sevilla',
+        code: 'SEV',
+        logo: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80',
+        color: '#dc2626',
+        form: ['W', 'D', 'W', 'W', 'L'],
+        expectedGoals: 2.08,
+      },
+      awayTeam: {
+        name: 'Málaga',
+        code: 'MLG',
+        logo: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=128&auto=format&fit=crop&q=80',
+        color: '#0284c7',
+        form: ['L', 'L', 'D', 'L', 'L'],
+        expectedGoals: 0.78,
+      },
+      analysisRationale:
+        'พรีวิว One Match Super Win (จันทร์ 7 ธ.ค.): ตัด Fiorentina vs Cagliari (ML @1.70 สูงเกินเพดาน @1.60) ออกตามกฎ v6.0 เหลือคู่เอกลีกสเปน Sevilla เปิดรัง Ramón Sánchez-Pizjuán รับมือ Málaga (ML @1.42–@1.47 / Draw @4.60 / Málaga @7.50) ส่วนต่าง +1.30 xG!',
+      keyReasons: [
+        'ตัด Fiorentina vs Cagliari (ML @1.70 เกินเพดาน v6.0) ออก เหลือคู่เดียวที่เข้าล็อก Home Anchor @1.42–@1.47',
+        'Sevilla ในรัง Sánchez-Pizjuán: xG 2.08 vs 0.78 (+1.30 Gap) | Cover Prob 68.5% (EV +9.6%)',
+        'กดปุ่ม 1 (-0.75) @1.60: ชนะ 1 ลูกกินครึ่ง @1.30 / ชนะ 2+ ลูกกินเต็ม @1.60',
+      ],
+      generatedBy: 'VERIFIED_CALENDAR',
+      asianHandicap: {
+        selection: 'Sevilla -0.75',
+        teamSide: 'HOME',
+        line: -0.75,
+        lineLabel: '-0.75 (ครึ่งควบลูก • กด 1 (-0.75) ใน 1xBet)',
+        odds: 1.60,
+        coverProbability: 68.5,
+        expectedValue: 9.6,
+        xgGap: 1.30,
+        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม @1.60 (100%) / ชนะ 1 ลูกกินครึ่ง @1.30 (+50%)',
+        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Sevilla -0.25 [1 (-0.25) @1.36]',
+      },
+    },
+    '2026-12-08': {
+      id: 'daily-pick-one-match-ah-dec08',
+      operationalDateKey: '2026-12-08',
+      matchId: 'match-netherlands-greece',
+      matchTitle: 'Villarreal vs Sabah FK',
+      league: 'UEFA Champions League 🇪🇺 (แมตช์เดย์ 6 • One Match Super Win v6.0)',
+      kickoffTime: 'คืนอังคาร 8 ธ.ค. • 00:45 น. ICT (แข่งจริง)',
+      venue: 'Estadio de la Cerámica, Villarreal',
+      dateText: 'วันอังคาร 8 ธันวาคม 2026',
+      badge: '👑 ONE MATCH SUPER WIN PREVIEW • UCL AH (-0.75) @1.35',
+      consensusRate: 99.7,
+      primaryScore: '3-0',
+      primaryOdds: 1.35,
+      expectedValue: 6.9,
+      backupScore: '2-1',
+      backupOdds: 1.175,
+      safeOption: 'Villarreal -0.25 [ปุ่ม 1 (-0.25) @1.19]',
+      calibrationError: 0.2,
+      brierScore: 0.020,
+      poissonPeak: 79.2,
+      slipNumber: '№ 89999120860',
+      bookingCode1xBet: '1X-OMSW-D08',
+      isRealMatchTonight: false,
+      isSettled: false,
+      homeTeam: {
+        name: 'Villarreal',
+        code: 'VIL',
+        logo: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80',
+        color: '#eab308',
+        form: ['W', 'W', 'D', 'W', 'W'],
+        expectedGoals: 2.65,
+      },
+      awayTeam: {
+        name: 'Sabah FK',
+        code: 'SAB',
+        logo: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=128&auto=format&fit=crop&q=80',
+        color: '#2563eb',
+        form: ['L', 'L', 'L', 'D', 'L'],
+        expectedGoals: 0.68,
+      },
+      analysisRationale:
+        'พรีวิว One Match Super Win (อังคาร 8 ธ.ค. UCL MD6): ตัด Napoli vs Club Brugge (56% เสี่ยงเกินไป) ออก คัดเดี่ยวคู่ขาดลอยที่สุดใน UCL Villarreal เปิดรัง La Cerámica พบ Sabah FK (ML @1.21 / Draw @8.25 / Sabah @13.00) ส่วนต่าง +1.97 xG!',
+      keyReasons: [
+        'UCL MD6 ที่ขาดลอยที่สุดในคืนวันอังคาร: Villarreal ML @1.21 ปะทะ Sabah FK (Draw @8.25 / Away @13.00)',
+        'xG 2.65 vs 0.68 (+1.97 Gap) | โอกาสผ่านราคา 79.2% (EV +6.9%)',
+        'กดปุ่ม 1 (-0.75) @1.35: ชนะ 1 ลูกกินครึ่ง @1.175 / ชนะ 2+ ลูกกินเต็ม @1.35',
+      ],
+      generatedBy: 'VERIFIED_CALENDAR',
+      asianHandicap: {
+        selection: 'Villarreal -0.75',
+        teamSide: 'HOME',
+        line: -0.75,
+        lineLabel: '-0.75 (ครึ่งควบลูก • กด 1 (-0.75) ใน 1xBet)',
+        odds: 1.35,
+        coverProbability: 79.2,
+        expectedValue: 6.9,
+        xgGap: 1.97,
+        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม @1.35 (100%) / ชนะ 1 ลูกกินครึ่ง @1.175 (+50%)',
+        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Villarreal -0.25 [1 (-0.25) @1.19]',
+      },
+    },
+    '2026-12-09': {
+      id: 'daily-pick-one-match-ah-dec09',
+      operationalDateKey: '2026-12-09',
+      matchId: 'match-netherlands-greece',
+      matchTitle: 'Liverpool vs FC Porto',
+      league: 'UEFA Champions League 🇪🇺 (แมตช์เดย์ 6 • One Match Super Win v6.0)',
+      kickoffTime: 'คืนพุธ 9 ธ.ค. • 03:00 น. ICT (แข่งจริง)',
+      venue: 'Anfield, Liverpool',
+      dateText: 'วันพุธ 9 ธันวาคม 2026',
+      badge: '👑 ONE MATCH SUPER WIN PREVIEW • UCL AH (-0.75) @1.54',
+      consensusRate: 99.5,
+      primaryScore: '2-0',
+      primaryOdds: 1.54,
+      expectedValue: 8.6,
+      backupScore: '2-1',
+      backupOdds: 1.27,
+      safeOption: 'Liverpool -0.25 [ปุ่ม 1 (-0.25) @1.32]',
+      calibrationError: 0.2,
+      brierScore: 0.022,
+      poissonPeak: 70.5,
+      slipNumber: '№ 89999120960',
+      bookingCode1xBet: '1X-OMSW-D09',
+      isRealMatchTonight: false,
+      isSettled: false,
+      homeTeam: {
+        name: 'Liverpool',
+        code: 'LIV',
+        logo: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80',
+        color: '#dc2626',
+        form: ['W', 'W', 'W', 'D', 'W'],
+        expectedGoals: 2.18,
+      },
+      awayTeam: {
+        name: 'FC Porto',
+        code: 'POR',
+        logo: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=128&auto=format&fit=crop&q=80',
+        color: '#1d4ed8',
+        form: ['W', 'D', 'L', 'W', 'D'],
+        expectedGoals: 0.84,
+      },
+      analysisRationale:
+        'พรีวิว One Match Super Win (พุธ 9 ธ.ค. UCL MD6): Liverpool เปิดรัง Anfield ต้อนรับ FC Porto (ML ~@1.38) สถิติเกมเหย้าถ้วยยุโรปของหงส์แดงข่มปอร์โต้ขาด ส่วนต่าง +1.34 xG!',
+      keyReasons: [
+        'Liverpool ใน Anfield คืนบอลยุโรป ML ~@1.38 เหนือกว่า FC Porto ชัดเจน',
+        'xG 2.18 vs 0.84 (+1.34 Gap) | โอกาสผ่านราคา 70.5% (EV +8.6%)',
+        'กดปุ่ม 1 (-0.75) @1.54: ชนะ 1 ลูกกินครึ่ง @1.27 / ชนะ 2+ ลูกกินเต็ม @1.54',
+      ],
+      generatedBy: 'VERIFIED_CALENDAR',
+      asianHandicap: {
+        selection: 'Liverpool -0.75',
+        teamSide: 'HOME',
+        line: -0.75,
+        lineLabel: '-0.75 (ครึ่งควบลูก • กด 1 (-0.75) ใน 1xBet)',
+        odds: 1.54,
+        coverProbability: 70.5,
+        expectedValue: 8.6,
+        xgGap: 1.34,
+        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม @1.54 (100%) / ชนะ 1 ลูกกินครึ่ง @1.27 (+50%)',
+        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Liverpool -0.25 [1 (-0.25) @1.32]',
+      },
+    },
+    '2026-12-10': {
+      id: 'daily-pick-one-match-ah-dec10',
+      operationalDateKey: '2026-12-10',
+      matchId: 'match-netherlands-greece',
+      matchTitle: 'Bayer Leverkusen vs Beşiktaş',
+      league: 'UEFA Europa League 🇪🇺 (แมตช์เดย์ 6 • One Match Super Win v6.0)',
+      kickoffTime: 'คืนพฤหัส 10 ธ.ค. • 03:00 น. ICT (แข่งจริง)',
+      venue: 'BayArena, Leverkusen',
+      dateText: 'วันพฤหัสบดี 10 ธันวาคม 2026',
+      badge: '👑 ONE MATCH SUPER WIN PREVIEW • UEL AH (-0.75) @1.42',
+      consensusRate: 99.6,
+      primaryScore: '2-0',
+      primaryOdds: 1.42,
+      expectedValue: 6.8,
+      backupScore: '2-1',
+      backupOdds: 1.21,
+      safeOption: 'Bayer Leverkusen -0.25 [ปุ่ม 1 (-0.25) @1.25]',
+      calibrationError: 0.2,
+      brierScore: 0.021,
+      poissonPeak: 75.2,
+      slipNumber: '№ 89999121060',
+      bookingCode1xBet: '1X-OMSW-D10',
+      isRealMatchTonight: false,
+      isSettled: false,
+      homeTeam: {
+        name: 'Bayer Leverkusen',
+        code: 'B04',
+        logo: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=128&auto=format&fit=crop&q=80',
+        color: '#dc2626',
+        form: ['W', 'W', 'W', 'D', 'W'],
+        expectedGoals: 2.38,
+      },
+      awayTeam: {
+        name: 'Beşiktaş',
+        code: 'BJK',
+        logo: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=128&auto=format&fit=crop&q=80',
+        color: '#111827',
+        form: ['L', 'D', 'W', 'L', 'L'],
+        expectedGoals: 0.78,
+      },
+      analysisRationale:
+        'พรีวิว One Match Super Win (พฤหัส 10 ธ.ค. UEL MD6): Bayer Leverkusen ในรัง BayArena ดุดันเปิดบ้านรับ Beşiktaş (ML ~@1.30) ส่วนต่าง +1.60 xG!',
+      keyReasons: [
+        'Bayer Leverkusen ในรัง BayArena (ML ~@1.30) เหนือกว่า Beşiktaş ชัดเจน',
+        'xG 2.38 vs 0.78 (+1.60 Gap) | โอกาสผ่านราคา 75.2% (EV +6.8%)',
+        'กดปุ่ม 1 (-0.75) @1.42: ชนะ 1 ลูกกินครึ่ง @1.21 / ชนะ 2+ ลูกกินเต็ม @1.42',
+      ],
+      generatedBy: 'VERIFIED_CALENDAR',
+      asianHandicap: {
+        selection: 'Bayer Leverkusen -0.75',
+        teamSide: 'HOME',
+        line: -0.75,
+        lineLabel: '-0.75 (ครึ่งควบลูก • กด 1 (-0.75) ใน 1xBet)',
+        odds: 1.42,
+        coverProbability: 75.2,
+        expectedValue: 6.8,
+        xgGap: 1.60,
+        winRuleThai: 'ชนะ 2+ ลูกกินเต็ม @1.42 (100%) / ชนะ 1 ลูกกินครึ่ง @1.21 (+50%)',
+        backupAlternative: 'ตัวเซฟแท็บเดียวกัน: Bayer Leverkusen -0.25 [1 (-0.25) @1.25]',
       },
     },
   };
@@ -2386,9 +2699,57 @@ function getVerifiedSeedPicks(): Record<string, ServerDailyPick> {
 function getDefaultSettledRecords(): SettledPickRecord[] {
   return [
     {
+      id: 'past-saturday05-settled',
+      dateKey: '2026-12-05',
+      date: '5 ธ.ค. (เมื่อวาน)',
+      fullDate: 'วันเสาร์ 5 ธันวาคม 2026',
+      matchTitle: 'Bayer Leverkusen vs B. Mönchengladbach',
+      league: 'Bundesliga 🇩🇪 (One Match Super Win v6.0)',
+      predictedScore: 'Bayer Leverkusen -0.75',
+      actualScore: '3-1',
+      odds: 1.46,
+      consensusScore: 99.6,
+      result: 'WIN',
+      settledAt: '05:00 น. (ตัดรอบผลจริง)',
+      slipNumber: '№ 89999120560',
+      note: 'จบจริง: Bayer Leverkusen ชนะ B. Mönchengladbach 3-1 (Mohya 4\' / Patrik Schick 80\' pen, 89\', 90+6\' pen) — กินเต็ม 100% รับ @1.46 🎯 ตรงสกอร์คาดการณ์ 3-1 เป๊ะ! ชนะรวด 3/3 วัน!',
+    },
+    {
+      id: 'past-friday04-settled',
+      dateKey: '2026-12-04',
+      date: '4 ธ.ค.',
+      fullDate: 'วันศุกร์ 4 ธันวาคม 2026',
+      matchTitle: 'Sporting CP vs Marítimo',
+      league: 'Liga Portugal 🇵🇹 (One Match Super Win v6.0)',
+      predictedScore: 'Sporting CP -0.75',
+      actualScore: '3-2',
+      odds: 1.22,
+      consensusScore: 99.5,
+      result: 'WIN',
+      settledAt: '05:00 น. (ตัดรอบผลจริง)',
+      slipNumber: '№ 89999120460',
+      note: 'จบจริง: Sporting CP ชนะ Marítimo 3-2 (Luis Guilherme 21\', 54\', Araújo 60\' / Fresneda 35\' o.g., Danilović 45+6\' pen) — กินครึ่ง +50% รับ @1.22 ✅ บวก 2 วันติด!',
+    },
+    {
+      id: 'past-thursday03-settled',
+      dateKey: '2026-12-03',
+      date: '3 ธ.ค.',
+      fullDate: 'วันพฤหัสบดี 3 ธันวาคม 2026',
+      matchTitle: 'Juventus vs Sassuolo',
+      league: 'Coppa Italia 🇮🇹 (One Match Super Win v6.0)',
+      predictedScore: 'Juventus -0.75',
+      actualScore: '2-1',
+      odds: 1.225,
+      consensusScore: 99.6,
+      result: 'WIN',
+      settledAt: '05:00 น. (ตัดรอบผลจริง)',
+      slipNumber: '№ 89999120360',
+      note: 'จบจริง: Juventus ชนะ Sassuolo 2-1 (Douglas Luiz 11\', Cabal 21\' o.g., Kolo Muani 43\' pen) — เปิดหัวโหมดเดี่ยว AH (-0.75) กินครึ่ง +50% รับ @1.225 ✅',
+    },
+    {
       id: 'past-wednesday02-settled',
       dateKey: '2026-12-02',
-      date: '2 ธ.ค. (เมื่อวาน)',
+      date: '2 ธ.ค.',
       fullDate: 'วันพุธ 2 ธันวาคม 2026',
       matchTitle: 'Liverpool vs Sunderland (2-1 ✅) + Como vs Cremonese (0-2 ❌)',
       league: 'Premier League 🏴󠁧󠁢󠁥󠁮󠁧󠁿 & Coppa Italia 🇮🇹 (Step 2)',
@@ -3334,14 +3695,13 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
 
       const response = await withTimeout(
         ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: 'gemini-2.5-flash',
           contents: prompt,
           config: {
             tools: [{ googleSearch: {} }],
-            responseMimeType: 'application/json',
           },
         }),
-        12000,
+        25000,
         'Gemini future AH Step 2 search'
       );
 
@@ -3515,14 +3875,13 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
 
       const response = await withTimeout(
         ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: 'gemini-2.5-flash',
           contents: prompt,
           config: {
             tools: [{ googleSearch: {} }],
-            responseMimeType: 'application/json',
           },
         }),
-        12000,
+        25000,
         'Gemini future One Match AH (-0.75) search'
       );
 
@@ -3635,7 +3994,8 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
     }
   }
 
-  // Non-repeating deterministic rotation strictly using ACTIVE unsettled One Match Super Win (>= 2026-12-03) pool
+  // Fallback placeholder when neither VERIFIED_CALENDAR nor live Gemini Search has today's schedule.
+  // CRITICAL SAFETY: Marked isRealMatchTonight: false and blocked from auto-dispatching to Telegram so a past match is NEVER sent as today's pick!
   const seeds = getVerifiedSeedPicks();
   const unsettledOneMatchKeys = Object.keys(seeds)
     .sort()
@@ -3644,22 +4004,26 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
     .sort()
     .filter((k) => k >= '2026-11-30' && Boolean(seeds[k]?.ahStep2) && !seeds[k]?.isSettled);
   const poolKeys = useAhStep2Mode ? unsettledStep2Keys : unsettledOneMatchKeys;
-  const activePool =
+  const fallbackPool =
     poolKeys.length > 0
       ? poolKeys
       : Object.keys(seeds)
           .sort()
           .filter((k) => !seeds[k]?.isSettled);
+  const safePool = fallbackPool.length > 0 ? fallbackPool : Object.keys(seeds).sort().slice(-3);
   const dayNum = parseInt(dateKey.replace(/-/g, ''), 10) || 0;
-  let candidate = seeds[activePool[dayNum % activePool.length]];
-  if (excludeMatchTitle && candidate.matchTitle === excludeMatchTitle) {
-    candidate = seeds[activePool[(dayNum + 1) % activePool.length]];
+  let candidate = seeds[safePool[dayNum % safePool.length]];
+  if (excludeMatchTitle && candidate.matchTitle === excludeMatchTitle && safePool.length > 1) {
+    candidate = seeds[safePool[(dayNum + 1) % safePool.length]];
   }
   return {
     ...candidate,
     id: `daily-pick-fallback-${dateKey}`,
     operationalDateKey: dateKey,
     dateText: fullDateThai,
+    isRealMatchTonight: false,
+    badge: '⚠️ รออัปเดตโปรแกรมแข่งจริง (ระงับส่ง Telegram อัตโนมัติ)',
+    kickoffTime: `รออัปเดตโปรแกรมแข่งจริงของวันที่ ${dateKey} (ยังไม่ดึงตารางอัตโนมัติ)`,
     generatedBy: 'DETERMINISTIC_FALLBACK',
   };
 }
@@ -3695,14 +4059,13 @@ async function settlePickForDate(state: EngineStateFile, yesterdayKey: string, b
 { "finished": true, "score1": "2-0", "score2": "2-1", "summaryThai": "สรุปผล 2 คู่สั้นๆ" }`;
         const resp = await withTimeout(
           ai.models.generateContent({
-            model: 'gemini-4-hydrogen',
+            model: 'gemini-2.5-flash',
             contents: prompt,
             config: {
               tools: [{ googleSearch: {} }],
-              responseMimeType: 'application/json',
             },
           }),
-          12000,
+          25000,
           'Gemini Step 2 auto-settle'
         );
         const parsed = parseGeminiJson(resp.text);
@@ -3772,14 +4135,13 @@ async function settlePickForDate(state: EngineStateFile, yesterdayKey: string, b
 { "finished": true, "actualScore": "2-1", "summaryThai": "สรุปคนยิงประตูสั้นๆ" }`;
       const resp = await withTimeout(
         ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: 'gemini-2.5-flash',
           contents: prompt,
           config: {
             tools: [{ googleSearch: {} }],
-            responseMimeType: 'application/json',
           },
         }),
-        12000,
+        25000,
         'Gemini auto-settle'
       );
       const parsed = parseGeminiJson(resp.text);
@@ -3945,6 +4307,14 @@ export async function runAutomatedPipelineTick(
     } else if (!telegramConfig.enabled && !forceDispatch) {
       telegramConfig.lastDispatchStatus = 'PENDING';
       state.pipeline.telegramStatus = 'ปิดการส่งกลุ่ม Telegram อัตโนมัติอยู่';
+    } else if (activePick.generatedBy === 'DETERMINISTIC_FALLBACK' && !forceDispatch) {
+      // PERMANENT ANTI-STALE GUARD: Never auto-dispatch recycled/fallback picks to Telegram!
+      const guardMsg = `⛔ ระงับการส่ง Telegram อัตโนมัติ: ยังไม่พบโปรแกรมแข่งจริงของวันที่ ${opKey} (ป้องกันการส่งคู่เก่าซ้ำ!)`;
+      telegramConfig.lastDispatchStatus = 'PENDING';
+      state.pipeline.telegramStatus = guardMsg;
+      if (!state.pipeline.logs.some((l) => l.dateKey === opKey && l.step === '06:30_TG' && l.status === 'SKIP')) {
+        appendLog(state, bkk, '06:30_TG', 'SKIP', guardMsg);
+      }
     } else if (telegramConfig.lastSentOperationalDate === opKey && !forceDispatch) {
       const sentTimeBkk = telegramConfig.lastSentAt
         ? getBangkokServerTime(new Date(telegramConfig.lastSentAt)).formattedTime
