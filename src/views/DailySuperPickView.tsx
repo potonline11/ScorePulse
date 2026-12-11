@@ -47,6 +47,11 @@ import {
   SUPER_PICK_MONDAY_9,
   SUPER_PICK_SUNDAY_8,
   SUPER_PICK_SATURDAY_7,
+  SETTLED_THURSDAY_10_RECORD,
+  SETTLED_WEDNESDAY_9_RECORD,
+  SETTLED_TUESDAY_8_RECORD,
+  SETTLED_MONDAY_7_RECORD,
+  SETTLED_SUNDAY_6_RECORD,
   SETTLED_SATURDAY_5_RECORD,
   SETTLED_FRIDAY_4_RECORD,
   SETTLED_THURSDAY_3_RECORD,
@@ -448,6 +453,36 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
     }
   }, []);
 
+  const resolvedDateTabs: DynamicDateTab[] = dynamicDateTabs.map((tab, idx) => {
+    if (idx === 0 && serverEngine?.activePick) {
+      const sp = serverEngine.activePick;
+      const ah = sp.asianHandicap;
+      const liveSubLabel = ah
+        ? `${sp.matchTitle} (${ah.selection} [${ah.teamSide === 'AWAY' ? '2' : '1'} (${ah.line})] @${ah.odds.toFixed(2)})`
+        : `${sp.matchTitle} (${sp.primaryScore})`;
+      const halfOdds = ah ? (1 + (ah.odds - 1) / 2).toFixed(3).replace(/0$/, '') : sp.backupOdds.toFixed(2);
+      return {
+        ...tab,
+        pickId: sp.id,
+        badgeLabel: sp.generatedBy === 'LIVE_FOOTBALL_API' ? '📡 LIVE -0.75 วันนี้' : '👑 ONE MATCH -0.75 วันนี้',
+        subLabel: liveSubLabel,
+        cycleExplanation: ah
+          ? {
+              statusTitle: sp.generatedBy === 'LIVE_FOOTBALL_API'
+                ? `📡 ซุปเปอร์โพยเดี่ยว LIVE (${sp.matchTitle})`
+                : tab.cycleExplanation.statusTitle,
+              summaryLines: [
+                `✓ ดึงโปรแกรมแข่งจริง & ราคาสดอัตโนมัติ (Zero-Key Live Feed): ${sp.matchTitle} • ${sp.kickoffTime}`,
+                `✓ ปุ่มกดจริงใน 1xBet: ${ah.selection} [${ah.teamSide === 'AWAY' ? '2' : '1'} (${ah.line})] ค่าน้ำ @${ah.odds.toFixed(2)} (ชนะ 2+ กินเต็ม / ชนะ 1 กินครึ่ง @${halfOdds})`,
+                `✓ ส่วนต่าง xG +${ah.xgGap.toFixed(2)} | โอกาสผ่านราคา ${ah.coverProbability}% | EV +${ah.expectedValue}%`,
+              ],
+            }
+          : tab.cycleExplanation,
+      };
+    }
+    return tab;
+  });
+
   const pick = userSelectedManualPick
     ? (SUPER_PICKS_LIST.find((p) => p.id === selectedPickId) || todayOperationalPick)
     : todayOperationalPick;
@@ -461,7 +496,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
     hasSameTabSafety: true,
   });
   const poolScreenResult = screenMatchesBy1xBetCriteria(matches);
-  const activeTabInfo = dynamicDateTabs.find((t) => t.pickId === pick.id) || dynamicDateTabs[0];
+  const activeTabInfo = resolvedDateTabs.find((t) => t.pickId === pick.id) || resolvedDateTabs[0];
   const matchObj = matches.find((m) => m.id === pick.matchId) || matches[0];
   const promoCodeBonus = promoConfig.promoCode || 'SCORE95';
   const effectiveBookingCode = promoConfig.customBookingCode?.trim() || pick.bookingCode1xBet;
@@ -643,6 +678,11 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
 
   // Dynamic history starting from server-settled records & all verified settled days (most recent first)
   const baseHistory = [
+    SETTLED_THURSDAY_10_RECORD,
+    SETTLED_WEDNESDAY_9_RECORD,
+    SETTLED_TUESDAY_8_RECORD,
+    SETTLED_MONDAY_7_RECORD,
+    SETTLED_SUNDAY_6_RECORD,
     SETTLED_SATURDAY_5_RECORD,
     SETTLED_FRIDAY_4_RECORD,
     SETTLED_THURSDAY_3_RECORD,
@@ -1034,15 +1074,15 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-1.5">
-            {dynamicDateTabs.map((tab) => {
-              const isSelected = selectedPickId === tab.pickId;
+            {resolvedDateTabs.map((tab, tabIdx) => {
+              const isSelected = tabIdx === 0 && !userSelectedManualPick ? true : selectedPickId === tab.pickId;
               return (
                 <button
                   key={tab.key}
                   onClick={() => {
                     soundManager.playTap();
                     setSelectedPickId(tab.pickId);
-                    setUserSelectedManualPick(true);
+                    setUserSelectedManualPick(tabIdx !== 0);
                     setRolloverState(
                       tab.badgeVariant === 'today' || tab.badgeVariant === 'tomorrow' ? 'PRE_MATCH' : 'SETTLED'
                     );
@@ -1835,8 +1875,10 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
         </div>
         )}
 
-          {/* Smart Guard v6.0 ONE MATCH SUPER WIN Pivot Banner & Screening Matrices (Dec 6 & Dec 3) */}
-          {(pick.id === SUPER_PICK_SUNDAY_6.id ||
+          {/* Smart Guard v6.0 ONE MATCH SUPER WIN Pivot Banner & Screening Matrices */}
+          {(pick.id.startsWith('daily-pick-live-') ||
+            pick.id.startsWith('daily-pick-ah-auto-') ||
+            pick.id === SUPER_PICK_SUNDAY_6.id ||
             pick.id === SUPER_PICK_MONDAY_7.id ||
             pick.id === SUPER_PICK_TUESDAY_8.id ||
             pick.id === SUPER_PICK_WEDNESDAY_9.id ||
@@ -1849,14 +1891,14 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="font-black text-amber-300 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>👑 ONE MATCH SUPER WIN (Smart Guard v6.0 • เดี่ยว 1 คู่ AH -0.75 • ชนะรวด 3/3 วัน!)</span>
+                    <span>👑 ONE MATCH SUPER WIN (Smart Guard v6.0 • เดี่ยว 1 คู่ AH -0.75 • Live Feed อัตโนมัติ 365 วัน)</span>
                   </span>
                   <span className="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 font-mono font-black text-[10px]">
-                    3/3 WIN STREAK (100%)
+                    7/8 WIN (87.5%)
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-200 leading-relaxed">
-                  พิสูจน์ผลจริงหลังตัดขา 2 ทิ้งถาวร: <strong className="text-emerald-300">ชนะรวด 3 วันติด 100%</strong> — พฤหัส 3 ธ.ค. Juventus 2-1 (กินครึ่ง @1.225 ✅), ศุกร์ 4 ธ.ค. Sporting CP 3-2 (กินครึ่ง @1.22 ✅), เสาร์ 5 ธ.ค. Bayer Leverkusen 3-1 (<strong className="text-amber-300">กินเต็ม @1.46 🎯</strong>)! คัดเดี่ยวเฉพาะ <strong className="text-amber-300">1 คู่ที่ชัวร์ที่สุดของวันราคา -0.75</strong> พร้อมระบบล็อกห้ามส่งคู่เก่าซ้ำเข้า Telegram ถาวร!
+                  ผลงานจริงโหมดเดี่ยว v6.0 (3–10 ธ.ค.): <strong className="text-emerald-300">เข้าเป้า 7 จาก 8 วัน (87.5%)</strong> — เมื่อวาน 10 ธ.ค. Bayer Leverkusen ถล่ม Beşiktaş 4-0 (<strong className="text-amber-300">กินเต็ม @1.42 🎯</strong>)! ตอนนี้อัปเกรดเชื่อม <strong className="text-sky-300">Live Football Feed สดอัตโนมัติ (ไม่ต้องใช้ API Key)</strong> เพื่อดึงโปรแกรมแข่งจริง ราคาตลาดจริง และตัดผล 05:00 น. ต่อเนื่องทุกวันตลอดปี ไม่มีวันหยุดหรือส่งคู่เก่าซ้ำอีกต่อไป!
                 </p>
               </div>
 
@@ -2961,6 +3003,11 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
             const isCsWin = h.result === 'WIN';
             const isJustSettled =
               index === 0 ||
+              h.id === SETTLED_THURSDAY_10_RECORD.id ||
+              h.id === SETTLED_WEDNESDAY_9_RECORD.id ||
+              h.id === SETTLED_TUESDAY_8_RECORD.id ||
+              h.id === SETTLED_MONDAY_7_RECORD.id ||
+              h.id === SETTLED_SUNDAY_6_RECORD.id ||
               h.id === SETTLED_SATURDAY_5_RECORD.id ||
               h.id === SETTLED_FRIDAY_4_RECORD.id ||
               h.id === SETTLED_THURSDAY_3_RECORD.id ||

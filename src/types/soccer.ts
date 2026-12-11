@@ -282,6 +282,7 @@ export interface DailySuperPick {
   settledResult?: 'WIN' | 'LOSS' | 'PUSH';
   settledScore?: string;
   settledNotes?: string;
+  generatedBy?: 'VERIFIED_CALENDAR' | 'LIVE_FOOTBALL_API' | 'GEMINI_SEARCH_AI' | 'DETERMINISTIC_FALLBACK';
 }
 
 export interface AnalyticalSourcePrediction {
