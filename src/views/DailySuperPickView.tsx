@@ -456,6 +456,22 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
   const resolvedDateTabs: DynamicDateTab[] = dynamicDateTabs.map((tab, idx) => {
     if (idx === 0 && serverEngine?.activePick) {
       const sp = serverEngine.activePick;
+      if (sp.isNoBetDay || sp.generatedBy === 'NO_BET_DAY') {
+        return {
+          ...tab,
+          pickId: sp.id,
+          badgeLabel: '🛡️ NO-BET DAY (พักบิล)',
+          subLabel: 'Smart Guard v7.0 — งดลงเดิมพันวันนี้ (ป้องกันกับดัก 100%)',
+          cycleExplanation: {
+            statusTitle: '🛡️ Smart Guard v7.0 • พักบิลรักษาทุน (NO-BET DAY)',
+            summaryLines: [
+              `✓ ${sp.skipReasonThai || sp.analysisRationale}`,
+              '✓ ระบบไม่ฝืนออกโพยในวันที่เจอแต่บอลถ้วยโรเตชัน / ค่าน้ำต่ำจัด (<@1.20) / ดาร์บี้ / ทีมต่อฟอร์มสะดุด',
+              '✓ เก็บทุน 100% รอคู่ที่ผ่านเกณฑ์เหล็ก Smart Guard v7.0 ครบ 9/9 ข้อในรอบถัดไป',
+            ],
+          },
+        };
+      }
       const ah = sp.asianHandicap;
       const liveSubLabel = ah
         ? `${sp.matchTitle} (${ah.selection} [${ah.teamSide === 'AWAY' ? '2' : '1'} (${ah.line})] @${ah.odds.toFixed(2)})`
@@ -464,17 +480,17 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
       return {
         ...tab,
         pickId: sp.id,
-        badgeLabel: sp.generatedBy === 'LIVE_FOOTBALL_API' ? '📡 LIVE -0.75 วันนี้' : '👑 ONE MATCH -0.75 วันนี้',
+        badgeLabel: sp.generatedBy === 'LIVE_FOOTBALL_API' ? '📡 v7.0 LIVE -0.75' : '👑 ONE MATCH -0.75 วันนี้',
         subLabel: liveSubLabel,
         cycleExplanation: ah
           ? {
               statusTitle: sp.generatedBy === 'LIVE_FOOTBALL_API'
-                ? `📡 ซุปเปอร์โพยเดี่ยว LIVE (${sp.matchTitle})`
+                ? `📡 ซุปเปอร์โพยเดี่ยว v7.0 LIVE (${sp.matchTitle})`
                 : tab.cycleExplanation.statusTitle,
               summaryLines: [
-                `✓ ดึงโปรแกรมแข่งจริง & ราคาสดอัตโนมัติ (Zero-Key Live Feed): ${sp.matchTitle} • ${sp.kickoffTime}`,
+                `✓ ผ่าน Smart Guard v7.0 ครบ 9/9 ด่าน (Zero-Key Live Feed): ${sp.matchTitle} • ${sp.kickoffTime}`,
                 `✓ ปุ่มกดจริงใน 1xBet: ${ah.selection} [${ah.teamSide === 'AWAY' ? '2' : '1'} (${ah.line})] ค่าน้ำ @${ah.odds.toFixed(2)} (ชนะ 2+ กินเต็ม / ชนะ 1 กินครึ่ง @${halfOdds})`,
-                `✓ ส่วนต่าง xG +${ah.xgGap.toFixed(2)} | โอกาสผ่านราคา ${ah.coverProbability}% | EV +${ah.expectedValue}%`,
+                `✓ Dixon-Coles Poisson: โอกาสชนะ ${ah.coverProbability}% | ส่วนต่าง xG +${ah.xgGap.toFixed(2)} | EV แท้ ${ah.expectedValue >= 0 ? '+' : ''}${ah.expectedValue}%`,
               ],
             }
           : tab.cycleExplanation,
@@ -1644,13 +1660,61 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
               {pick.analysisRationale}
             </p>
           </div>
+        ) : pick.isNoBetDay || pick.generatedBy === 'NO_BET_DAY' ? (
+        <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-950/50 via-slate-950/95 to-emerald-950/40 border-2 border-amber-400/80 shadow-xl space-y-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-black uppercase tracking-wider text-slate-950 bg-gradient-to-r from-amber-400 to-yellow-300 px-2.5 py-0.5 rounded text-[11px]">
+                🛡️ SMART GUARD v7.0 &bull; NO-BET DAY SHIELD
+              </span>
+              <span className="text-xs font-black text-emerald-300">
+                งดลงเดิมพันวันนี้ — ปกป้องทุน 100%
+              </span>
+            </div>
+            <span className="text-[11px] font-mono font-bold text-amber-300">
+              0 คู่ผ่านเกณฑ์ 9/9 ข้อ
+            </span>
+          </div>
+
+          <p className="text-xs sm:text-sm text-slate-100 leading-relaxed font-medium">
+            {pick.skipReasonThai || pick.analysisRationale}
+          </p>
+
+          {pick.rejectedCandidates && pick.rejectedCandidates.length > 0 && (
+            <div className="space-y-1.5 pt-2 border-t border-amber-400/25">
+              <div className="text-[11px] font-bold text-amber-300">
+                ⚠️ กับดักที่ระบบตัดทิ้งเพื่อปกป้องทุนวันนี้:
+              </div>
+              <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-slate-950/90 overflow-hidden text-[11px]">
+                {pick.rejectedCandidates.slice(0, 5).map((cand, i) => (
+                  <div key={`${cand.matchTitle}-${i}`} className="p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                    <div className="min-w-0">
+                      <div className="font-bold text-white truncate">
+                        {cand.matchTitle}{' '}
+                        <span className="text-slate-400 font-normal">({cand.league})</span>
+                      </div>
+                      <div className="text-[11px] text-rose-300 mt-0.5">{cand.reasonThai}</div>
+                    </div>
+                    <span className="font-mono text-[10px] font-bold text-amber-300 bg-amber-500/10 border border-amber-400/30 px-2 py-0.5 rounded shrink-0 self-start sm:self-center">
+                      ML @{cand.homeML.toFixed(2)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="text-[11px] text-emerald-300/90 bg-emerald-950/40 border border-emerald-500/30 rounded-xl px-3 py-2">
+            💡 ระบบจะแจ้งเตือนเข้ากลุ่ม Telegram อัตโนมัติทันทีในรอบถัดไปที่มีคู่ผ่านเกณฑ์เหล็ก Smart Guard v7.0 ครบ 9/9 ด่าน (แบนบอลถ้วยโรเตชัน / แบนน้ำต่ำจัด &lt;@1.20 / แบนดาร์บี้ / แบนทีมต่อฟอร์มสะดุด)
+          </div>
+        </div>
         ) : (
         <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-[#0e2638] to-blue-950/60 border-2 border-emerald-400/80 shadow-xl space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap text-[11px]">
                 <span className="font-black uppercase tracking-wider text-slate-950 bg-gradient-to-r from-amber-400 to-emerald-400 px-2.5 py-0.5 rounded">
-                  👑 ONE MATCH SUPER WIN &bull; 1xBet AH ({ahPick.line}) คัดเดี่ยว 1 คู่ชัวร์สุด
+                  👑 ONE MATCH SUPER WIN v7.0 &bull; 1xBet AH ({ahPick.line}) คัดเดี่ยว 1 คู่ชัวร์สุด
                 </span>
                 <span className="font-mono font-bold text-emerald-300 tabular-nums">
                   Cover Prob {ahPick.coverProbability}% &middot; xG Gap +{ahPick.xgGap.toFixed(2)}
@@ -1875,8 +1939,9 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
         </div>
         )}
 
-          {/* Smart Guard v6.0 ONE MATCH SUPER WIN Pivot Banner & Screening Matrices */}
+          {/* Smart Guard v7.0 ONE MATCH SUPER WIN + Zero-Trap Banner & Screening Matrices */}
           {(pick.id.startsWith('daily-pick-live-') ||
+            pick.id.startsWith('daily-pick-nobet-') ||
             pick.id.startsWith('daily-pick-ah-auto-') ||
             pick.id === SUPER_PICK_SUNDAY_6.id ||
             pick.id === SUPER_PICK_MONDAY_7.id ||
@@ -1891,14 +1956,14 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="font-black text-amber-300 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>👑 ONE MATCH SUPER WIN (Smart Guard v6.0 • เดี่ยว 1 คู่ AH -0.75 • Live Feed อัตโนมัติ 365 วัน)</span>
+                    <span>🛡️ SMART GUARD v7.0 (Zero-Trap Engine • คัดเดี่ยว 1 คู่ AH -0.75 • ระบบพักบิลอัตโนมัติ)</span>
                   </span>
                   <span className="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 font-mono font-black text-[10px]">
-                    7/8 WIN (87.5%)
+                    9/9 GATES + NO-BET SHIELD
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-200 leading-relaxed">
-                  ผลงานจริงโหมดเดี่ยว v6.0 (3–10 ธ.ค.): <strong className="text-emerald-300">เข้าเป้า 7 จาก 8 วัน (87.5%)</strong> — เมื่อวาน 10 ธ.ค. Bayer Leverkusen ถล่ม Beşiktaş 4-0 (<strong className="text-amber-300">กินเต็ม @1.42 🎯</strong>)! ตอนนี้อัปเกรดเชื่อม <strong className="text-sky-300">Live Football Feed สดอัตโนมัติ (ไม่ต้องใช้ API Key)</strong> เพื่อดึงโปรแกรมแข่งจริง ราคาตลาดจริง และตัดผล 05:00 น. ต่อเนื่องทุกวันตลอดปี ไม่มีวันหยุดหรือส่งคู่เก่าซ้ำอีกต่อไป!
+                  ผ่าตัดปิด 7 จุดบอดถาวร: <strong className="text-amber-300">① แบนค่าน้ำต่ำจัด (&lt;@1.20) &amp; ห้ามแต่งค่า EV/ค่าน้ำ</strong>, <strong className="text-amber-300">② แบนบอลถ้วยในประเทศโรเตชัน</strong>, <strong className="text-amber-300">③ แบนดาร์บี้/ทีมเยือนแกร่ง (PPG &gt; 1.28) &amp; ทีมรองฟอร์มร้อน</strong>, <strong className="text-amber-300">④ ล็อกฟอร์มเจ้าบ้านล่าสุดต้องไม่สะดุด (&ge;9 แต้ม)</strong>, <strong className="text-emerald-300">⑤ ใช้ Dixon-Coles Poisson แท้</strong> และ <strong className="text-sky-300">⑥ เปิดโหมดพักบิลรักษาทุน (NO-BET DAY)</strong> ทันทีในวันที่ไม่มีคู่ผ่านเกณฑ์ครบ 9/9 ด่าน!
                 </p>
               </div>
 

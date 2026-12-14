@@ -282,7 +282,20 @@ export interface DailySuperPick {
   settledResult?: 'WIN' | 'LOSS' | 'PUSH';
   settledScore?: string;
   settledNotes?: string;
-  generatedBy?: 'VERIFIED_CALENDAR' | 'LIVE_FOOTBALL_API' | 'GEMINI_SEARCH_AI' | 'DETERMINISTIC_FALLBACK';
+  generatedBy?: 'VERIFIED_CALENDAR' | 'LIVE_FOOTBALL_API' | 'NO_BET_DAY' | 'GEMINI_SEARCH_AI' | 'DETERMINISTIC_FALLBACK';
+  isNoBetDay?: boolean;
+  skipReasonThai?: string;
+  rejectedCandidates?: Array<{
+    matchTitle: string;
+    league: string;
+    kickoffThai?: string;
+    homeML: number;
+    ah075Odds?: number;
+    homeRecord?: string;
+    awayRecord?: string;
+    passed?: boolean;
+    reasonThai: string;
+  }>;
 }
 
 export interface AnalyticalSourcePrediction {
