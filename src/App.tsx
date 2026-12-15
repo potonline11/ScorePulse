@@ -272,7 +272,7 @@ export default function App() {
       />
 
       {/* Main Content Body */}
-      <main className="max-w-4xl mx-auto min-h-screen">
+      <main className="max-w-5xl mx-auto min-h-screen">
         {activeTab === 'tips' && (
           <TipsView
             matches={matches}

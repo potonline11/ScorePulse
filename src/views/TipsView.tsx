@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Match, CorrectScorePrediction } from '../types/soccer';
-import { Target, TrendingUp, Sparkles, Plus, Check, ChevronRight, BarChart3, ShieldCheck, Flame, Award, Layers, Gift } from 'lucide-react';
+import { Target, TrendingUp, Sparkles, Plus, Check, ChevronRight, BarChart3, ShieldCheck, Flame, Award, Layers, Gift, Grid3X3 } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 import { DailySuperPickView } from './DailySuperPickView';
 import { MarketStrategyAnalytics } from '../components/MarketStrategyAnalytics';
+import { Toto1xBetView } from './Toto1xBetView';
 
 interface TipsViewProps {
   matches: Match[];
@@ -20,7 +21,7 @@ export const TipsView: React.FC<TipsViewProps> = ({
   betSlipMatchIds,
   onOpenPromoModal,
 }) => {
-  const [viewMode, setViewMode] = useState<'superpick' | 'strategy' | 'all'>('superpick');
+  const [viewMode, setViewMode] = useState<'superpick' | 'toto' | 'strategy' | 'all'>('superpick');
   const [selectedLeague, setSelectedLeague] = useState<string>('all');
 
   const leagues = [
@@ -48,22 +49,37 @@ export const TipsView: React.FC<TipsViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Top Main Mode Segmented Switch: Super Pick vs 1-Month Strategy Backtest vs All Matches */}
+      {/* Top Main Mode Segmented Switch: Super Pick vs TOTO 1xBet vs 1-Month Strategy Backtest vs All Matches */}
       <div className="p-4 pb-0">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1.5 bg-slate-900/90 rounded-2xl border border-amber-500/30 shadow-lg shadow-black/40">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 bg-slate-900/90 rounded-2xl border border-slate-800 shadow-lg shadow-black/40">
           <button
             onClick={() => {
               soundManager.playTap();
               setViewMode('superpick');
             }}
-            className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               viewMode === 'superpick'
-                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shadow-md shadow-amber-500/30'
+                ? 'bg-amber-400 text-slate-950 shadow-sm'
                 : 'text-amber-300 hover:text-white'
             }`}
           >
-            <Award className="w-4 h-4 fill-current shrink-0" />
-            <span>ซุปเปอร์โพย HDP (คัดเดี่ยว 1 คู่)</span>
+            <Award className="w-4 h-4 shrink-0" />
+            <span>ซุปเปอร์โพย HDP</span>
+          </button>
+
+          <button
+            onClick={() => {
+              soundManager.playTap();
+              setViewMode('toto');
+            }}
+            className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              viewMode === 'toto'
+                ? 'bg-sky-500 text-slate-950 shadow-sm'
+                : 'text-sky-300 hover:text-white'
+            }`}
+          >
+            <Grid3X3 className="w-4 h-4 shrink-0" />
+            <span>TOTO 1xBet</span>
           </button>
 
           <button
@@ -71,14 +87,14 @@ export const TipsView: React.FC<TipsViewProps> = ({
               soundManager.playTap();
               setViewMode('strategy');
             }}
-            className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               viewMode === 'strategy'
-                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/30'
+                ? 'bg-emerald-500 text-slate-950 shadow-sm'
                 : 'text-emerald-300 hover:text-white'
             }`}
           >
             <BarChart3 className="w-4 h-4 shrink-0" />
-            <span>สถิติ 1 เดือน (HDP / X2 / Over)</span>
+            <span>สถิติ 1 เดือน</span>
           </button>
 
           <button
@@ -88,17 +104,17 @@ export const TipsView: React.FC<TipsViewProps> = ({
             }}
             className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               viewMode === 'all'
-                ? 'bg-blue-600 text-white shadow-md'
+                ? 'bg-blue-600 text-white shadow-sm'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <Layers className="w-4 h-4 shrink-0" />
-            <span>วิเคราะห์รายคู่ทั้งหมด ({matches.length})</span>
+            <span>รายคู่ทั้งหมด ({matches.length})</span>
           </button>
         </div>
       </div>
 
-      {/* Render Daily Super Pick View / 1-Month Market Strategy Analytics / All Matches */}
+      {/* Render Daily Super Pick View / TOTO 1xBet / 1-Month Market Strategy Analytics / All Matches */}
       {viewMode === 'superpick' ? (
         <DailySuperPickView
           onAddToBetSlip={onAddToBetSlip}
@@ -107,6 +123,8 @@ export const TipsView: React.FC<TipsViewProps> = ({
           onOpenPromoModal={onOpenPromoModal}
           onOpenStrategyStats={() => setViewMode('strategy')}
         />
+      ) : viewMode === 'toto' ? (
+        <Toto1xBetView />
       ) : viewMode === 'strategy' ? (
         <MarketStrategyAnalytics onJumpToTodayPick={() => setViewMode('superpick')} />
       ) : (

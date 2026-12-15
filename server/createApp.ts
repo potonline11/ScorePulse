@@ -17,6 +17,15 @@ import {
   IS_SERVERLESS,
   RUNTIME_DATA_DIR,
 } from './dailyEngine.js';
+import { fetchLiveTotoSlate } from './totoEngine.js';
+import {
+  formatTotoTicketText,
+  analyzeTotoMatch,
+  type TotoMode,
+  type TotoStrategy,
+  type TotoRawMatchInput,
+  type TotoSelectionMap,
+} from '../src/utils/totoMath.js';
 
 try {
   dotenv.config();
@@ -568,6 +577,73 @@ export function createApiApp() {
       res.json({ success: true, config: updated });
     } catch (err: any) {
       res.status(500).json({ error: err?.message || 'บันทึกรหัสโปรโมชั่นไม่สำเร็จ' });
+    }
+  });
+
+  // 8. 1xBet TOTO Quantitative Engine Endpoints (Zero-Key Live ESPN Pool + Telegram Dispatch)
+  app.get('/api/toto/slate', async (req: Request, res: Response) => {
+    try {
+      const rawMode = String(req.query?.mode || 'TOTO_15').toUpperCase();
+      const mode: TotoMode =
+        rawMode === 'TOTO_FOOTBALL_14' || rawMode === 'FREE_TOTO_12' ? rawMode : 'TOTO_15';
+      const force = req.query?.refresh === '1' || req.query?.refresh === 'true';
+      const slate = await fetchLiveTotoSlate(mode, force);
+      res.json({ success: true, ...slate });
+    } catch (err: any) {
+      console.error('[TOTO Slate Error]:', err);
+      res.status(500).json({ success: false, error: err?.message || 'ดึงตาราง TOTO สดไม่สำเร็จ' });
+    }
+  });
+
+  app.post('/api/toto/send-telegram', async (req: Request, res: Response) => {
+    try {
+      const current = loadTelegramConfig();
+      const token = sanitizeTelegramToken(req.body?.botToken || current.botToken);
+      const chatId = String(req.body?.chatId || current.chatId || '').trim();
+      if (!token || !chatId) {
+        return res.status(400).json({
+          success: false,
+          error: 'ยังไม่ได้ตั้งค่า Telegram Bot Token หรือ Chat ID กลุ่ม (ตั้งค่าได้ที่ปุ่ม Telegram มุมขวาบน)',
+        });
+      }
+
+      const mode: TotoMode =
+        req.body?.mode === 'TOTO_FOOTBALL_14' || req.body?.mode === 'FREE_TOTO_12'
+          ? req.body.mode
+          : 'TOTO_15';
+      const strategy: TotoStrategy =
+        req.body?.strategy === 'SAFE_CASHIN' || req.body?.strategy === 'JACKPOT_CONTRARIAN'
+          ? req.body.strategy
+          : 'BALANCED';
+      const stakePerCombo = Math.max(0, Number(req.body?.stakePerCombo) || 0);
+      const rawMatches: TotoRawMatchInput[] = Array.isArray(req.body?.matches) ? req.body.matches : [];
+      const selections: TotoSelectionMap = req.body?.selections || {};
+
+      if (rawMatches.length === 0) {
+        return res.status(400).json({ success: false, error: 'ไม่พบรายการคู่แข่งขันในโพย TOTO' });
+      }
+
+      const analyzed = rawMatches.map((m, idx) => analyzeTotoMatch({ ...m, index: idx + 1 }));
+      const htmlMsg = formatTotoTicketText({
+        mode,
+        strategy,
+        matches: analyzed,
+        selections,
+        stakePerCombo,
+        html: true,
+      });
+
+      const sendRes = await sendTelegramMessage(token, chatId, htmlMsg);
+      if (sendRes.migratedChatId) {
+        saveTelegramConfig({ ...current, chatId: sendRes.migratedChatId });
+      }
+
+      res.json({
+        success: true,
+        message: `ส่งโพย ${mode} (${analyzed.length} คู่) เข้ากลุ่ม Telegram เรียบร้อยแล้ว!`,
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err?.message || 'ส่งโพย TOTO เข้า Telegram ไม่สำเร็จ' });
     }
   });
 
