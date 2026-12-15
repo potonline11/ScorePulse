@@ -12,6 +12,8 @@ import {
   Upload,
   RotateCcw,
   AlertCircle,
+  Bell,
+  Clock,
 } from 'lucide-react';
 import {
   TotoMode,
@@ -30,6 +32,20 @@ import {
 import { soundManager } from '../utils/audio';
 
 const COMBO_PRESETS = [1, 4, 8, 16, 32, 64, 128];
+const TIME_PRESETS = ['06:30', '09:00', '10:00', '12:00', '15:00', '18:00'];
+const TOTO_SCHEDULE_STORAGE_KEY = 'scorepulse_toto_schedule_v1';
+
+interface TotoScheduleState {
+  enabled: boolean;
+  notifyTime: string;
+  mode: TotoMode;
+  strategy: TotoStrategy;
+  maxCombinations: number;
+  stakePerCombo: number;
+  lastSentCalendarDate?: string;
+  lastStatus?: string;
+  lastMessage?: string;
+}
 
 const STRATEGY_OPTIONS: Array<{
   id: TotoStrategy;
@@ -77,6 +93,21 @@ export const Toto1xBetView: React.FC = () => {
   const [copiedTicket, setCopiedTicket] = useState<boolean>(false);
   const [tgSending, setTgSending] = useState<boolean>(false);
   const [tgFeedback, setTgFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Automated TOTO Telegram Notification Schedule State
+  const [showSchedulePanel, setShowSchedulePanel] = useState<boolean>(false);
+  const [schedule, setSchedule] = useState<TotoScheduleState>({
+    enabled: true,
+    notifyTime: '06:30',
+    mode: 'TOTO_15',
+    strategy: 'BALANCED',
+    maxCombinations: 16,
+    stakePerCombo: 20,
+  });
+  const [telegramConnected, setTelegramConnected] = useState<boolean>(false);
+  const [verifiedBotUsername, setVerifiedBotUsername] = useState<string>('');
+  const [scheduleSaving, setScheduleSaving] = useState<boolean>(false);
+  const [scheduleFeedback, setScheduleFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const cfg = TOTO_MODE_CONFIGS[mode];
 
@@ -162,6 +193,85 @@ export const Toto1xBetView: React.FC = () => {
     loadLiveSlate(mode, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
+
+  // Load saved TOTO auto-notification schedule from server (with localStorage self-heal)
+  useEffect(() => {
+    let active = true;
+    const loadSchedule = async () => {
+      try {
+        const res = await fetch('/api/toto/schedule');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!active || !data.success) return;
+        setTelegramConnected(Boolean(data.telegramConnected));
+        setVerifiedBotUsername(data.verifiedBotUsername || '');
+        if (data.schedule) {
+          // If server has default disabled state but user saved an enabled schedule in localStorage, restore it
+          if (!data.schedule.enabled && typeof window !== 'undefined') {
+            try {
+              const rawLocal = window.localStorage.getItem(TOTO_SCHEDULE_STORAGE_KEY);
+              if (rawLocal) {
+                const localSched = JSON.parse(rawLocal);
+                if (localSched?.enabled) {
+                  setSchedule(localSched);
+                  await fetch('/api/toto/schedule', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(localSched),
+                  });
+                  return;
+                }
+              }
+            } catch {
+              // ignore storage errors
+            }
+          }
+          setSchedule(data.schedule);
+        }
+      } catch {
+        // ignore network errors
+      }
+    };
+    loadSchedule();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSaveSchedule = async (override?: Partial<TotoScheduleState>) => {
+    soundManager.playTap();
+    setScheduleSaving(true);
+    setScheduleFeedback(null);
+    const payload: TotoScheduleState = {
+      ...schedule,
+      ...override,
+    };
+    try {
+      const res = await fetch('/api/toto/schedule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data?.error || 'บันทึกเวลาแจ้งเตือน TOTO ไม่สำเร็จ');
+      }
+      setSchedule(data.schedule);
+      setTelegramConnected(Boolean(data.telegramConnected));
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(TOTO_SCHEDULE_STORAGE_KEY, JSON.stringify(data.schedule));
+        } catch {
+          // ignore
+        }
+      }
+      setScheduleFeedback({ ok: true, text: data.message });
+    } catch (err: any) {
+      setScheduleFeedback({ ok: false, text: err?.message || 'บันทึกไม่สำเร็จ' });
+    } finally {
+      setScheduleSaving(false);
+    }
+  };
 
   const handleStrategyChange = (nextStrategy: TotoStrategy) => {
     soundManager.playTap();
@@ -383,6 +493,23 @@ export const Toto1xBetView: React.FC = () => {
             </button>
 
             <button
+              onClick={() => {
+                soundManager.playTap();
+                setShowSchedulePanel((v) => !v);
+              }}
+              className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap border ${
+                schedule.enabled
+                  ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25'
+                  : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+              }`}
+            >
+              <Bell className="w-3.5 h-3.5" />
+              <span>
+                {schedule.enabled ? `ตั้งเวลา ${schedule.notifyTime} น.` : 'ตั้งเวลาแจ้งเตือน'}
+              </span>
+            </button>
+
+            <button
               onClick={handleSendTelegram}
               disabled={tgSending || analyzedMatches.length === 0}
               className="px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
@@ -429,6 +556,124 @@ export const Toto1xBetView: React.FC = () => {
             }`}
           >
             {tgFeedback.text}
+          </div>
+        )}
+
+        {/* Automated TOTO Telegram Notification Schedule Panel */}
+        {showSchedulePanel && (
+          <div className="pt-3.5 border-t border-slate-800 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-sky-400" />
+                <span className="text-xs font-bold text-white">
+                  ตั้งเวลาส่งโพย TOTO อัตโนมัติเข้ากลุ่ม Telegram ทุกวัน (เวลาไทย ICT)
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-400">
+                {telegramConnected
+                  ? `เชื่อมต่อบอท ${verifiedBotUsername || 'Telegram Group'} แล้ว`
+                  : 'ยังไม่ได้ตั้งค่าบอท Telegram (ตั้งค่าได้ที่ปุ่ม Telegram มุมขวาบน)'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              {/* Enable / Disable Toggle */}
+              <div className="md:col-span-3 space-y-1">
+                <label className="block text-[11px] text-slate-400">สถานะแจ้งเตือนอัตโนมัติ</label>
+                <button
+                  onClick={() =>
+                    setSchedule((prev) => ({ ...prev, enabled: !prev.enabled }))
+                  }
+                  className={`w-full px-3 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                    schedule.enabled
+                      ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                      : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500'
+                  }`}
+                >
+                  {schedule.enabled ? 'เปิดส่งอัตโนมัติทุกวัน' : 'ปิดอยู่ (กดเพื่อเปิด)'}
+                </button>
+              </div>
+
+              {/* Time Picker */}
+              <div className="md:col-span-4 space-y-1">
+                <label className="block text-[11px] text-slate-400">เวลาส่ง (ICT) &middot; เลือกด่วน</label>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <input
+                    type="time"
+                    value={schedule.notifyTime}
+                    onChange={(e) =>
+                      setSchedule((prev) => ({ ...prev, notifyTime: e.target.value || '10:00' }))
+                    }
+                    className="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-sky-500"
+                  />
+                  {TIME_PRESETS.map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => setSchedule((prev) => ({ ...prev, notifyTime: t }))}
+                      className={`px-2 py-1.5 rounded-md text-[11px] font-mono tabular-nums cursor-pointer border ${
+                        schedule.notifyTime === t
+                          ? 'bg-sky-500 text-slate-950 border-sky-400 font-bold'
+                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-100'
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Sync current TOTO settings + Save CTA */}
+              <div className="md:col-span-5 flex flex-wrap items-center justify-end gap-2">
+                <button
+                  onClick={() =>
+                    setSchedule((prev) => ({
+                      ...prev,
+                      mode,
+                      strategy,
+                      maxCombinations,
+                      stakePerCombo,
+                    }))
+                  }
+                  className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium cursor-pointer whitespace-nowrap"
+                >
+                  ใช้ค่าหน้าจอนี้ ({TOTO_MODE_CONFIGS[mode].shortTitle} / {maxCombinations}x)
+                </button>
+                <button
+                  onClick={() => handleSaveSchedule()}
+                  disabled={scheduleSaving}
+                  className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                >
+                  {scheduleSaving ? 'กำลังบันทึก...' : 'บันทึกเวลาแจ้งเตือน'}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
+              <span>
+                ชุดที่จะส่งอัตโนมัติ: <strong className="text-slate-200">{TOTO_MODE_CONFIGS[schedule.mode].shortTitle}</strong> &middot;{' '}
+                สูตร <strong className="text-slate-200">{STRATEGY_OPTIONS.find((s) => s.id === schedule.strategy)?.label}</strong> &middot;{' '}
+                งบ <strong className="font-mono text-slate-200">{schedule.mode === 'FREE_TOTO_12' ? '1x (ฟรี)' : `${schedule.maxCombinations}x`}</strong>
+              </span>
+              {schedule.lastMessage && (
+                <span className="font-mono text-slate-300">ล่าสุด: {schedule.lastMessage}</span>
+              )}
+            </div>
+
+            {scheduleFeedback && (
+              <div
+                className={`px-3 py-2 rounded-lg text-xs border ${
+                  scheduleFeedback.ok
+                    ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300'
+                    : 'bg-rose-950/50 border-rose-500/40 text-rose-300'
+                }`}
+              >
+                {scheduleFeedback.text}
+              </div>
+            )}
+
+            <p className="text-[11px] text-slate-500">
+              หากใช้งานผ่าน Vercel + cron-job.org ระบบผูกเข้ากับลิงก์ <span className="font-mono text-slate-300">/api/cron/tick</span> เดิมให้แล้ว (หรือเรียกเฉพาะ TOTO ที่ <span className="font-mono text-slate-300">/api/cron/toto</span>) โดยใช้บอทกลุ่ม Telegram เดียวกับซุปเปอร์โพยรายวันครับ
+            </p>
           </div>
         )}
 

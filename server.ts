@@ -4,13 +4,16 @@ import path from 'path';
 import fs from 'fs';
 import { createApiApp } from './server/createApp.js';
 import { runAutomatedPipelineTick } from './server/dailyEngine.js';
+import { runAutomatedTotoNotificationTick } from './server/totoEngine.js';
 
 const app = createApiApp();
 
 // Background Automated Pipeline Ticker for long-running Node server (checks every 15s + on boot)
 runAutomatedPipelineTick(false, true).catch((err) => console.error('[DailyEngine Boot Tick Error]:', err));
+runAutomatedTotoNotificationTick(true, false).catch((err) => console.error('[TotoSchedule Boot Tick Error]:', err));
 setInterval(() => {
   runAutomatedPipelineTick(false, true).catch((err) => console.error('[DailyEngine Interval Tick Error]:', err));
+  runAutomatedTotoNotificationTick(true, false).catch((err) => console.error('[TotoSchedule Interval Tick Error]:', err));
 }, 15000);
 
 async function startServer() {

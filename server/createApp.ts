@@ -17,7 +17,12 @@ import {
   IS_SERVERLESS,
   RUNTIME_DATA_DIR,
 } from './dailyEngine.js';
-import { fetchLiveTotoSlate } from './totoEngine.js';
+import {
+  fetchLiveTotoSlate,
+  loadTotoScheduleConfig,
+  saveTotoScheduleConfig,
+  runAutomatedTotoNotificationTick,
+} from './totoEngine.js';
 import {
   formatTotoTicketText,
   analyzeTotoMatch,
@@ -259,6 +264,7 @@ export function createApiApp() {
     try {
       const forceDispatch = req.query?.force === '1' || req.query?.force === 'true';
       const state = await runAutomatedPipelineTick(false, true, true, forceDispatch);
+      const totoTick = await runAutomatedTotoNotificationTick(true, true, false);
       res.json({
         ok: true,
         bangkokTime: state.bangkokNow.formattedTime,
@@ -269,6 +275,8 @@ export function createApiApp() {
         telegramError: state.telegramConfig.lastError,
         settleSummary: state.pipeline.settleSummary,
         issueSummary: state.pipeline.issueSummary,
+        totoAutoStatus: totoTick.status,
+        totoDispatched: totoTick.dispatched,
       });
     } catch (err: any) {
       res.status(500).json({ ok: false, error: err?.message });
@@ -276,6 +284,24 @@ export function createApiApp() {
   };
   app.get('/api/cron/tick', handleCronTick);
   app.post('/api/cron/tick', handleCronTick);
+
+  const handleTotoCronTick = async (req: Request, res: Response) => {
+    try {
+      const forceDispatch = req.query?.force === '1' || req.query?.force === 'true';
+      const totoTick = await runAutomatedTotoNotificationTick(true, true, forceDispatch);
+      res.json({
+        ok: true,
+        bangkokTime: getBangkokServerTime().formattedTime,
+        dispatched: totoTick.dispatched,
+        status: totoTick.status,
+        schedule: totoTick.config,
+      });
+    } catch (err: any) {
+      res.status(500).json({ ok: false, error: err?.message });
+    }
+  };
+  app.get('/api/cron/toto', handleTotoCronTick);
+  app.post('/api/cron/toto', handleTotoCronTick);
 
   // 6. Telegram Group Bot Automation API Endpoints
   app.get('/api/telegram/config', (_req: Request, res: Response) => {
@@ -644,6 +670,87 @@ export function createApiApp() {
       });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err?.message || 'ส่งโพย TOTO เข้า Telegram ไม่สำเร็จ' });
+    }
+  });
+
+  // 8b. TOTO 1xBet Scheduled Auto-Notification Endpoints
+  app.get('/api/toto/schedule', (_req: Request, res: Response) => {
+    try {
+      const schedule = loadTotoScheduleConfig();
+      const tg = loadTelegramConfig();
+      const bkk = getBangkokServerTime();
+      res.json({
+        success: true,
+        schedule,
+        bangkokNow: bkk,
+        telegramConnected: Boolean(tg.botToken && tg.chatId),
+        telegramChatId: tg.chatId || '',
+        verifiedBotUsername: tg.verifiedBotUsername || '',
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err?.message || 'โหลดการตั้งเวลา TOTO ไม่สำเร็จ' });
+    }
+  });
+
+  app.post('/api/toto/schedule', async (req: Request, res: Response) => {
+    try {
+      const current = loadTotoScheduleConfig();
+      const body = req.body || {};
+      const nextMode: TotoMode =
+        body.mode === 'TOTO_FOOTBALL_14' || body.mode === 'FREE_TOTO_12'
+          ? body.mode
+          : body.mode === 'TOTO_15'
+          ? 'TOTO_15'
+          : current.mode;
+      const nextStrategy: TotoStrategy =
+        body.strategy === 'SAFE_CASHIN' || body.strategy === 'JACKPOT_CONTRARIAN'
+          ? body.strategy
+          : body.strategy === 'BALANCED'
+          ? 'BALANCED'
+          : current.strategy;
+
+      const updated = saveTotoScheduleConfig({
+        ...current,
+        enabled: typeof body.enabled === 'boolean' ? body.enabled : current.enabled,
+        notifyTime: typeof body.notifyTime === 'string' ? body.notifyTime : current.notifyTime,
+        mode: nextMode,
+        strategy: nextStrategy,
+        maxCombinations:
+          body.maxCombinations !== undefined ? Number(body.maxCombinations) || 16 : current.maxCombinations,
+        stakePerCombo:
+          body.stakePerCombo !== undefined ? Number(body.stakePerCombo) || 0 : current.stakePerCombo,
+        lastStatus: (typeof body.enabled === 'boolean' ? body.enabled : current.enabled) ? 'PENDING' : 'DISABLED',
+      });
+
+      const tg = loadTelegramConfig();
+      const bkk = getBangkokServerTime();
+      res.json({
+        success: true,
+        schedule: updated,
+        bangkokNow: bkk,
+        telegramConnected: Boolean(tg.botToken && tg.chatId),
+        message: updated.enabled
+          ? `บันทึกตั้งเวลาส่งโพย ${updated.mode} อัตโนมัติทุกวันเวลา ${updated.notifyTime} น. (เวลาไทย) เรียบร้อยแล้ว!`
+          : 'ปิดการแจ้งเตือน TOTO อัตโนมัติเรียบร้อยแล้ว',
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err?.message || 'บันทึกการตั้งเวลา TOTO ไม่สำเร็จ' });
+    }
+  });
+
+  app.post('/api/toto/schedule/send-now', async (_req: Request, res: Response) => {
+    try {
+      const result = await runAutomatedTotoNotificationTick(true, false, true);
+      if (!result.dispatched) {
+        return res.status(400).json({ success: false, error: result.status, schedule: result.config });
+      }
+      res.json({
+        success: true,
+        message: result.status,
+        schedule: result.config,
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err?.message || 'ส่งโพย TOTO ทันทีไม่สำเร็จ' });
     }
   });
 

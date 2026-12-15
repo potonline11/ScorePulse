@@ -6,13 +6,25 @@
  * pool with real 1X2 market odds, W-D-L records, and recent 5-match form.
  */
 
+import fs from 'fs';
+import path from 'path';
 import {
   TotoMode,
+  TotoStrategy,
   TOTO_MODE_CONFIGS,
   TotoRawMatchInput,
   TotoAnalyzedMatch,
   analyzeTotoMatch,
+  optimizeTotoTicket,
+  formatTotoTicketText,
 } from '../src/utils/totoMath.js';
+import {
+  getBangkokServerTime,
+  loadTelegramConfig,
+  saveTelegramConfig,
+  sendTelegramMessage,
+  RUNTIME_DATA_DIR,
+} from './dailyEngine.js';
 
 interface TotoLeagueSpec {
   slug: string;
@@ -255,3 +267,210 @@ export async function fetchLiveTotoSlate(mode: TotoMode = 'TOTO_15', forceRefres
   slateCache[mode] = { ts: Date.now(), data: response };
   return response;
 }
+
+// ============================================================================
+// TOTO 1xBet Automated Scheduled Telegram Notification Engine (Asia/Bangkok)
+// ============================================================================
+
+const TOTO_SCHEDULE_FILE = path.join(RUNTIME_DATA_DIR, '.toto-schedule-config.json');
+
+export interface TotoScheduleConfig {
+  enabled: boolean;
+  notifyTime: string; // HH:MM in Asia/Bangkok (UTC+7), e.g. "10:00"
+  mode: TotoMode;
+  strategy: TotoStrategy;
+  maxCombinations: number;
+  stakePerCombo: number;
+  lastSentCalendarDate?: string; // YYYY-MM-DD (Bangkok calendar day)
+  lastSentAt?: string;
+  lastStatus?: 'SUCCESS' | 'ERROR' | 'PENDING' | 'NO_TOKEN' | 'DISABLED';
+  lastMessage?: string;
+  lastError?: string;
+  updatedAt?: string;
+}
+
+function sanitizeTimeHHMM(raw: unknown, fallback = '06:30'): string {
+  const s = String(raw || '').trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return fallback;
+  const hh = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+  const mm = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+export function loadTotoScheduleConfig(): TotoScheduleConfig {
+  const envEnabled =
+    process.env.TOTO_AUTO_ENABLED !== undefined
+      ? process.env.TOTO_AUTO_ENABLED === 'true' || process.env.TOTO_AUTO_ENABLED === '1'
+      : true;
+  const envTime = sanitizeTimeHHMM(process.env.TOTO_NOTIFY_TIME, '06:30');
+  const defaults: TotoScheduleConfig = {
+    enabled: envEnabled,
+    notifyTime: envTime,
+    mode: 'TOTO_15',
+    strategy: 'BALANCED',
+    maxCombinations: 16,
+    stakePerCombo: 20,
+    lastStatus: envEnabled ? 'PENDING' : 'DISABLED',
+  };
+
+  try {
+    if (fs.existsSync(TOTO_SCHEDULE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(TOTO_SCHEDULE_FILE, 'utf-8'));
+      const mode: TotoMode =
+        parsed.mode === 'TOTO_FOOTBALL_14' || parsed.mode === 'FREE_TOTO_12' ? parsed.mode : 'TOTO_15';
+      const strategy: TotoStrategy =
+        parsed.strategy === 'SAFE_CASHIN' || parsed.strategy === 'JACKPOT_CONTRARIAN'
+          ? parsed.strategy
+          : 'BALANCED';
+      return {
+        ...defaults,
+        ...parsed,
+        mode,
+        strategy,
+        notifyTime: sanitizeTimeHHMM(parsed.notifyTime, defaults.notifyTime),
+        maxCombinations: Math.max(1, Math.min(256, Number(parsed.maxCombinations) || 16)),
+        stakePerCombo: Math.max(0, Number(parsed.stakePerCombo ?? 20)),
+      };
+    }
+  } catch (err) {
+    console.warn('[TotoSchedule] Failed reading .toto-schedule-config.json:', err);
+  }
+
+  return defaults;
+}
+
+export function saveTotoScheduleConfig(config: TotoScheduleConfig): TotoScheduleConfig {
+  const sanitized: TotoScheduleConfig = {
+    ...config,
+    notifyTime: sanitizeTimeHHMM(config.notifyTime, '10:00'),
+    maxCombinations: Math.max(1, Math.min(256, Number(config.maxCombinations) || 16)),
+    stakePerCombo: Math.max(0, Number(config.stakePerCombo ?? 20)),
+    updatedAt: new Date().toISOString(),
+  };
+  try {
+    fs.writeFileSync(TOTO_SCHEDULE_FILE, JSON.stringify(sanitized, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('[TotoSchedule] Failed saving .toto-schedule-config.json:', err);
+  }
+  return sanitized;
+}
+
+let isTotoTickRunning = false;
+
+/**
+ * Idempotent scheduled TOTO 1xBet Telegram dispatcher (Asia/Bangkok UTC+7).
+ * Mirrors the Daily Super Pick 06:30 automation: runs every 15s on Node server AND on /api/cron/tick.
+ */
+export async function runAutomatedTotoNotificationTick(
+  allowAutoDispatch = true,
+  isCronTrigger = false,
+  forceDispatch = false
+): Promise<{
+  dispatched: boolean;
+  status: string;
+  config: TotoScheduleConfig;
+}> {
+  const cfg = loadTotoScheduleConfig();
+  const tg = loadTelegramConfig();
+  const bkk = getBangkokServerTime(new Date());
+
+  if (isTotoTickRunning && !forceDispatch) {
+    return { dispatched: false, status: 'กำลังประมวลผลรอบ TOTO อยู่', config: cfg };
+  }
+
+  if (!tg.botToken || !tg.chatId) {
+    const nextCfg = { ...cfg, lastStatus: 'NO_TOKEN' as const };
+    return {
+      dispatched: false,
+      status: 'ยังไม่ได้ตั้งค่า Telegram Bot Token หรือ Chat ID กลุ่ม',
+      config: nextCfg,
+    };
+  }
+
+  if (!cfg.enabled && !forceDispatch) {
+    return {
+      dispatched: false,
+      status: 'ปิดการแจ้งเตือน TOTO อัตโนมัติอยู่',
+      config: { ...cfg, lastStatus: 'DISABLED' },
+    };
+  }
+
+  if (cfg.lastSentCalendarDate === bkk.calendarDateKey && !forceDispatch) {
+    return {
+      dispatched: false,
+      status: cfg.lastMessage || `ส่งโพย TOTO รอบวันที่ ${bkk.calendarDateKey} เรียบร้อยแล้ว`,
+      config: cfg,
+    };
+  }
+
+  const [targetH, targetM] = cfg.notifyTime.split(':').map((n) => parseInt(n, 10) || 0);
+  const targetMinutes = targetH * 60 + targetM;
+  const isWithinWindow = isCronTrigger
+    ? bkk.minutesOfDay >= targetMinutes - 5
+    : bkk.minutesOfDay >= targetMinutes;
+
+  if (!allowAutoDispatch || (!forceDispatch && !isWithinWindow)) {
+    return {
+      dispatched: false,
+      status: `รอถึงเวลา ${cfg.notifyTime} น. (เวลาไทย) เพื่อส่งโพย ${TOTO_MODE_CONFIGS[cfg.mode].shortTitle} อัตโนมัติ`,
+      config: cfg,
+    };
+  }
+
+  isTotoTickRunning = true;
+  try {
+    const slate = await fetchLiveTotoSlate(cfg.mode, true);
+    if (!slate.matches || slate.matches.length === 0) {
+      const msg = `ยังไม่พบโปรแกรมแข่งขันสำหรับ ${TOTO_MODE_CONFIGS[cfg.mode].shortTitle} ในรอบนี้`;
+      const saved = saveTotoScheduleConfig({
+        ...cfg,
+        lastStatus: 'ERROR',
+        lastError: msg,
+        lastMessage: msg,
+      });
+      return { dispatched: false, status: msg, config: saved };
+    }
+
+    const modeCfg = TOTO_MODE_CONFIGS[cfg.mode];
+    const effectiveMax = modeCfg.allowMultiCoverage ? cfg.maxCombinations : 1;
+    const selections = optimizeTotoTicket(slate.matches, cfg.mode, cfg.strategy, effectiveMax);
+    const htmlMsg = formatTotoTicketText({
+      mode: cfg.mode,
+      strategy: cfg.strategy,
+      matches: slate.matches,
+      selections,
+      stakePerCombo: modeCfg.allowMultiCoverage ? cfg.stakePerCombo : 0,
+      html: true,
+    });
+
+    const sendRes = await sendTelegramMessage(tg.botToken, tg.chatId, htmlMsg);
+    if (sendRes.migratedChatId) {
+      saveTelegramConfig({ ...tg, chatId: sendRes.migratedChatId });
+    }
+
+    const successMsg = `ส่งโพย ${modeCfg.shortTitle} (${slate.matches.length} คู่) เข้ากลุ่ม Telegram สำเร็จเวลา ${bkk.formattedTime} น.`;
+    const saved = saveTotoScheduleConfig({
+      ...cfg,
+      lastSentCalendarDate: bkk.calendarDateKey,
+      lastSentAt: new Date().toISOString(),
+      lastStatus: 'SUCCESS',
+      lastMessage: successMsg,
+      lastError: undefined,
+    });
+
+    return { dispatched: true, status: successMsg, config: saved };
+  } catch (err: any) {
+    const errMsg = err?.message || 'ส่งโพย TOTO เข้า Telegram ไม่สำเร็จ';
+    const saved = saveTotoScheduleConfig({
+      ...cfg,
+      lastStatus: 'ERROR',
+      lastError: errMsg,
+      lastMessage: errMsg,
+    });
+    return { dispatched: false, status: errMsg, config: saved };
+  } finally {
+    isTotoTickRunning = false;
+  }
+}
+
