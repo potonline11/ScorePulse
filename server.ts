@@ -5,6 +5,7 @@ import fs from 'fs';
 import { createApiApp } from './server/createApp.js';
 import { runAutomatedPipelineTick } from './server/dailyEngine.js';
 import { runAutomatedTotoNotificationTick } from './server/totoEngine.js';
+import { pollTelegramInboxTick } from './server/telegramTotoBot.js';
 
 const app = createApiApp();
 
@@ -15,6 +16,12 @@ setInterval(() => {
   runAutomatedPipelineTick(false, true).catch((err) => console.error('[DailyEngine Interval Tick Error]:', err));
   runAutomatedTotoNotificationTick(true, false).catch((err) => console.error('[TotoSchedule Interval Tick Error]:', err));
 }, 15000);
+
+// Telegram Group Photo Bot Listener (checks every 4s for dropped 1xBet TOTO screenshots & /toto commands)
+pollTelegramInboxTick().catch((err) => console.error('[TelegramTotoBot Boot Poll Error]:', err));
+setInterval(() => {
+  pollTelegramInboxTick().catch((err) => console.error('[TelegramTotoBot Poll Error]:', err));
+}, 4000);
 
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';

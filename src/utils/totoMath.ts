@@ -67,6 +67,8 @@ export interface TotoRawMatchInput {
   kickoffThai: string;
   homeTeam: string;
   awayTeam: string;
+  homeTeamThai?: string;
+  awayTeamThai?: string;
   homeCode?: string;
   awayCode?: string;
   homeRecord?: string;
@@ -77,12 +79,16 @@ export interface TotoRawMatchInput {
   drawML: number;
   awayML: number;
   overUnder?: number;
+  /** Exact 1xBet TOTO crowd pool % displayed above the 1 / X / 2 buttons (e.g. { '1': 51, X: 25, '2': 24 }) */
+  poolPct1X2?: Record<TotoOutcome, number>;
   isLiveSynced?: boolean;
+  confirmedOn1xBet?: boolean;
 }
 
 export interface TotoAnalyzedMatch extends TotoRawMatchInput {
   probs: Record<TotoOutcome, number>; // True calibrated probabilities (0..1, sum = 1)
-  publicPool: Record<TotoOutcome, number>; // Estimated pari-mutuel crowd % (0..1, sum = 1)
+  publicPool: Record<TotoOutcome, number>; // Real 1xBet crowd % if provided, else empirical estimate (sum = 1)
+  isPoolExact: boolean; // true when publicPool comes directly from 1xBet's displayed %
   valueIndex: Record<TotoOutcome, number>; // P_true / P_public (>1.10 = pool value gem)
   entropy: number; // Normalized Shannon Entropy 0..1 (lower = more predictable)
   role: 'BANKER' | 'DOUBLE_ZONE' | 'CHAOS_TRAP';
@@ -216,8 +222,53 @@ export function formatOutcomeCode(outcomes: TotoOutcome[]): string {
   return sorted.join('');
 }
 
+function normalizeExactPool(poolPct1X2?: Record<TotoOutcome, number>): Record<TotoOutcome, number> | null {
+  if (!poolPct1X2) return null;
+  const v1 = Number(poolPct1X2['1']);
+  const vX = Number(poolPct1X2.X);
+  const v2 = Number(poolPct1X2['2']);
+  if (!Number.isFinite(v1) || !Number.isFinite(vX) || !Number.isFinite(v2)) return null;
+  if (v1 <= 0 || vX <= 0 || v2 <= 0) return null;
+  const s = v1 + vX + v2;
+  if (s < 50 || s > 150) return null; // expects percentage values roughly summing to 100
+  return {
+    '1': v1 / s,
+    X: vX / s,
+    '2': v2 / s,
+  };
+}
+
+/**
+ * Reverse-debias 1xBet crowd pool % into approximate fair market odds when ESPN odds are not yet available.
+ */
+function debiasPoolToFairProbs(exactPool: Record<TotoOutcome, number>): Record<TotoOutcome, number> {
+  // Crowds overbet favorites (gamma ~1.18) and underbet draws (~0.88)
+  const r1 = Math.pow(exactPool['1'], 0.85);
+  const rX = Math.pow(exactPool.X, 0.90) * 1.12;
+  const r2 = Math.pow(exactPool['2'], 0.85);
+  const s = r1 + rX + r2;
+  return { '1': r1 / s, X: rX / s, '2': r2 / s };
+}
+
 export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
-  const devig = powerDevig1X2(raw.homeML, raw.drawML, raw.awayML);
+  const exactPool = normalizeExactPool(raw.poolPct1X2);
+  const hasRealDecimalOdds =
+    Number.isFinite(raw.homeML) &&
+    raw.homeML >= 1.05 &&
+    Number.isFinite(raw.drawML) &&
+    raw.drawML >= 1.05 &&
+    Number.isFinite(raw.awayML) &&
+    raw.awayML >= 1.05;
+
+  const devig = hasRealDecimalOdds
+    ? powerDevig1X2(raw.homeML, raw.drawML, raw.awayML)
+    : exactPool
+    ? debiasPoolToFairProbs(exactPool)
+    : powerDevig1X2(2.35, 3.25, 3.05);
+
+  const effectiveHomeML = hasRealDecimalOdds ? raw.homeML : Number((1 / Math.max(0.05, devig['1'])).toFixed(2));
+  const effectiveDrawML = hasRealDecimalOdds ? raw.drawML : Number((1 / Math.max(0.05, devig.X)).toFixed(2));
+  const effectiveAwayML = hasRealDecimalOdds ? raw.awayML : Number((1 / Math.max(0.05, devig['2'])).toFixed(2));
 
   // Conservative Bayesian refinement from standings PPG & recency-weighted form (capped at ±4.5%)
   const hRec = parseWdlPpg(raw.homeRecord);
@@ -244,7 +295,8 @@ export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
   p2 /= norm;
 
   const probs: Record<TotoOutcome, number> = { '1': p1, X: pX, '2': p2 };
-  const publicPool = estimatePublicPoolDistribution(probs);
+  const publicPool = exactPool ?? estimatePublicPoolDistribution(probs);
+  const isPoolExact = Boolean(exactPool);
   const valueIndex: Record<TotoOutcome, number> = {
     '1': Number((probs['1'] / Math.max(0.01, publicPool['1'])).toFixed(2)),
     X: Number((probs.X / Math.max(0.01, publicPool.X)).toFixed(2)),
@@ -312,8 +364,12 @@ export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
 
   return {
     ...raw,
+    homeML: effectiveHomeML,
+    drawML: effectiveDrawML,
+    awayML: effectiveAwayML,
     probs,
     publicPool,
+    isPoolExact,
     valueIndex,
     entropy,
     role,
@@ -522,9 +578,11 @@ export function formatTotoTicketText(params: {
   matches: TotoAnalyzedMatch[];
   selections: TotoSelectionMap;
   stakePerCombo: number;
+  drawNumber?: string;
+  closesAtThai?: string;
   html?: boolean;
 }): string {
-  const { mode, strategy, matches, selections, stakePerCombo, html } = params;
+  const { mode, strategy, matches, selections, stakePerCombo, drawNumber, closesAtThai, html } = params;
   const cfg = TOTO_MODE_CONFIGS[mode];
   const dist = computeTicketDistribution(matches, selections, mode);
   const totalCost = dist.combinations * stakePerCombo;
@@ -544,7 +602,11 @@ export function formatTotoTicketText(params: {
     const pickStr = formatOutcomeCode(picked);
     const covPct = (picked.reduce((acc, o) => acc + m.probs[o], 0) * 100).toFixed(0);
     const tag = picked.length === 1 && m.role === 'BANKER' ? ' ★' : picked.length === 3 ? ' (3หน้า)' : '';
-    return `${String(idx + 1).padStart(2, '0')}. ${esc(m.homeTeam)} vs ${esc(m.awayTeam)} → ${code(pickStr)}${tag} (${covPct}%)`;
+    const pairLabel =
+      m.homeTeamThai && m.awayTeamThai
+        ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
+        : `${m.homeTeam} vs ${m.awayTeam}`;
+    return `${String(idx + 1).padStart(2, '0')}. ${esc(pairLabel)} → ${code(pickStr)}${tag} (${covPct}%)`;
   });
 
   const costLine =
@@ -552,15 +614,21 @@ export function formatTotoTicketText(params: {
       ? `โพยฟรี 1xTOTO (12 คู่ • 1 หน้าต่อคู่)`
       : `จำนวนชุด: ${dist.combinations} ชุด × ${stakePerCombo} ฿ = ${totalCost.toLocaleString()} ฿`;
 
+  const drawHeaderLine =
+    drawNumber || closesAtThai
+      ? `งวด 1xBet: ${b(esc(drawNumber ? `№ ${drawNumber}` : 'รอบปัจจุบัน'))}${closesAtThai ? ` • ปิดรับ ${esc(closesAtThai)}` : ''}`
+      : null;
+
   return [
     `🎯 ${b(`[ScorePulse TOTO 1xBet] ${esc(cfg.title)}`)}`,
     `━━━━━━━━━━━━━━━━━━━━`,
+    ...(drawHeaderLine ? [drawHeaderLine] : []),
     `สูตรวิเคราะห์: ${b(esc(stratLabel))}`,
     `${costLine} | เต็งเดี่ยว ${dist.bankerCount} • กัน 2 หน้า ${dist.doubleCount} • กัน 3 หน้า ${dist.tripleCount}`,
     `คาดหวังเข้าเป้า: ${b(`${dist.expectedHits}/${dist.matchCount} คู่`)} | โอกาสเข้ากรอบ ${dist.minPrizeHits}+ คู่: ${b(`${dist.minPrizeProbPct}%`)}`,
     ``,
     ...lines,
     `━━━━━━━━━━━━━━━━━━━━`,
-    `หมายเหตุ: คำนวณด้วย Power De-Vig + Shannon Entropy + Exact Poisson-Binomial DP`,
+    `กดตามปุ่ม [1 / X / 2] บนหน้า TOTO ของ 1xBet ตามลำดับข้อได้เลยครับ`,
   ].join('\n');
 }

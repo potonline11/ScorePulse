@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "notifyTime": "06:30",
+  "mode": "TOTO_15",
+  "strategy": "BALANCED",
+  "maxCombinations": 16,
+  "stakePerCombo": 20,
+  "lastStatus": "SUCCESS",
+  "lastSentCalendarDate": "2026-12-15",
+  "lastSentAt": "2026-12-15T06:52:59.586Z",
+  "lastMessage": "ส่งโพย TOTO-15 (15 คู่) (15 คู่) เข้ากลุ่ม Telegram สำเร็จเวลา 13:52:55 น.",
+  "updatedAt": "2026-12-15T07:52:12.185Z"
+}

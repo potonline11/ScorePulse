@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   RefreshCw,
   Copy,
@@ -14,6 +14,9 @@ import {
   AlertCircle,
   Bell,
   Clock,
+  Camera,
+  Save,
+  Search,
 } from 'lucide-react';
 import {
   TotoMode,
@@ -69,17 +72,55 @@ const STRATEGY_OPTIONS: Array<{
   },
 ];
 
+/** Resize uploaded 1xBet mobile screenshots client-side so 1–6 images upload fast & cleanly */
+async function compressImageFileToBase64(file: File): Promise<{ mimeType: string; data: string }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('อ่านไฟล์ภาพไม่สำเร็จ'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => {
+        // Fallback: send original DataURL
+        resolve({ mimeType: file.type || 'image/jpeg', data: String(reader.result || '') });
+      };
+      img.onload = () => {
+        const maxW = 1200;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve({ mimeType: file.type || 'image/jpeg', data: String(reader.result || '') });
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+        resolve({ mimeType: 'image/jpeg', data: dataUrl });
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export const Toto1xBetView: React.FC = () => {
-  const [mode, setMode] = useState<TotoMode>('TOTO_15');
+  const [mode, setMode] = useState<TotoMode>('TOTO_FOOTBALL_14');
   const [strategy, setStrategy] = useState<TotoStrategy>('BALANCED');
   const [maxCombinations, setMaxCombinations] = useState<number>(16);
   const [stakePerCombo, setStakePerCombo] = useState<number>(20);
 
   const [rawMatches, setRawMatches] = useState<TotoRawMatchInput[]>([]);
   const [selections, setSelections] = useState<TotoSelectionMap>({});
-  const [drawLabel, setDrawLabel] = useState<string>('กำลังโหลดโปรแกรมแข่งจริง...');
+  const [drawLabel, setDrawLabel] = useState<string>('กำลังโหลดโปรแกรม TOTO 1xBet...');
+  const [drawNumber, setDrawNumber] = useState<string>('');
+  const [closesAtThai, setClosesAtThai] = useState<string>('');
+  const [jackpotThb, setJackpotThb] = useState<string>('');
   const [syncedAtBkk, setSyncedAtBkk] = useState<string>('');
   const [totalScanned, setTotalScanned] = useState<number>(0);
+  const [hasUnsavedCouponChanges, setHasUnsavedCouponChanges] = useState<boolean>(false);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -90,16 +131,26 @@ export const Toto1xBetView: React.FC = () => {
   const [bulkPasteText, setBulkPasteText] = useState<string>('');
   const [bulkPasteError, setBulkPasteError] = useState<string | null>(null);
 
+  // Screenshot AI Scanner state
+  const screenshotInputRef = useRef<HTMLInputElement | null>(null);
+  const [scanningScreenshots, setScanningScreenshots] = useState<boolean>(false);
+  const [savingCoupon, setSavingCoupon] = useState<boolean>(false);
+  const [statusBanner, setStatusBanner] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Live ESPN Weekend Match Picker state (for 1-click row swap)
+  const [espnPool, setEspnPool] = useState<TotoRawMatchInput[]>([]);
+  const [espnPoolLoading, setEspnPoolLoading] = useState<boolean>(false);
+  const [pickerQuery, setPickerQuery] = useState<string>('');
+
   const [copiedTicket, setCopiedTicket] = useState<boolean>(false);
   const [tgSending, setTgSending] = useState<boolean>(false);
-  const [tgFeedback, setTgFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Automated TOTO Telegram Notification Schedule State
   const [showSchedulePanel, setShowSchedulePanel] = useState<boolean>(false);
   const [schedule, setSchedule] = useState<TotoScheduleState>({
     enabled: true,
     notifyTime: '06:30',
-    mode: 'TOTO_15',
+    mode: 'TOTO_FOOTBALL_14',
     strategy: 'BALANCED',
     maxCombinations: 16,
     stakePerCombo: 20,
@@ -111,10 +162,15 @@ export const Toto1xBetView: React.FC = () => {
 
   const cfg = TOTO_MODE_CONFIGS[mode];
 
-  // Re-analyze matches instantaneously whenever user edits odds/teams or loads a live slate
+  // Re-analyze matches instantaneously whenever user edits odds/pool%/teams or loads a live slate
   const analyzedMatches = useMemo(() => {
     return rawMatches.map((m, idx) => analyzeTotoMatch({ ...m, index: idx + 1 }));
   }, [rawMatches]);
+
+  const confirmedCount = useMemo(
+    () => analyzedMatches.filter((m) => m.confirmedOn1xBet).length,
+    [analyzedMatches]
+  );
 
   // Exact Poisson-Binomial DP stats for current selections
   const distStats = useMemo(() => {
@@ -136,11 +192,55 @@ export const Toto1xBetView: React.FC = () => {
     []
   );
 
+  const hydrateSlateData = useCallback(
+    (data: any, targetMode: TotoMode) => {
+      const loadedRaw: TotoRawMatchInput[] = (data.matches || []).map((m: any, idx: number) => ({
+        id: m.id || `toto-${idx + 1}`,
+        index: idx + 1,
+        league: m.league || 'European League',
+        leagueSlug: m.leagueSlug,
+        kickoffIsoUtc: m.kickoffIsoUtc,
+        kickoffThai: m.kickoffThai || 'รอบถัดไป',
+        homeTeam: m.homeTeam,
+        awayTeam: m.awayTeam,
+        homeTeamThai: m.homeTeamThai,
+        awayTeamThai: m.awayTeamThai,
+        homeCode: m.homeCode,
+        awayCode: m.awayCode,
+        homeRecord: m.homeRecord || '',
+        awayRecord: m.awayRecord || '',
+        homeFormRecentFirst: m.homeFormRecentFirst || '',
+        awayFormRecentFirst: m.awayFormRecentFirst || '',
+        homeML: Number(m.homeML) || 2.1,
+        drawML: Number(m.drawML) || 3.4,
+        awayML: Number(m.awayML) || 3.5,
+        overUnder: Number(m.overUnder) || 2.5,
+        poolPct1X2: m.poolPct1X2,
+        isLiveSynced: Boolean(m.isLiveSynced),
+        confirmedOn1xBet: Boolean(m.confirmedOn1xBet),
+      }));
+      setRawMatches(loadedRaw);
+      setDrawLabel(data.drawLabel || 'รอบสด Live Pool');
+      setDrawNumber(data.drawNumber || '');
+      setClosesAtThai(data.closesAtThai || '');
+      setJackpotThb(data.jackpotThb || '');
+      setSyncedAtBkk(data.syncedAtBkk || '');
+      setTotalScanned(Number(data.totalFixturesScanned) || loadedRaw.length);
+      setHasUnsavedCouponChanges(false);
+      setEditingRowId(null);
+      setExpandedRowId(null);
+
+      const nextStake = TOTO_MODE_CONFIGS[targetMode].defaultStakePerCombo;
+      setStakePerCombo(nextStake);
+      applyOptimization(loadedRaw, targetMode, strategy, maxCombinations);
+    },
+    [applyOptimization, maxCombinations, strategy]
+  );
+
   const loadLiveSlate = useCallback(
     async (targetMode: TotoMode, forceRefresh = false) => {
       setIsLoading(true);
       setErrorMsg(null);
-      setTgFeedback(null);
       try {
         const res = await fetch(
           `/api/toto/slate?mode=${encodeURIComponent(targetMode)}${forceRefresh ? '&refresh=1' : ''}`
@@ -149,44 +249,14 @@ export const Toto1xBetView: React.FC = () => {
         if (!res.ok || !data.success || !Array.isArray(data.matches)) {
           throw new Error(data?.error || 'ไม่สามารถโหลดตาราง TOTO สดได้');
         }
-        const loadedRaw: TotoRawMatchInput[] = data.matches.map((m: any, idx: number) => ({
-          id: m.id || `toto-${idx + 1}`,
-          index: idx + 1,
-          league: m.league || 'European League',
-          leagueSlug: m.leagueSlug,
-          kickoffIsoUtc: m.kickoffIsoUtc,
-          kickoffThai: m.kickoffThai || 'รอบถัดไป',
-          homeTeam: m.homeTeam,
-          awayTeam: m.awayTeam,
-          homeCode: m.homeCode,
-          awayCode: m.awayCode,
-          homeRecord: m.homeRecord || '',
-          awayRecord: m.awayRecord || '',
-          homeFormRecentFirst: m.homeFormRecentFirst || '',
-          awayFormRecentFirst: m.awayFormRecentFirst || '',
-          homeML: Number(m.homeML) || 2.1,
-          drawML: Number(m.drawML) || 3.4,
-          awayML: Number(m.awayML) || 3.5,
-          overUnder: Number(m.overUnder) || 2.5,
-          isLiveSynced: true,
-        }));
-        setRawMatches(loadedRaw);
-        setDrawLabel(data.drawLabel || 'รอบสด Live Pool');
-        setSyncedAtBkk(data.syncedAtBkk || '');
-        setTotalScanned(Number(data.totalFixturesScanned) || loadedRaw.length);
-        setEditingRowId(null);
-        setExpandedRowId(null);
-
-        const nextStake = TOTO_MODE_CONFIGS[targetMode].defaultStakePerCombo;
-        setStakePerCombo(nextStake);
-        applyOptimization(loadedRaw, targetMode, strategy, maxCombinations);
+        hydrateSlateData(data, targetMode);
       } catch (err: any) {
         setErrorMsg(err?.message || 'โหลดข้อมูลตาราง TOTO ไม่สำเร็จ');
       } finally {
         setIsLoading(false);
       }
     },
-    [applyOptimization, maxCombinations, strategy]
+    [hydrateSlateData]
   );
 
   useEffect(() => {
@@ -194,7 +264,24 @@ export const Toto1xBetView: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
-  // Load saved TOTO auto-notification schedule from server (with localStorage self-heal)
+  // Load ESPN weekend fixture pool on-demand when opening row editor
+  const ensureEspnPoolLoaded = useCallback(async () => {
+    if (espnPool.length > 0 || espnPoolLoading) return;
+    setEspnPoolLoading(true);
+    try {
+      const res = await fetch('/api/toto/espn-pool');
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.fixtures)) {
+        setEspnPool(data.fixtures);
+      }
+    } catch {
+      // ignore non-fatal pool load error
+    } finally {
+      setEspnPoolLoading(false);
+    }
+  }, [espnPool.length, espnPoolLoading]);
+
+  // Load saved TOTO auto-notification schedule from server
   useEffect(() => {
     let active = true;
     const loadSchedule = async () => {
@@ -206,26 +293,6 @@ export const Toto1xBetView: React.FC = () => {
         setTelegramConnected(Boolean(data.telegramConnected));
         setVerifiedBotUsername(data.verifiedBotUsername || '');
         if (data.schedule) {
-          // If server has default disabled state but user saved an enabled schedule in localStorage, restore it
-          if (!data.schedule.enabled && typeof window !== 'undefined') {
-            try {
-              const rawLocal = window.localStorage.getItem(TOTO_SCHEDULE_STORAGE_KEY);
-              if (rawLocal) {
-                const localSched = JSON.parse(rawLocal);
-                if (localSched?.enabled) {
-                  setSchedule(localSched);
-                  await fetch('/api/toto/schedule', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(localSched),
-                  });
-                  return;
-                }
-              }
-            } catch {
-              // ignore storage errors
-            }
-          }
           setSchedule(data.schedule);
         }
       } catch {
@@ -237,6 +304,71 @@ export const Toto1xBetView: React.FC = () => {
       active = false;
     };
   }, []);
+
+  const handleScreenshotFilesChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files).slice(0, 6) : [];
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    soundManager.playTap();
+    setScanningScreenshots(true);
+    setStatusBanner(null);
+    try {
+      const encoded = await Promise.all(files.map((f) => compressImageFileToBase64(f)));
+      const res = await fetch('/api/toto/scan-screenshots', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode,
+          mergeExisting: true,
+          images: encoded,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data?.error || 'อ่านภาพหน้าจอ 1xBet ไม่สำเร็จ');
+      }
+      const nextMode: TotoMode = data.mode || mode;
+      if (nextMode !== mode) {
+        setMode(nextMode);
+      }
+      hydrateSlateData(data, nextMode);
+      setStatusBanner({ ok: true, text: data.message });
+    } catch (err: any) {
+      setStatusBanner({ ok: false, text: err?.message || 'ไม่สามารถอ่านภาพหน้าจอ 1xBet ได้' });
+    } finally {
+      setScanningScreenshots(false);
+    }
+  };
+
+  const handleSaveActiveCoupon = async () => {
+    soundManager.playTap();
+    setSavingCoupon(true);
+    setStatusBanner(null);
+    try {
+      const res = await fetch('/api/toto/active-coupon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode,
+          drawNumber: drawNumber || undefined,
+          closesAtThai: closesAtThai || undefined,
+          jackpotThb: jackpotThb || undefined,
+          matches: rawMatches,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data?.error || 'บันทึกคูปองไม่สำเร็จ');
+      }
+      hydrateSlateData(data, mode);
+      setStatusBanner({ ok: true, text: data.message });
+    } catch (err: any) {
+      setStatusBanner({ ok: false, text: err?.message || 'บันทึกคูปองไม่สำเร็จ' });
+    } finally {
+      setSavingCoupon(false);
+    }
+  };
 
   const handleSaveSchedule = async (override?: Partial<TotoScheduleState>) => {
     soundManager.playTap();
@@ -294,7 +426,7 @@ export const Toto1xBetView: React.FC = () => {
       }
       const exists = current.includes(outcome);
       if (exists) {
-        if (current.length <= 1) return prev; // Always keep at least 1 outcome per match
+        if (current.length <= 1) return prev;
         return { ...prev, [matchId]: sortOutcomesCanonical(current.filter((o) => o !== outcome)) };
       }
       return { ...prev, [matchId]: sortOutcomesCanonical([...current, outcome]) };
@@ -306,16 +438,57 @@ export const Toto1xBetView: React.FC = () => {
     field: 'homeTeam' | 'awayTeam' | 'league' | 'homeML' | 'drawML' | 'awayML',
     value: string
   ) => {
+    setHasUnsavedCouponChanges(true);
     setRawMatches((prev) =>
       prev.map((m) => {
         if (m.id !== matchId) return m;
         if (field === 'homeML' || field === 'drawML' || field === 'awayML') {
           const parsed = parseFloat(value);
-          return { ...m, [field]: Number.isFinite(parsed) && parsed >= 1.02 ? parsed : m[field] };
+          return {
+            ...m,
+            [field]: Number.isFinite(parsed) && parsed >= 1.02 ? parsed : m[field],
+            confirmedOn1xBet: true,
+          };
         }
-        return { ...m, [field]: value };
+        return { ...m, [field]: value, confirmedOn1xBet: true };
       })
     );
+  };
+
+  const handleUpdatePoolPct = (matchId: string, outcome: TotoOutcome, value: string) => {
+    const parsed = Math.max(1, Math.min(98, Math.round(Number(value) || 0)));
+    if (!parsed) return;
+    setHasUnsavedCouponChanges(true);
+    setRawMatches((prev) =>
+      prev.map((m) => {
+        if (m.id !== matchId) return m;
+        const curr = m.poolPct1X2 || { '1': 40, X: 30, '2': 30 };
+        return {
+          ...m,
+          poolPct1X2: { ...curr, [outcome]: parsed },
+          confirmedOn1xBet: true,
+        };
+      })
+    );
+  };
+
+  const handlePickEspnFixtureForRow = (matchId: string, fixture: TotoRawMatchInput) => {
+    soundManager.playTap();
+    setHasUnsavedCouponChanges(true);
+    setRawMatches((prev) =>
+      prev.map((m) => {
+        if (m.id !== matchId) return m;
+        return {
+          ...fixture,
+          id: m.id,
+          index: m.index,
+          poolPct1X2: m.poolPct1X2,
+          confirmedOn1xBet: true,
+          isLiveSynced: true,
+        };
+      })
+    );
+    setPickerQuery('');
   };
 
   const handleApplyBulkPaste = () => {
@@ -324,8 +497,8 @@ export const Toto1xBetView: React.FC = () => {
       .split('\n')
       .map((l) => l.trim())
       .filter(Boolean);
-    if (lines.length < 3) {
-      setBulkPasteError('กรุณาวางรายการอย่างน้อย 3 คู่ รูปแบบ: ทีมเหย้า vs ทีมเยือน, ราคา1, ราคาX, ราคา2');
+    if (lines.length < 1) {
+      setBulkPasteError('กรุณาวางอย่างน้อย 1 คู่ รูปแบบ: ทีมเหย้า vs ทีมเยือน, 51%, 25%, 24% หรือราคา 1X2');
       return;
     }
 
@@ -337,9 +510,18 @@ export const Toto1xBetView: React.FC = () => {
       const teams = titlePart.split(/\s+(?:vs\.?|v|-|–)\s+/i);
       const homeTeam = (teams[0] || `Team ${i + 1}A`).trim();
       const awayTeam = (teams[1] || `Team ${i + 1}B`).trim();
-      const homeML = parseFloat(parts[1]) || 2.15;
-      const drawML = parseFloat(parts[2]) || 3.35;
-      const awayML = parseFloat(parts[3]) || 3.4;
+
+      const n1 = parseFloat((parts[1] || '').replace('%', ''));
+      const nX = parseFloat((parts[2] || '').replace('%', ''));
+      const n2 = parseFloat((parts[3] || '').replace('%', ''));
+
+      // Auto-detect whether user pasted 1xBet % (e.g. 51, 25, 24) OR decimal odds (e.g. 2.10, 3.30, 3.40)
+      const isPercentInput =
+        Number.isFinite(n1) &&
+        Number.isFinite(nX) &&
+        Number.isFinite(n2) &&
+        n1 + nX + n2 >= 80 &&
+        n1 + nX + n2 <= 120;
 
       parsed.push({
         id: `toto-custom-${i + 1}-${Date.now()}`,
@@ -348,17 +530,20 @@ export const Toto1xBetView: React.FC = () => {
         kickoffThai: 'คูปอง 1xBet ที่นำเข้า',
         homeTeam,
         awayTeam,
-        homeML: Math.max(1.05, homeML),
-        drawML: Math.max(1.05, drawML),
-        awayML: Math.max(1.05, awayML),
+        homeML: isPercentInput ? 0 : Math.max(1.05, n1 || 2.15),
+        drawML: isPercentInput ? 0 : Math.max(1.05, nX || 3.35),
+        awayML: isPercentInput ? 0 : Math.max(1.05, n2 || 3.4),
+        poolPct1X2: isPercentInput ? { '1': n1, X: nX, '2': n2 } : undefined,
         overUnder: 2.5,
         isLiveSynced: false,
+        confirmedOn1xBet: true,
       });
     }
 
     soundManager.playTap();
     setRawMatches(parsed);
-    setDrawLabel(`คูปองกำหนดเอง (${parsed.length} คู่จาก 1xBet)`);
+    setHasUnsavedCouponChanges(true);
+    setDrawLabel(`คูปอง 1xBet ที่นำเข้า (${parsed.length} คู่)`);
     setShowBulkPaste(false);
     setBulkPasteText('');
     applyOptimization(parsed, mode, strategy, maxCombinations);
@@ -372,6 +557,8 @@ export const Toto1xBetView: React.FC = () => {
       matches: analyzedMatches,
       selections,
       stakePerCombo,
+      drawNumber: drawNumber || undefined,
+      closesAtThai: closesAtThai || undefined,
       html: false,
     });
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -384,7 +571,7 @@ export const Toto1xBetView: React.FC = () => {
   const handleSendTelegram = async () => {
     soundManager.playTap();
     setTgSending(true);
-    setTgFeedback(null);
+    setStatusBanner(null);
     try {
       const res = await fetch('/api/toto/send-telegram', {
         method: 'POST',
@@ -393,6 +580,8 @@ export const Toto1xBetView: React.FC = () => {
           mode,
           strategy,
           stakePerCombo,
+          drawNumber: drawNumber || undefined,
+          closesAtThai: closesAtThai || undefined,
           matches: rawMatches,
           selections,
         }),
@@ -401,17 +590,29 @@ export const Toto1xBetView: React.FC = () => {
       if (!res.ok || !data.success) {
         throw new Error(data?.error || 'ส่งโพยเข้า Telegram ไม่สำเร็จ');
       }
-      setTgFeedback({ ok: true, text: data.message });
+      setStatusBanner({ ok: true, text: data.message });
     } catch (err: any) {
-      setTgFeedback({ ok: false, text: err?.message || 'ส่งโพยเข้า Telegram ไม่สำเร็จ' });
+      setStatusBanner({ ok: false, text: err?.message || 'ส่งโพยเข้า Telegram ไม่สำเร็จ' });
     } finally {
       setTgSending(false);
     }
   };
 
+  const filteredEspnPool = useMemo(() => {
+    const q = pickerQuery.trim().toLowerCase();
+    if (!q) return espnPool.slice(0, 18);
+    return espnPool
+      .filter(
+        (f) =>
+          f.homeTeam.toLowerCase().includes(q) ||
+          f.awayTeam.toLowerCase().includes(q) ||
+          f.league.toLowerCase().includes(q)
+      )
+      .slice(0, 18);
+  }, [espnPool, pickerQuery]);
+
   const totalTicketCost = distStats.combinations * stakePerCombo;
 
-  // Slice Poisson-Binomial distribution bars to the meaningful range (from max(4, minPrize-4) to matchCount)
   const distBarRange = useMemo(() => {
     const startK = Math.max(4, distStats.minPrizeHits - 3);
     const items: Array<{ k: number; probPct: number; isPrize: boolean }> = [];
@@ -428,6 +629,16 @@ export const Toto1xBetView: React.FC = () => {
 
   return (
     <div className="px-4 pb-28 pt-2 space-y-5 text-slate-100">
+      {/* Hidden Multi-Screenshot Input for 1xBet TOTO OCR */}
+      <input
+        ref={screenshotInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={handleScreenshotFilesChange}
+        className="hidden"
+      />
+
       {/* Header & Mode Switcher */}
       <section className="rounded-xl bg-[#0f172a] border border-slate-800 p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -436,14 +647,28 @@ export const Toto1xBetView: React.FC = () => {
               TOTO 1xBet Quantitative Optimizer
             </h1>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
-              <span>{drawLabel}</span>
+              <span className="text-slate-200 font-medium">{drawLabel}</span>
+              {jackpotThb && (
+                <>
+                  <span aria-hidden="true">&middot;</span>
+                  <span className="font-mono tabular-nums text-amber-300">
+                    แจ็กพอต {jackpotThb}
+                  </span>
+                </>
+              )}
               <span aria-hidden="true">&middot;</span>
-              <span>Power De-Vig + Shannon Entropy + Exact Poisson-Binomial DP</span>
+              <span
+                className={`font-mono tabular-nums font-semibold ${
+                  confirmedCount === cfg.matchCount ? 'text-emerald-400' : 'text-amber-300'
+                }`}
+              >
+                ตรงงวด 1xBet {confirmedCount}/{cfg.matchCount} คู่
+              </span>
               {syncedAtBkk && (
                 <>
                   <span aria-hidden="true">&middot;</span>
-                  <span className="font-mono tabular-nums text-slate-300">
-                    สแกน {totalScanned} คู่สด ({syncedAtBkk})
+                  <span className="font-mono tabular-nums text-slate-400">
+                    สแกน {totalScanned} คู่ลีกจริง ({syncedAtBkk})
                   </span>
                 </>
               )}
@@ -454,14 +679,25 @@ export const Toto1xBetView: React.FC = () => {
             <button
               onClick={() => {
                 soundManager.playTap();
-                loadLiveSlate(mode, true);
+                screenshotInputRef.current?.click();
               }}
-              disabled={isLoading}
-              className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+              disabled={scanningScreenshots}
+              className="px-3.5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              <span>รีเฟรชคู่สด</span>
+              <Camera className="w-3.5 h-3.5" />
+              <span>{scanningScreenshots ? 'กำลังอ่านภาพ 1xBet...' : 'สแกนรูปคูปอง 1xBet'}</span>
             </button>
+
+            {hasUnsavedCouponChanges && (
+              <button
+                onClick={handleSaveActiveCoupon}
+                disabled={savingCoupon}
+                className="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{savingCoupon ? 'กำลังบันทึก...' : 'บันทึกคูปองงวดนี้'}</span>
+              </button>
+            )}
 
             <button
               onClick={() => {
@@ -471,7 +707,19 @@ export const Toto1xBetView: React.FC = () => {
               className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>นำเข้าคูปอง 1xBet</span>
+              <span>วางข้อความ</span>
+            </button>
+
+            <button
+              onClick={() => {
+                soundManager.playTap();
+                loadLiveSlate(mode, true);
+              }}
+              disabled={isLoading}
+              className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <span>อัปเดตราคาสด</span>
             </button>
 
             <button
@@ -505,7 +753,7 @@ export const Toto1xBetView: React.FC = () => {
             >
               <Bell className="w-3.5 h-3.5" />
               <span>
-                {schedule.enabled ? `ตั้งเวลา ${schedule.notifyTime} น.` : 'ตั้งเวลาแจ้งเตือน'}
+                {schedule.enabled ? `แจ้งเตือน ${schedule.notifyTime} น.` : 'ตั้งเวลาแจ้งเตือน'}
               </span>
             </button>
 
@@ -523,7 +771,7 @@ export const Toto1xBetView: React.FC = () => {
         {/* Mode Segmented Selector */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/90">
           <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-950 border border-slate-800">
-            {(['TOTO_15', 'TOTO_FOOTBALL_14', 'FREE_TOTO_12'] as TotoMode[]).map((mId) => {
+            {(['TOTO_FOOTBALL_14', 'TOTO_15', 'FREE_TOTO_12'] as TotoMode[]).map((mId) => {
               const active = mode === mId;
               return (
                 <button
@@ -547,15 +795,48 @@ export const Toto1xBetView: React.FC = () => {
           <p className="text-xs text-slate-400">{cfg.prizeNoteThai}</p>
         </div>
 
-        {tgFeedback && (
+        {/* Actionable Sync Hint when fewer than N/N matches are confirmed on 1xBet */}
+        {!isLoading && confirmedCount < cfg.matchCount && (
+          <div className="px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <span className="text-slate-300">
+              {confirmedCount > 0 ? (
+                <>
+                  ยืนยันตรงงวด 1xBet แล้ว{' '}
+                  <strong className="text-emerald-400 font-mono">
+                    {confirmedCount}/{cfg.matchCount} คู่
+                  </strong>{' '}
+                  &middot; โยนรูปแคปหน้าจอคู่ที่เหลือเข้ากลุ่ม Telegram ตรงๆ ให้บอทอ่านและสรุปโพยทันที หรือกด{' '}
+                  <strong className="text-amber-300">สแกนรูปคูปอง 1xBet</strong> ที่นี่ได้เลย
+                </>
+              ) : (
+                <>
+                  1xBet คัดคู่ TOTO แยกแต่ละงวดเอง &middot; โยนรูปแคปหน้าจอ 1–4 รูปเข้ากลุ่ม Telegram ให้บอทสแกนตอบกลับทันที หรือกด{' '}
+                  <strong className="text-amber-300">สแกนรูปคูปอง 1xBet</strong> ด้านบนได้เลย
+                </>
+              )}
+            </span>
+            <button
+              onClick={() => {
+                soundManager.playTap();
+                screenshotInputRef.current?.click();
+              }}
+              disabled={scanningScreenshots}
+              className="text-amber-300 hover:text-amber-200 font-semibold whitespace-nowrap cursor-pointer shrink-0"
+            >
+              อัปโหลดภาพคู่ที่เหลือ &rarr;
+            </button>
+          </div>
+        )}
+
+        {statusBanner && (
           <div
             className={`px-3.5 py-2.5 rounded-lg text-xs font-medium border ${
-              tgFeedback.ok
+              statusBanner.ok
                 ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300'
                 : 'bg-rose-950/50 border-rose-500/40 text-rose-300'
             }`}
           >
-            {tgFeedback.text}
+            {statusBanner.text}
           </div>
         )}
 
@@ -577,7 +858,6 @@ export const Toto1xBetView: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-              {/* Enable / Disable Toggle */}
               <div className="md:col-span-3 space-y-1">
                 <label className="block text-[11px] text-slate-400">สถานะแจ้งเตือนอัตโนมัติ</label>
                 <button
@@ -594,7 +874,6 @@ export const Toto1xBetView: React.FC = () => {
                 </button>
               </div>
 
-              {/* Time Picker */}
               <div className="md:col-span-4 space-y-1">
                 <label className="block text-[11px] text-slate-400">เวลาส่ง (ICT) &middot; เลือกด่วน</label>
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -602,7 +881,7 @@ export const Toto1xBetView: React.FC = () => {
                     type="time"
                     value={schedule.notifyTime}
                     onChange={(e) =>
-                      setSchedule((prev) => ({ ...prev, notifyTime: e.target.value || '10:00' }))
+                      setSchedule((prev) => ({ ...prev, notifyTime: e.target.value || '06:30' }))
                     }
                     className="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-sky-500"
                   />
@@ -622,7 +901,6 @@ export const Toto1xBetView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Sync current TOTO settings + Save CTA */}
               <div className="md:col-span-5 flex flex-wrap items-center justify-end gap-2">
                 <button
                   onClick={() =>
@@ -670,19 +948,15 @@ export const Toto1xBetView: React.FC = () => {
                 {scheduleFeedback.text}
               </div>
             )}
-
-            <p className="text-[11px] text-slate-500">
-              หากใช้งานผ่าน Vercel + cron-job.org ระบบผูกเข้ากับลิงก์ <span className="font-mono text-slate-300">/api/cron/tick</span> เดิมให้แล้ว (หรือเรียกเฉพาะ TOTO ที่ <span className="font-mono text-slate-300">/api/cron/toto</span>) โดยใช้บอทกลุ่ม Telegram เดียวกับซุปเปอร์โพยรายวันครับ
-            </p>
           </div>
         )}
 
-        {/* Optional Bulk Paste Importer */}
+        {/* Optional Bulk Paste Importer (supports BOTH 1xBet % AND Decimal Odds!) */}
         {showBulkPaste && (
           <div className="pt-3 border-t border-slate-800 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-200">
-                วางรายการคู่แข่งขันและราคา 1 / X / 2 จากหน้า TOTO 1xBet ของคุณ (บรรทัดละ 1 คู่)
+                วางรายการคู่แข่งพร้อม % พูล 1xBet (เช่น 51%, 25%, 24%) หรือราคาค่าน้ำ 1 / X / 2 (บรรทัดละ 1 คู่)
               </span>
               <button
                 onClick={() => setShowBulkPaste(false)}
@@ -695,7 +969,7 @@ export const Toto1xBetView: React.FC = () => {
               value={bulkPasteText}
               onChange={(e) => setBulkPasteText(e.target.value)}
               rows={5}
-              placeholder={`ตัวอย่างรูปแบบ:\nArsenal vs Everton, 1.42, 4.50, 7.60, Premier League\nInter Milan vs Como, 1.38, 4.80, 8.20, Serie A\nReal Betis vs Sevilla, 2.35, 3.20, 3.10, La Liga`}
+              placeholder={`ตัวอย่าง (ใส่ % ตามหน้า 1xBet ได้เลย):\nSunderland vs Crystal Palace, 51%, 25%, 24%, Premier League\nNottingham Forest vs Everton, 52%, 25%, 23%, Premier League\nFreiburg vs Stuttgart, 50%, 21%, 29%, Bundesliga`}
               className="w-full rounded-lg bg-slate-950 border border-slate-700 p-3 text-xs font-mono text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
             />
             {bulkPasteError && <p className="text-xs text-rose-400">{bulkPasteError}</p>}
@@ -704,7 +978,7 @@ export const Toto1xBetView: React.FC = () => {
                 onClick={handleApplyBulkPaste}
                 className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
               >
-                คำนวณคูปองนี้ทันที
+                นำเข้าและคำนวณทันที
               </button>
               <button
                 onClick={() => {
@@ -914,10 +1188,12 @@ export const Toto1xBetView: React.FC = () => {
           <div>
             <h2 className="text-sm font-bold text-white">
               ตารางวิเคราะห์โพย {cfg.title}
+              {drawNumber ? ` (งวด № ${drawNumber})` : ''}
             </h2>
             <p className="text-xs text-slate-400">
-              กดปุ่ม <span className="font-mono text-slate-200">1 / X / 2</span> เพื่อปรับหน้าเองได้ทันที หรือกด{' '}
-              <span className="text-slate-200">แก้ไข</span> เพื่อกรอกคู่และราคาตามหน้า 1xBet จริง
+              วิธีกดใน 1xBet: <span className="font-mono text-slate-200">1</span> = เจ้าบ้านชนะ &middot;{' '}
+              <span className="font-mono text-slate-200">X</span> = เสมอ &middot;{' '}
+              <span className="font-mono text-slate-200">2</span> = ทีมเยือนชนะ (กดตามปุ่มสีฟ้าแต่ละข้อ)
             </p>
           </div>
           <button
@@ -980,12 +1256,24 @@ export const Toto1xBetView: React.FC = () => {
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                           <span className="text-sm font-semibold text-white">
-                            {m.homeTeam}{' '}
-                            <span className="text-slate-500 font-normal">vs</span>{' '}
-                            {m.awayTeam}
+                            {m.homeTeamThai && m.awayTeamThai
+                              ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
+                              : `${m.homeTeam} vs ${m.awayTeam}`}
                           </span>
+                          {m.homeTeamThai && m.awayTeamThai && (
+                            <span className="text-[11px] text-slate-500">
+                              ({m.homeTeam} vs {m.awayTeam})
+                            </span>
+                          )}
                           <span className={`text-[11px] font-semibold ${roleTone}`}>
                             {m.roleLabelThai}
+                          </span>
+                          <span
+                            className={`text-[11px] font-medium ${
+                              m.confirmedOn1xBet ? 'text-emerald-400/90' : 'text-amber-300/80'
+                            }`}
+                          >
+                            {m.confirmedOn1xBet ? '• ตรงงวด 1xBet' : '• รอเทียบคู่ 1xBet'}
                           </span>
                         </div>
 
@@ -1001,13 +1289,17 @@ export const Toto1xBetView: React.FC = () => {
                               </span>
                             </>
                           )}
+                          {m.isPoolExact && m.poolPct1X2 && (
+                            <>
+                              <span aria-hidden="true">&middot;</span>
+                              <span className="font-mono tabular-nums text-amber-300/90">
+                                พูล 1xBet {m.poolPct1X2['1']}/{m.poolPct1X2.X}/{m.poolPct1X2['2']}%
+                              </span>
+                            </>
+                          )}
                           <span aria-hidden="true">&middot;</span>
                           <span className="font-mono tabular-nums">
                             H={m.entropy.toFixed(2)}
-                          </span>
-                          <span aria-hidden="true">&middot;</span>
-                          <span className="font-mono tabular-nums text-slate-300">
-                            xG {m.homeXg.toFixed(2)}–{m.awayXg.toFixed(2)}
                           </span>
                         </div>
                       </div>
@@ -1070,9 +1362,14 @@ export const Toto1xBetView: React.FC = () => {
                         <button
                           onClick={() => {
                             soundManager.playTap();
-                            setEditingRowId(isEditing ? null : m.id);
+                            const opening = !isEditing;
+                            setEditingRowId(opening ? m.id : null);
+                            if (opening) {
+                              setPickerQuery('');
+                              ensureEspnPoolLoaded();
+                            }
                           }}
-                          title="แก้ไขชื่อทีมหรือราคา 1X2 ตามหน้า 1xBet"
+                          title="เปลี่ยนคู่จากตารางลีกจริง หรือกรอก % พูล 1xBet"
                           className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                             isEditing
                               ? 'bg-amber-400/20 text-amber-300'
@@ -1100,66 +1397,147 @@ export const Toto1xBetView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Inline Editor for Custom 1xBet Coupon Odds */}
+                  {/* Inline Editor: 1-Click Live Weekend Match Picker + 1xBet Pool % + Odds */}
                   {isEditing && (
-                    <div className="mt-3 ml-0 md:ml-8 pt-3 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
-                      <div className="col-span-2 sm:col-span-2">
-                        <label className="block text-[10px] text-slate-400 mb-1">ทีมเหย้า</label>
+                    <div className="mt-3 ml-0 md:ml-8 pt-3 border-t border-slate-800/80 space-y-3 text-xs">
+                      {/* 1-Click Live ESPN Weekend Match Picker */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-[11px] font-semibold text-sky-300 flex items-center gap-1.5">
+                            <Search className="w-3.5 h-3.5" />
+                            <span>เลือกคู่แข่งจริงจากตารางลีกสัปดาห์นี้ (เติมราคาตลาดและฟอร์มอัตโนมัติ)</span>
+                          </label>
+                          {espnPoolLoading && (
+                            <span className="text-[10px] text-slate-400">กำลังโหลดโปรแกรมลีก...</span>
+                          )}
+                        </div>
                         <input
                           type="text"
-                          value={m.homeTeam}
-                          onChange={(e) => handleUpdateMatchField(m.id, 'homeTeam', e.target.value)}
-                          className="w-full rounded-md bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"
+                          value={pickerQuery}
+                          onChange={(e) => setPickerQuery(e.target.value)}
+                          placeholder="พิมพ์ชื่อทีมหรือลีก เช่น Torino, Milan, Brentford, Serie A, Premier League..."
+                          className="w-full rounded-md bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
                         />
+                        {filteredEspnPool.length > 0 && (
+                          <div className="max-h-36 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 pr-1">
+                            {filteredEspnPool.map((fx) => (
+                              <button
+                                key={fx.id}
+                                onClick={() => handlePickEspnFixtureForRow(m.id, fx)}
+                                className="text-left px-2.5 py-1.5 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-sky-500/50 transition-colors cursor-pointer flex items-center justify-between gap-2"
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-[11px] font-semibold text-slate-100 truncate">
+                                    {fx.homeTeam} vs {fx.awayTeam}
+                                  </div>
+                                  <div className="text-[10px] text-slate-400 truncate">
+                                    {fx.league} &middot; {fx.kickoffThai}
+                                  </div>
+                                </div>
+                                <span className="text-[10px] font-mono tabular-nums text-sky-300 shrink-0">
+                                  {fx.homeML.toFixed(2)}/{fx.drawML.toFixed(2)}/{fx.awayML.toFixed(2)}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      <div className="col-span-2 sm:col-span-2">
-                        <label className="block text-[10px] text-slate-400 mb-1">ทีมเยือน</label>
-                        <input
-                          type="text"
-                          value={m.awayTeam}
-                          onChange={(e) => handleUpdateMatchField(m.id, 'awayTeam', e.target.value)}
-                          className="w-full rounded-md bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"
-                        />
-                      </div>
-                      <div className="col-span-2 sm:col-span-2 grid grid-cols-3 gap-1.5">
-                        <div>
-                          <label className="block text-[10px] text-slate-400 mb-1">ราคา 1</label>
+
+                      {/* Manual Team + Real 1xBet Pool % + Market Odds */}
+                      <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 pt-2 border-t border-slate-800/70">
+                        <div className="col-span-1 sm:col-span-3">
+                          <label className="block text-[10px] text-slate-400 mb-1">ทีมเหย้า</label>
                           <input
-                            type="number"
-                            step="0.05"
-                            min="1.05"
-                            value={m.homeML}
-                            onChange={(e) => handleUpdateMatchField(m.id, 'homeML', e.target.value)}
-                            className="w-full rounded-md bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-sky-500"
+                            type="text"
+                            value={m.homeTeam}
+                            onChange={(e) => handleUpdateMatchField(m.id, 'homeTeam', e.target.value)}
+                            className="w-full rounded-md bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"
                           />
                         </div>
-                        <div>
-                          <label className="block text-[10px] text-slate-400 mb-1">ราคา X</label>
+                        <div className="col-span-1 sm:col-span-3">
+                          <label className="block text-[10px] text-slate-400 mb-1">ทีมเยือน</label>
                           <input
-                            type="number"
-                            step="0.05"
-                            min="1.05"
-                            value={m.drawML}
-                            onChange={(e) => handleUpdateMatchField(m.id, 'drawML', e.target.value)}
-                            className="w-full rounded-md bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-sky-500"
+                            type="text"
+                            value={m.awayTeam}
+                            onChange={(e) => handleUpdateMatchField(m.id, 'awayTeam', e.target.value)}
+                            className="w-full rounded-md bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"
                           />
                         </div>
-                        <div>
-                          <label className="block text-[10px] text-slate-400 mb-1">ราคา 2</label>
-                          <input
-                            type="number"
-                            step="0.05"
-                            min="1.05"
-                            value={m.awayML}
-                            onChange={(e) => handleUpdateMatchField(m.id, 'awayML', e.target.value)}
-                            className="w-full rounded-md bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-sky-500"
-                          />
+                        <div className="col-span-2 sm:col-span-3 grid grid-cols-3 gap-1">
+                          <div>
+                            <label className="block text-[10px] text-amber-300/90 mb-1">พูล 1%</label>
+                            <input
+                              type="number"
+                              min="1"
+                              max="98"
+                              value={m.poolPct1X2?.['1'] ?? Math.round(m.publicPool['1'] * 100)}
+                              onChange={(e) => handleUpdatePoolPct(m.id, '1', e.target.value)}
+                              className="w-full rounded-md bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs font-mono tabular-nums text-amber-200 focus:outline-none focus:border-amber-400"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] text-amber-300/90 mb-1">พูล X%</label>
+                            <input
+                              type="number"
+                              min="1"
+                              max="98"
+                              value={m.poolPct1X2?.X ?? Math.round(m.publicPool.X * 100)}
+                              onChange={(e) => handleUpdatePoolPct(m.id, 'X', e.target.value)}
+                              className="w-full rounded-md bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs font-mono tabular-nums text-amber-200 focus:outline-none focus:border-amber-400"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] text-amber-300/90 mb-1">พูล 2%</label>
+                            <input
+                              type="number"
+                              min="1"
+                              max="98"
+                              value={m.poolPct1X2?.['2'] ?? Math.round(m.publicPool['2'] * 100)}
+                              onChange={(e) => handleUpdatePoolPct(m.id, '2', e.target.value)}
+                              className="w-full rounded-md bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs font-mono tabular-nums text-amber-200 focus:outline-none focus:border-amber-400"
+                            />
+                          </div>
+                        </div>
+                        <div className="col-span-2 sm:col-span-3 grid grid-cols-3 gap-1">
+                          <div>
+                            <label className="block text-[10px] text-slate-400 mb-1">ราคา 1</label>
+                            <input
+                              type="number"
+                              step="0.05"
+                              min="1.05"
+                              value={m.homeML}
+                              onChange={(e) => handleUpdateMatchField(m.id, 'homeML', e.target.value)}
+                              className="w-full rounded-md bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-sky-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] text-slate-400 mb-1">ราคา X</label>
+                            <input
+                              type="number"
+                              step="0.05"
+                              min="1.05"
+                              value={m.drawML}
+                              onChange={(e) => handleUpdateMatchField(m.id, 'drawML', e.target.value)}
+                              className="w-full rounded-md bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-sky-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] text-slate-400 mb-1">ราคา 2</label>
+                            <input
+                              type="number"
+                              step="0.05"
+                              min="1.05"
+                              value={m.awayML}
+                              onChange={(e) => handleUpdateMatchField(m.id, 'awayML', e.target.value)}
+                              className="w-full rounded-md bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-sky-500"
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
                   )}
 
-                  {/* Expandable Quant Deep-Dive (True Prob vs Public Pool + Value Index) */}
+                  {/* Expandable Quant Deep-Dive (True Prob vs Real 1xBet Public Pool + Value Index) */}
                   {isExpanded && (
                     <div className="mt-3 ml-0 md:ml-8 pt-3 border-t border-slate-800/80 space-y-2.5 text-xs">
                       <p className="text-slate-300 leading-relaxed">{m.rationaleThai}</p>
@@ -1182,7 +1560,9 @@ export const Toto1xBetView: React.FC = () => {
                                 <span className={`font-bold ${viColor}`}>VI {vi.toFixed(2)}x</span>
                               </div>
                               <div className="text-slate-400">
-                                แท้ {(m.probs[o] * 100).toFixed(1)}% &middot; พูลคนแทง {(m.publicPool[o] * 100).toFixed(1)}%
+                                แท้ {(m.probs[o] * 100).toFixed(1)}% &middot;{' '}
+                                {m.isPoolExact ? 'พูล 1xBet' : 'พูลคาดการณ์'}{' '}
+                                {(m.publicPool[o] * 100).toFixed(0)}%
                               </div>
                             </div>
                           );
@@ -1222,9 +1602,9 @@ export const Toto1xBetView: React.FC = () => {
             </p>
           </div>
           <div className="space-y-1">
-            <div className="font-semibold text-slate-200">3. Pari-Mutuel Pool Value Index</div>
+            <div className="font-semibold text-slate-200">3. Real 1xBet Pool Value Index</div>
             <p>
-              คำนวณสัดส่วนความคุ้มพูล (โอกาสแท้ / สัดส่วนคนแทงในพูล) เพื่อเลี่ยงคู่ที่คนแห่แทงล้นและดักหน้าเสมอ/ทีมรองที่ทำเงินรางวัลหารต่อหัวสูงกว่า
+              เทียบความน่าจะเป็นจริงจากราคาตลาดโลกกับ % พูลคนแทงจริงบนหน้า 1xBet เพื่อจับกับดักทีมที่คนแห่แทงเกินจริงและดักหน้าคุ้มพูล (Value Index &ge; 1.15x)
             </p>
           </div>
         </div>
