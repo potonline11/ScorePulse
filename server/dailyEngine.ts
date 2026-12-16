@@ -3695,7 +3695,8 @@ export async function detectTelegramGroupChats(botToken: string): Promise<{
 export async function sendTelegramMessage(
   botToken: string,
   chatId: string,
-  htmlText: string
+  htmlText: string,
+  replyMarkup?: Record<string, any>
 ): Promise<{ migratedChatId?: string }> {
   const token = sanitizeTelegramToken(botToken);
   const targetChatId = (chatId || '').trim();
@@ -3707,15 +3708,19 @@ export async function sendTelegramMessage(
   }
 
   const doSend = async (cid: string) => {
+    const payload: Record<string, any> = {
+      chat_id: cid,
+      text: htmlText,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+    };
+    if (replyMarkup) {
+      payload.reply_markup = replyMarkup;
+    }
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: cid,
-        text: htmlText,
-        parse_mode: 'HTML',
-        disable_web_page_preview: true,
-      }),
+      body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
     return { res, data };

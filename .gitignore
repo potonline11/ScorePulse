@@ -8,6 +8,8 @@ coverage/
 !.env.example
 .line-config.json
 .telegram-config.json
+.telegram-inbox-state.json
+.toto-reminder-state.json
 .promo-config.json
 .scorepulse-engine.json
-
+public/assets/aistudio/

@@ -1136,7 +1136,14 @@ export async function runAutomatedTotoNotificationTick(
       html: true,
     });
 
-    const sendRes = await sendTelegramMessage(tg.botToken, tg.chatId, htmlMsg);
+    const sendRes = await sendTelegramMessage(tg.botToken, tg.chatId, htmlMsg, {
+      inline_keyboard: [
+        [
+          { text: '📥 โหลดข้อมูลรอบต่อไป', callback_data: `toto_next:${cfg.mode}` },
+          { text: '🔄 อัปเดตราคาสดรอบนี้', callback_data: `toto_now:${cfg.mode}` },
+        ],
+      ],
+    });
     if (sendRes.migratedChatId) {
       saveTelegramConfig({ ...tg, chatId: sendRes.migratedChatId });
     }
@@ -1679,7 +1686,14 @@ export async function runTotoPreCloseReminderTick(
         html: true,
       });
 
-      const sendRes = await sendTelegramMessage(tg.botToken, tg.chatId, htmlMsg);
+      const sendRes = await sendTelegramMessage(tg.botToken, tg.chatId, htmlMsg, {
+        inline_keyboard: [
+          [
+            { text: '📥 โหลดข้อมูลรอบต่อไป', callback_data: `toto_next:${m}` },
+            { text: '🔄 อัปเดตราคาสดรอบนี้', callback_data: `toto_now:${m}` },
+          ],
+        ],
+      });
       if (sendRes.migratedChatId) {
         saveTelegramConfig({ ...tg, chatId: sendRes.migratedChatId });
       }

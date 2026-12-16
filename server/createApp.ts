@@ -34,6 +34,7 @@ import {
 import {
   handleTelegramWebhookUpdate,
   getTelegramBotInboxStatus,
+  buildTotoTelegramKeyboard,
 } from './telegramTotoBot.js';
 import {
   formatTotoTicketText,
@@ -733,6 +734,25 @@ export function createApiApp() {
     }
   });
 
+  app.get('/api/toto/next-day-slate', async (req: Request, res: Response) => {
+    try {
+      const rawMode = String(req.query?.mode || 'TOTO_FOOTBALL_14').toUpperCase();
+      const mode: TotoMode =
+        rawMode === 'TOTO_15' || rawMode === 'FREE_TOTO_12' ? rawMode : 'TOTO_FOOTBALL_14';
+      const nextDay = await buildNextDayTotoSlate(mode);
+      res.json({
+        success: true,
+        nextDayDateKey: nextDay.nextDayDateKey,
+        nextDayThaiLabel: nextDay.nextDayThaiLabel,
+        exactNextDayCount: nextDay.exactNextDayCount,
+        ...nextDay.slate,
+      });
+    } catch (err: any) {
+      console.error('[TOTO Next-Day Slate Error]:', err);
+      res.status(500).json({ success: false, error: err?.message || 'โหลดข้อมูลโพยรอบต่อไปไม่สำเร็จ' });
+    }
+  });
+
   app.get('/api/toto/espn-pool', async (req: Request, res: Response) => {
     try {
       const force = req.query?.refresh === '1' || req.query?.refresh === 'true';
@@ -915,7 +935,7 @@ export function createApiApp() {
         html: true,
       });
 
-      const sendRes = await sendTelegramMessage(token, chatId, htmlMsg);
+      const sendRes = await sendTelegramMessage(token, chatId, htmlMsg, buildTotoTelegramKeyboard(mode));
       if (sendRes.migratedChatId) {
         saveTelegramConfig({ ...current, chatId: sendRes.migratedChatId });
       }
@@ -991,7 +1011,7 @@ export function createApiApp() {
         html: true,
       });
 
-      const sendRes = await sendTelegramMessage(token, chatId, htmlMsg);
+      const sendRes = await sendTelegramMessage(token, chatId, htmlMsg, buildTotoTelegramKeyboard(mode));
       if (sendRes.migratedChatId) {
         saveTelegramConfig({ ...current, chatId: sendRes.migratedChatId });
       }

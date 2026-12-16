@@ -18,6 +18,7 @@ import {
   Save,
   Search,
   CalendarPlus,
+  Download,
 } from 'lucide-react';
 import {
   TotoMode,
@@ -156,6 +157,7 @@ export const Toto1xBetView: React.FC = () => {
   const [copiedTicket, setCopiedTicket] = useState<boolean>(false);
   const [tgSending, setTgSending] = useState<boolean>(false);
   const [tgSendingNextDay, setTgSendingNextDay] = useState<boolean>(false);
+  const [loadingNextRound, setLoadingNextRound] = useState<boolean>(false);
 
   // Automated TOTO Telegram Notification Schedule State
   const [showSchedulePanel, setShowSchedulePanel] = useState<boolean>(false);
@@ -724,6 +726,93 @@ export const Toto1xBetView: React.FC = () => {
     }
   };
 
+  const handleLoadNextRoundSlate = async () => {
+    soundManager.playTap();
+    setLoadingNextRound(true);
+    setStatusBanner(null);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/toto/next-day-slate?mode=${encodeURIComponent(mode)}`);
+      const data = await res.json();
+      if (!res.ok || !data.success || !Array.isArray(data.matches) || data.matches.length === 0) {
+        throw new Error(data?.error || 'ยังไม่พบโปรแกรมฟุตบอลรอบถัดไปในระบบ');
+      }
+      const mappedRaw: TotoRawMatchInput[] = data.matches.map((m: any, idx: number) => ({
+        id: m.id || `nextday-${idx + 1}`,
+        index: m.index || idx + 1,
+        league: m.league || 'Live League',
+        leagueSlug: m.leagueSlug,
+        kickoffIsoUtc: m.kickoffIsoUtc,
+        kickoffThai: m.kickoffThai || data.nextDayThaiLabel || 'รอบถัดไป',
+        homeTeam: m.homeTeam,
+        awayTeam: m.awayTeam,
+        homeTeamThai: m.homeTeamThai,
+        awayTeamThai: m.awayTeamThai,
+        homeCode: m.homeCode,
+        awayCode: m.awayCode,
+        homeRecord: m.homeRecord,
+        awayRecord: m.awayRecord,
+        homeFormRecentFirst: m.homeFormRecentFirst,
+        awayFormRecentFirst: m.awayFormRecentFirst,
+        homeML: m.homeML,
+        drawML: m.drawML,
+        awayML: m.awayML,
+        poolPct1X2: m.poolPct1X2,
+        overUnder: m.overUnder,
+        isLiveSynced: m.isLiveSynced,
+        confirmedOn1xBet: false,
+      }));
+      setRawMatches(mappedRaw);
+      setDrawLabel(data.drawLabel || `โปรแกรมรอบต่อไป (${data.nextDayThaiLabel})`);
+      setDrawNumber('');
+      setClosesAtThai(`โปรแกรมวันถัดไป ${data.nextDayThaiLabel || ''}`.trim());
+      setJackpotThb('');
+      setSyncedAtBkk(data.syncedAtBkk || '');
+      setTotalScanned(Number(data.totalFixturesScanned) || mappedRaw.length);
+      setHasUnsavedCouponChanges(false);
+      applyOptimization(mappedRaw, mode, strategy, maxCombinations, drawQuotaEnabled);
+      setStatusBanner({
+        ok: true,
+        text: `โหลดข้อมูลรอบต่อไป (${data.nextDayThaiLabel} • ${mappedRaw.length} คู่สดจากตลาดจริง) ขึ้นหน้าจอเรียบร้อยแล้ว!`,
+      });
+    } catch (err: any) {
+      setStatusBanner({ ok: false, text: err?.message || 'โหลดข้อมูลรอบต่อไปไม่สำเร็จ' });
+    } finally {
+      setLoadingNextRound(false);
+    }
+  };
+
+  const handleDownloadTicket = () => {
+    if (analyzedMatches.length === 0) return;
+    soundManager.playTap();
+    const text = formatTotoTicketText({
+      mode,
+      strategy,
+      matches: analyzedMatches,
+      selections,
+      stakePerCombo,
+      drawNumber: drawNumber || undefined,
+      closesAtThai: closesAtThai || undefined,
+      jackpotThb: jackpotThb || undefined,
+      reducedPlan: cfg.allowMultiCoverage ? reducedPlan || undefined : undefined,
+      html: false,
+    });
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeTag = drawNumber ? `draw-${drawNumber}` : 'next-round';
+    a.href = url;
+    a.download = `scorepulse-toto-${safeTag}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setStatusBanner({
+      ok: true,
+      text: `ดาวน์โหลดไฟล์โพย scorepulse-toto-${safeTag}.txt เรียบร้อยแล้ว!`,
+    });
+  };
+
   const filteredEspnPool = useMemo(() => {
     const q = pickerQuery.trim().toLowerCase();
     if (!q) return espnPool.slice(0, 18);
@@ -884,6 +973,26 @@ export const Toto1xBetView: React.FC = () => {
             </button>
 
             <button
+              onClick={handleLoadNextRoundSlate}
+              disabled={loadingNextRound || isLoading}
+              className="px-3 py-2 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/50 text-indigo-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+              title="โหลดโปรแกรมฟุตบอลรอบถัดไป (วันพรุ่งนี้) ขึ้นหน้าจอทันทีเพื่อดู วิเคราะห์ หรือดาวน์โหลด"
+            >
+              <CalendarPlus className={`w-3.5 h-3.5 ${loadingNextRound ? 'animate-pulse' : ''}`} />
+              <span>{loadingNextRound ? 'กำลังโหลดรอบต่อไป...' : 'โหลดรอบต่อไป'}</span>
+            </button>
+
+            <button
+              onClick={handleDownloadTicket}
+              disabled={analyzedMatches.length === 0}
+              className="px-3 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+              title="ดาวน์โหลดโพยวิเคราะห์และชุดลดรูปทั้งหมดเป็นไฟล์ .txt"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>ดาวน์โหลดโพย</span>
+            </button>
+
+            <button
               onClick={() => handleSendTelegram(true)}
               disabled={tgSending || tgSendingNextDay || analyzedMatches.length === 0}
               className="px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
@@ -898,7 +1007,7 @@ export const Toto1xBetView: React.FC = () => {
               className="px-3.5 py-2 rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
               title="ดึงโปรแกรมบอลวันถัดไปจากตลาดสด วิเคราะห์ตัวยืน 4 คู่ + ชุดลดรูป แล้วส่งเข้ากลุ่ม Telegram ทันที"
             >
-              <CalendarPlus className="w-3.5 h-3.5" />
+              <Send className="w-3.5 h-3.5" />
               <span>{tgSendingNextDay ? 'กำลังส่งวันถัดไป...' : 'ส่งข้อมูลวันถัดไป'}</span>
             </button>
           </div>
@@ -1851,6 +1960,14 @@ export const Toto1xBetView: React.FC = () => {
                     <span>คัดลอกทั้งหมด ({reducedPlan.setCount} ชุด)</span>
                   </>
                 )}
+              </button>
+
+              <button
+                onClick={handleDownloadTicket}
+                className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>ดาวน์โหลดโพย (.txt)</span>
               </button>
 
               <button

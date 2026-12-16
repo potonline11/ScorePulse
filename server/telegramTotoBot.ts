@@ -21,6 +21,7 @@ import {
 } from './dailyEngine.js';
 import {
   fetchLiveTotoSlate,
+  buildNextDayTotoSlate,
   loadTotoScheduleConfig,
   clearActiveTotoCoupon,
   scanAndSaveTotoScreenshots,
@@ -32,7 +33,19 @@ import {
   optimizeTotoTicket,
   buildReducedSystemPlan,
   formatTotoTicketText,
+  type TotoMode,
 } from '../src/utils/totoMath.js';
+
+export function buildTotoTelegramKeyboard(mode: TotoMode = 'TOTO_FOOTBALL_14') {
+  return {
+    inline_keyboard: [
+      [
+        { text: '📥 โหลดข้อมูลรอบต่อไป', callback_data: `toto_next:${mode}` },
+        { text: '🔄 อัปเดตราคาสดรอบนี้', callback_data: `toto_now:${mode}` },
+      ],
+    ],
+  };
+}
 
 const INBOX_STATE_FILE = path.join(RUNTIME_DATA_DIR, '.telegram-inbox-state.json');
 
@@ -185,7 +198,12 @@ async function flushPhotoBatch(chatId: string): Promise<void> {
     const replyHtml = formatTelegramTotoScanReply(scanRes);
     if (!replyHtml) return;
 
-    const sendRes = await sendTelegramMessage(botToken, chatId, replyHtml);
+    const sendRes = await sendTelegramMessage(
+      botToken,
+      chatId,
+      replyHtml,
+      scanRes.slate ? buildTotoTelegramKeyboard(scanRes.slate.mode) : undefined
+    );
     if (sendRes.migratedChatId) {
       const tgCfg = loadTelegramConfig();
       saveTelegramConfig({ ...tgCfg, chatId: sendRes.migratedChatId });
@@ -243,44 +261,99 @@ function enqueuePhotoForChat(
   });
 }
 
+async function sendCurrentTotoSlateToChat(botToken: string, chatId: string, modeOverride?: TotoMode): Promise<void> {
+  await sendTelegramChatAction(botToken, chatId, 'typing');
+  const sched = loadTotoScheduleConfig();
+  const targetMode = modeOverride || sched.mode;
+  const slate = await fetchLiveTotoSlate(targetMode, true);
+  const modeCfg = TOTO_MODE_CONFIGS[slate.mode];
+  const effectiveMax = modeCfg.allowMultiCoverage ? sched.maxCombinations : 1;
+  const selections = optimizeTotoTicket(slate.matches, slate.mode, sched.strategy, effectiveMax, true);
+  const reducedPlan = modeCfg.allowMultiCoverage
+    ? buildReducedSystemPlan({
+        matches: slate.matches,
+        mode: slate.mode,
+        strategy: sched.strategy,
+        setCount: 8,
+        stakePerSet: sched.stakePerCombo,
+        enforceDrawQuota: true,
+      })
+    : undefined;
+  const htmlMsg = formatTotoTicketText({
+    mode: slate.mode,
+    strategy: sched.strategy,
+    matches: slate.matches,
+    selections,
+    stakePerCombo: modeCfg.allowMultiCoverage ? sched.stakePerCombo : 0,
+    drawNumber: slate.drawNumber,
+    closesAtThai: slate.closesAtThai,
+    jackpotThb: slate.jackpotThb,
+    reducedPlan,
+    html: true,
+  });
+  const missingCount = modeCfg.matchCount - slate.confirmedCount;
+  const footerNote =
+    missingCount > 0
+      ? `\n\n📸 ยืนยันตรงงวด 1xBet แล้ว <b>${slate.confirmedCount}/${modeCfg.matchCount} คู่</b> — โยนรูปแคปหน้าจอคู่ที่เหลือเข้ากลุ่มนี้ได้เลยครับ`
+      : '';
+  await sendTelegramMessage(botToken, chatId, `${htmlMsg}${footerNote}`, buildTotoTelegramKeyboard(slate.mode));
+}
+
+async function sendNextDayTotoSlateToChat(botToken: string, chatId: string, modeOverride?: TotoMode): Promise<void> {
+  await sendTelegramChatAction(botToken, chatId, 'typing');
+  const sched = loadTotoScheduleConfig();
+  const targetMode = modeOverride || sched.mode;
+  const nextDay = await buildNextDayTotoSlate(targetMode);
+  const modeCfg = TOTO_MODE_CONFIGS[targetMode];
+  const effectiveMax = modeCfg.allowMultiCoverage ? sched.maxCombinations : 1;
+  const selections = optimizeTotoTicket(nextDay.slate.matches, targetMode, sched.strategy, effectiveMax, true);
+  const reducedPlan = modeCfg.allowMultiCoverage
+    ? buildReducedSystemPlan({
+        matches: nextDay.slate.matches,
+        mode: targetMode,
+        strategy: sched.strategy,
+        setCount: 8,
+        stakePerSet: sched.stakePerCombo,
+        enforceDrawQuota: true,
+      })
+    : undefined;
+  const htmlMsg = formatTotoTicketText({
+    mode: targetMode,
+    strategy: sched.strategy,
+    matches: nextDay.slate.matches,
+    selections,
+    stakePerCombo: modeCfg.allowMultiCoverage ? sched.stakePerCombo : 0,
+    closesAtThai: `โปรแกรมวันถัดไป ${nextDay.nextDayThaiLabel}`,
+    reducedPlan,
+    reminderHeadline: `โพยล่วงหน้ารอบต่อไป (${nextDay.nextDayThaiLabel} • ${nextDay.slate.matches.length} คู่สด)`,
+    html: true,
+  });
+  await sendTelegramMessage(botToken, chatId, htmlMsg, buildTotoTelegramKeyboard(targetMode));
+}
+
+async function answerTelegramCallbackQuery(botToken: string, callbackQueryId: string, text: string): Promise<void> {
+  try {
+    await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ callback_query_id: callbackQueryId, text }),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    // non-fatal
+  }
+}
+
 async function handleTextCommand(botToken: string, chatId: string, text: string): Promise<void> {
   const cmd = text.trim().split(/\s+/)[0].toLowerCase().split('@')[0];
 
   if (cmd === '/toto') {
-    await sendTelegramChatAction(botToken, chatId, 'typing');
-    const sched = loadTotoScheduleConfig();
-    const slate = await fetchLiveTotoSlate(sched.mode, true);
-    const modeCfg = TOTO_MODE_CONFIGS[slate.mode];
-    const effectiveMax = modeCfg.allowMultiCoverage ? sched.maxCombinations : 1;
-    const selections = optimizeTotoTicket(slate.matches, slate.mode, sched.strategy, effectiveMax, true);
-    const reducedPlan = modeCfg.allowMultiCoverage
-      ? buildReducedSystemPlan({
-          matches: slate.matches,
-          mode: slate.mode,
-          strategy: sched.strategy,
-          setCount: 8,
-          stakePerSet: sched.stakePerCombo,
-          enforceDrawQuota: true,
-        })
-      : undefined;
-    const htmlMsg = formatTotoTicketText({
-      mode: slate.mode,
-      strategy: sched.strategy,
-      matches: slate.matches,
-      selections,
-      stakePerCombo: modeCfg.allowMultiCoverage ? sched.stakePerCombo : 0,
-      drawNumber: slate.drawNumber,
-      closesAtThai: slate.closesAtThai,
-      jackpotThb: slate.jackpotThb,
-      reducedPlan,
-      html: true,
-    });
-    const missingCount = modeCfg.matchCount - slate.confirmedCount;
-    const footerNote =
-      missingCount > 0
-        ? `\n\n📸 ยืนยันตรงงวด 1xBet แล้ว <b>${slate.confirmedCount}/${modeCfg.matchCount} คู่</b> — โยนรูปแคปหน้าจอคู่ที่เหลือเข้ากลุ่มนี้ได้เลยครับ`
-        : '';
-    await sendTelegramMessage(botToken, chatId, `${htmlMsg}${footerNote}`);
+    await sendCurrentTotoSlateToChat(botToken, chatId);
+    return;
+  }
+
+  if (cmd === '/next' || cmd === '/toto_next') {
+    await sendNextDayTotoSlateToChat(botToken, chatId);
     return;
   }
 
@@ -301,6 +374,35 @@ async function handleTextCommand(botToken: string, chatId: string, text: string)
 export async function handleTelegramWebhookUpdate(update: any): Promise<boolean> {
   const tg = loadTelegramConfig();
   if (!tg.botToken) return false;
+
+  // Handle Inline Keyboard button taps ("📥 โหลดข้อมูลรอบต่อไป" / "🔄 อัปเดตราคาสดรอบนี้")
+  if (update?.callback_query) {
+    const cq = update.callback_query;
+    const cbChatId = String(cq?.message?.chat?.id || '');
+    const cbData = String(cq?.data || '');
+    if (cbChatId && cbData) {
+      const [action, rawMode] = cbData.split(':');
+      const parsedMode: TotoMode | undefined =
+        rawMode === 'TOTO_FOOTBALL_14' || rawMode === 'TOTO_15' || rawMode === 'FREE_TOTO_12'
+          ? (rawMode as TotoMode)
+          : undefined;
+      if (action === 'toto_next') {
+        await answerTelegramCallbackQuery(tg.botToken, String(cq.id), 'กำลังโหลดโพยรอบต่อไป...');
+        sendNextDayTotoSlateToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
+          console.error('[TelegramTotoBot] Callback next error:', err?.message || err)
+        );
+        return true;
+      }
+      if (action === 'toto_now') {
+        await answerTelegramCallbackQuery(tg.botToken, String(cq.id), 'กำลังอัปเดตราคาสดรอบนี้...');
+        sendCurrentTotoSlateToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
+          console.error('[TelegramTotoBot] Callback refresh error:', err?.message || err)
+        );
+        return true;
+      }
+    }
+    return false;
+  }
 
   const msg = update?.message || update?.channel_post;
   if (!msg || !msg.chat?.id) return false;
@@ -336,8 +438,11 @@ export async function handleTelegramWebhookUpdate(update: any): Promise<boolean>
     return true;
   }
 
-  // 3. Text commands (/toto, /toto_reset)
-  if (typeof msg.text === 'string' && msg.text.trim().startsWith('/toto')) {
+  // 3. Text commands (/toto, /next, /toto_next, /toto_reset)
+  if (
+    typeof msg.text === 'string' &&
+    (msg.text.trim().startsWith('/toto') || msg.text.trim().startsWith('/next'))
+  ) {
     handleTextCommand(tg.botToken, incomingChatId, msg.text).catch((err) =>
       console.error('[TelegramTotoBot] Command error:', err?.message || err)
     );
@@ -366,7 +471,7 @@ export async function pollTelegramInboxTick(): Promise<void> {
     const params = new URLSearchParams({
       limit: '50',
       timeout: '0',
-      allowed_updates: JSON.stringify(['message', 'channel_post']),
+      allowed_updates: JSON.stringify(['message', 'channel_post', 'callback_query']),
     });
     if (state.initialized && state.lastUpdateId > 0) {
       params.set('offset', String(state.lastUpdateId + 1));
