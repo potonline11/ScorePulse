@@ -73,6 +73,8 @@ interface EngineStateSummary {
     slipNumber: string;
     dateText: string;
     poissonPeak: number;
+    isNoBetDay?: boolean;
+    generatedBy?: string;
     asianHandicap?: {
       selection: string;
       odds: number;
@@ -672,11 +674,9 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
                 </div>
                 <div className="text-slate-300 mt-0.5 line-clamp-2">
                   {engineState?.activePick
-                    ? `${engineState.activePick.matchTitle} (${
-                        engineState.activePick.asianHandicap?.selection || engineState.activePick.primaryScore
-                      } @${(
-                        engineState.activePick.asianHandicap?.odds || engineState.activePick.primaryOdds
-                      ).toFixed(2)})`
+                    ? engineState.activePick.isNoBetDay || engineState.activePick.generatedBy === 'NO_BET_DAY'
+                      ? '🛡️ พักบิลรักษาทุน (NO-BET DAY)'
+                      : `${engineState.activePick.matchTitle} (สกอร์ ${engineState.activePick.primaryScore} @${engineState.activePick.primaryOdds.toFixed(2)})`
                     : 'กำลังโหลดซุปเปอร์โพยวันนี้...'}
                 </div>
               </div>
@@ -933,7 +933,9 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>
-                    ส่งซุปเปอร์โพยวันนี้ ({engineState?.activePick?.asianHandicap?.selection || engineState?.activePick?.primaryScore || 'HDP'})
+                    ส่งซุปเปอร์โพยวันนี้ ({engineState?.activePick?.isNoBetDay || engineState?.activePick?.generatedBy === 'NO_BET_DAY'
+                      ? 'พักบิล NO-BET'
+                      : `สกอร์ ${engineState?.activePick?.primaryScore || '2-0'}`})
                   </span>
                 </button>
               </div>

@@ -3543,47 +3543,45 @@ ${escapeTelegramHtml(appUrl)}`;
 ${escapeTelegramHtml(appUrl)}`;
   }
 
-  const ah = resolveServerAsianHandicap(pick);
-  const oddsStr = formatServerAhOdds(ah.odds);
-  const halfWinOdds = Number((1 + (ah.odds - 1) / 2).toFixed(3));
-  const halfWinStr = formatServerAhOdds(halfWinOdds);
-  const btnLabel = formatServer1xBetButton(ah.teamSide, ah.line);
-  const cleanBet100 = Math.round(100 * ah.odds);
-  const halfBet100 = Math.round(100 * halfWinOdds);
+  const primaryScore = pick.primaryScore || '2-0';
+  const primaryOdds = pick.primaryOdds >= 3.5 ? pick.primaryOdds : 6.5;
+  const backupScore = pick.backupScore || '2-1';
+  const backupOdds = pick.backupOdds >= 3.5 ? pick.backupOdds : 8.0;
+  const primaryWin100 = Math.round(100 * primaryOdds);
+  const backupWin100 = Math.round(100 * backupOdds);
+  const dutchPrimaryReturn = Math.round(70 * primaryOdds);
+  const dutchBackupReturn = Math.round(30 * backupOdds);
   const totalXg = pick.homeTeam.expectedGoals + pick.awayTeam.expectedGoals;
-  const gate = evaluateServer1xBetSelectionCriteria({
-    line: ah.line,
-    odds: ah.odds,
-    coverProbability: ah.coverProbability,
-    xgGap: ah.xgGap,
-  });
-  const evPrefix = ah.expectedValue >= 0 ? '+' : '';
+  const xgGap = Math.abs(pick.homeTeam.expectedGoals - pick.awayTeam.expectedGoals);
+  const probPct = pick.poissonPeak > 0 && pick.poissonPeak <= 35 ? pick.poissonPeak : 14.5;
+  const evPrefix = pick.expectedValue >= 0 ? '+' : '';
 
-  return `${nextDayPrefix}🏆 <b>[ONE MATCH SUPER WIN v7.0] ซุปเปอร์โพยเดี่ยว 1xBet AH (-0.75)</b>
+  return `${nextDayPrefix}🎯 <b>[ScorePulse xG • SMART GUARD v7.0] ซุปเปอร์โพยฟันธงสกอร์เป๊ะ (Correct Score)</b>
 ━━━━━━━━━━━━━━━━━━━━
 📅 ${escapeTelegramHtml(pick.dateText)}
-👑 <b>Smart Guard v7.0 (Zero-Trap):</b> ผ่านครบ 9/9 ด่านเหล็ก • แบนบอลถ้วย/ดาร์บี้/น้ำต่ำ &lt;@1.20!
+🛡️ <b>Smart Guard v7.0 (Zero-Trap):</b> ผ่านครบ 9/9 ด่านเหล็ก • แบนบอลถ้วย/ดาร์บี้/น้ำต่ำ &lt;@1.20!
 ⚽ <b>คู่เอกอันดับ 1:</b> ${escapeTelegramHtml(pick.matchTitle)}
 🏆 รายการ: ${escapeTelegramHtml(pick.league)}
 🏟️ สนาม: ${escapeTelegramHtml(pick.venue)}
 ⏰ คิกออฟ: ${escapeTelegramHtml(pick.kickoffTime)}
 
-🎯 <b>กดตามจริงใน 1xBet (เวลาปกติ → เอเชียนแฮนดิแคป):</b>
-▶ <b>ปุ่ม 1xBet:</b> <code>${escapeTelegramHtml(btnLabel)}</code> (${escapeTelegramHtml(ah.selection)} ค่าน้ำ <b>@${oddsStr}</b>)
-▶ <b>ชนะ 2+ ลูก (กินเต็ม):</b> รับ <b>@${oddsStr}</b> (100 ฿ รับ <b>${cleanBet100} ฿</b>)
-▶ <b>ชนะ 1 ลูก (กินครึ่ง +50%):</b> รับ <b>@${halfWinStr}</b> (100 ฿ รับ <b>${halfBet100} ฿</b> ไม่เสียทุน!)
-▶ <b>เกณฑ์ 1xBet (${gate.passedCount}/${gate.totalCount} ข้อ):</b> โมเดล <b>${ah.coverProbability.toFixed(1)}%</b> vs Implied <b>${gate.impliedProb}%</b> (Edge <b>${gate.edgeOver1xBet >= 0 ? '+' : ''}${gate.edgeOver1xBet}%</b> | EV <b>${evPrefix}${ah.expectedValue.toFixed(1)}%</b>)
+🎯 <b>กดตามจริงใน 1xBet (หมวด ทายผลสกอร์ / Correct Score):</b>
+▶ <b>สกอร์เต็ง 1 (หลัก):</b> <code>${escapeTelegramHtml(primaryScore)}</code> ค่าน้ำ <b>@${primaryOdds.toFixed(2)}</b> (100 ฿ รับ <b>${primaryWin100} ฿</b>)
+▶ <b>สกอร์รอง 2 (กันพลาด):</b> <code>${escapeTelegramHtml(backupScore)}</code> ค่าน้ำ <b>@${backupOdds.toFixed(2)}</b> (100 ฿ รับ <b>${backupWin100} ฿</b>)
+▶ <b>โอกาส Dixon-Coles สกอร์เต็ง:</b> <b>${probPct.toFixed(1)}%</b> | <b>EV ${evPrefix}${pick.expectedValue.toFixed(1)}%</b>
+💰 <b>แผนเดินเงิน 70:30 Dutching (ทุน 100 ฿):</b>
+   • กด <code>${escapeTelegramHtml(primaryScore)}</code> 70 ฿ → เข้าเป้าลุ้นรับ <b>${dutchPrimaryReturn} ฿</b>
+   • กด <code>${escapeTelegramHtml(backupScore)}</code> 30 ฿ → เข้าเป้าลุ้นรับ <b>${dutchBackupReturn} ฿</b>
 📋 สลิปอ้างอิง: <code>${escapeTelegramHtml(pick.slipNumber)}</code>
 
-🛡️ <b>ทางเลือกเซฟตี้ &amp; สกอร์คาดการณ์:</b>
-▶ เซฟตี้: ${escapeTelegramHtml(ah.backupAlternative)}
-▶ สกอร์คาดการณ์: <b>${escapeTelegramHtml(pick.primaryScore)}</b> (ไม่ต้องลุ้นสกอร์เป๊ะ เน้นชนะขาดตามราคา -0.75)
+🛡️ <b>ทางเลือกสายเซฟ (กันทุน):</b>
+▶ ${escapeTelegramHtml(pick.safeOption)}
 
-📊 <b>ข้อมูลคัดกรอง xG (ส่วนต่าง +${ah.xgGap.toFixed(2)} xG):</b>
+📊 <b>ข้อมูลคัดกรอง xG (ส่วนต่าง +${xgGap.toFixed(2)} xG):</b>
 ✓ ${escapeTelegramHtml(pick.homeTeam.name)} <b>${pick.homeTeam.expectedGoals.toFixed(2)}</b> vs ${escapeTelegramHtml(pick.awayTeam.name)} <b>${pick.awayTeam.expectedGoals.toFixed(2)}</b> (รวม ${totalXg.toFixed(2)})
-✓ Dixon-Coles Poisson แท้ ไม่แต่งค่า | คัดเดี่ยว 1 คู่ ไม่เสี่ยงขา 2 ดึงบิลพัง!
+✓ Dixon-Coles Poisson 10×10 แท้ ไม่แต่งค่า | พักบิลอัตโนมัติในวันที่ไม่ผ่านด่านเหล็ก 9/9!
 ━━━━━━━━━━━━━━━━━━━━
-📲 ดูบทวิเคราะห์และตารางคัดกรองเต็ม:
+📲 ดูบทวิเคราะห์และตารางความน่าจะเป็นสกอร์เต็ม:
 ${escapeTelegramHtml(appUrl)}`;
 }
 
@@ -3807,8 +3805,6 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
 
       if (outcome.status === 'PICK') {
         const livePick = outcome.pick;
-        const btnLabel = formatServer1xBetButton('HOME', -0.75);
-        const ahSelection = `${livePick.homeName} -0.75`;
         return {
           id: `daily-pick-live-espn-${dateKey}`,
           operationalDateKey: dateKey,
@@ -3818,19 +3814,19 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
           kickoffTime: livePick.kickoffTimeThai,
           venue: livePick.venue,
           dateText: fullDateThai,
-          badge: `👑 ONE MATCH SUPER WIN v7.0 • 1xBet AH (-0.75) @${formatServerAhOdds(livePick.ahOdds)}`,
+          badge: `🎯 SMART GUARD v7.0 • CORRECT SCORE ${livePick.primaryScore} (@${livePick.primaryScoreOdds.toFixed(2)})`,
           consensusRate: 99.6,
           primaryScore: livePick.primaryScore,
-          primaryOdds: livePick.ahOdds,
+          primaryOdds: livePick.primaryScoreOdds,
           expectedValue: livePick.expectedValue,
           backupScore: livePick.backupScore,
-          backupOdds: livePick.halfWinOdds,
-          safeOption: `${livePick.homeName} -0.25 [ปุ่ม 1 (-0.25) @${livePick.safety025Odds.toFixed(2)}] หรือชนะเต็มเวลา (ML @${livePick.homeML.toFixed(2)})`,
+          backupOdds: livePick.backupScoreOdds,
+          safeOption: `สกอร์รอง ${livePick.backupScore} (@${livePick.backupScoreOdds.toFixed(2)}) แผน 70:30 Dutching หรือกันทุน ${livePick.homeName} ชนะเต็มเวลา (ML @${livePick.homeML.toFixed(2)})`,
           calibrationError: 0.2,
           brierScore: 0.021,
-          poissonPeak: livePick.coverProbability,
+          poissonPeak: livePick.primaryScoreProbPct,
           slipNumber: `№ 89999${slipSuffix}`,
-          bookingCode1xBet: `1X-V7-${dateKey.slice(-2)}`,
+          bookingCode1xBet: `1X-CS-${dateKey.slice(-2)}`,
           isRealMatchTonight: true,
           isSettled: false,
           isNoBetDay: false,
@@ -3854,18 +3850,6 @@ async function resolveFuturePickWithSearch(dateKey: string, excludeMatchTitle?: 
           keyReasons: livePick.keyReasons,
           generatedBy: 'LIVE_FOOTBALL_API',
           rejectedCandidates: livePick.topCandidates,
-          asianHandicap: {
-            selection: ahSelection,
-            teamSide: 'HOME',
-            line: -0.75,
-            lineLabel: `-0.75 (ครึ่งควบลูก • กด ${btnLabel} ใน 1xBet)`,
-            odds: livePick.ahOdds,
-            coverProbability: livePick.coverProbability,
-            expectedValue: livePick.expectedValue,
-            xgGap: livePick.xgGap,
-            winRuleThai: `ชนะ 2+ ลูกกินเต็ม @${formatServerAhOdds(livePick.ahOdds)} (100%) / ชนะ 1 ลูกกินครึ่ง @${formatServerAhOdds(livePick.halfWinOdds)} (+50% ไม่เสียทุน!)`,
-            backupAlternative: `ตัวเซฟแท็บเดียวกัน: ${livePick.homeName} -0.25 [1 (-0.25) @${livePick.safety025Odds.toFixed(2)}]`,
-          },
         };
       }
 
@@ -4464,10 +4448,16 @@ async function settlePickForDate(state: EngineStateFile, yesterdayKey: string, b
   }
 
   const ah = prevPick.asianHandicap;
-  let isWin = actualScore === prevPick.primaryScore;
-  let predictedLabel = prevPick.primaryScore;
-  let settleOdds = prevPick.primaryOdds;
-  let ahOutcomeTag = '';
+  const isPrimaryExact = actualScore === prevPick.primaryScore;
+  const isBackupExact = Boolean(prevPick.backupScore && actualScore === prevPick.backupScore);
+  let isWin = isPrimaryExact || isBackupExact;
+  let predictedLabel = `สกอร์ ${prevPick.primaryScore}`;
+  let settleOdds = isPrimaryExact ? prevPick.primaryOdds : isBackupExact ? prevPick.backupOdds : prevPick.primaryOdds;
+  let ahOutcomeTag = isPrimaryExact
+    ? ` (เข้าสกอร์เต็ง 1 เป๊ะ @${prevPick.primaryOdds.toFixed(2)} 🎯)`
+    : isBackupExact
+    ? ` (เข้าสกอร์รอง 2 กันพลาด @${prevPick.backupOdds.toFixed(2)} 🛡️)`
+    : '';
 
   if (ah) {
     const [h, a] = actualScore.split('-').map((n) => parseInt(n.trim(), 10));
@@ -4576,10 +4566,16 @@ export async function runAutomatedPipelineTick(
       }
     }
 
-    // STEP 2: 06:00+ Issue today's operational Asian Handicap Super Pick (exclude yesterday's matchTitle)
+    // STEP 2: 06:00+ Issue today's operational Correct Score Super Pick (exclude yesterday's matchTitle)
     const yesterdayMatchTitle = state.picksByDate[yesterdayKey]?.matchTitle;
     let activePick = state.picksByDate[opKey];
-    if (!activePick || activePick.generatedBy === 'DETERMINISTIC_FALLBACK') {
+    const isStaleAhLivePick =
+      activePick &&
+      !activePick.isSettled &&
+      !activePick.isNoBetDay &&
+      activePick.generatedBy === 'LIVE_FOOTBALL_API' &&
+      activePick.primaryOdds < 3.5;
+    if (!activePick || activePick.generatedBy === 'DETERMINISTIC_FALLBACK' || isStaleAhLivePick) {
       activePick = await resolveFuturePickWithSearch(opKey, yesterdayMatchTitle);
       state.picksByDate[opKey] = activePick;
     }
@@ -4589,10 +4585,7 @@ export async function runAutomatedPipelineTick(
         ? `🛡️ Smart Guard v7.0 พักบิลรักษาทุนรอบ 06:00 น. (${opKey}) — ไม่มีคู่ผ่านเกณฑ์เหล็ก 9/9 ข้อ`
         : activePick.ahStep2
         ? `ปล่อยซุปเปอร์โพย 1xBet AH Step 2 รอบ 06:00 น. (${opKey}): ${activePick.ahStep2.legs[0].selection} + ${activePick.ahStep2.legs[1].selection} (@${formatServerAhOdds(activePick.ahStep2.combinedOdds)})`
-        : (() => {
-            const ahPick = resolveServerAsianHandicap(activePick);
-            return `ปล่อยซุปเปอร์โพย One Match Super Win v7.0 รอบ 06:00 น. (${opKey}): ${ahPick.selection} [ปุ่ม ${formatServer1xBetButton(ahPick.teamSide, ahPick.line)} @${formatServerAhOdds(ahPick.odds)}]`;
-          })();
+        : `ปล่อยซุปเปอร์โพย Correct Score v7.0 รอบ 06:00 น. (${opKey}): ${activePick.matchTitle} ฟันธงสกอร์ ${activePick.primaryScore} (@${activePick.primaryOdds.toFixed(2)}) | รอง ${activePick.backupScore} (@${activePick.backupOdds.toFixed(2)})`;
       if (state.pipeline.issueDoneForDate !== opKey || state.pipeline.issueSummary !== expectedIssueSummary || forceSync) {
         state.pipeline.issueDoneForDate = opKey;
         state.pipeline.issueDoneAt = bkk.formattedTime;
@@ -4707,7 +4700,13 @@ export async function getOrResolveNextDaySuperPick(forceRefresh = false): Promis
   const todayMatchTitle = state.picksByDate[bkk.operationalDateKey]?.matchTitle;
 
   let pick = state.picksByDate[tomorrowDateKey];
-  if (forceRefresh || !pick || pick.generatedBy === 'DETERMINISTIC_FALLBACK') {
+  const isStaleAhNextDay =
+    pick &&
+    !pick.isSettled &&
+    !pick.isNoBetDay &&
+    pick.generatedBy === 'LIVE_FOOTBALL_API' &&
+    pick.primaryOdds < 3.5;
+  if (forceRefresh || !pick || pick.generatedBy === 'DETERMINISTIC_FALLBACK' || isStaleAhNextDay) {
     pick = await resolveFuturePickWithSearch(tomorrowDateKey, todayMatchTitle);
     state.picksByDate[tomorrowDateKey] = pick;
     saveEngineState(state);

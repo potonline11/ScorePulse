@@ -675,7 +675,7 @@ export function createApiApp() {
       const pickLabel =
         nextDay.pick.isNoBetDay || nextDay.pick.generatedBy === 'NO_BET_DAY'
           ? 'พักบิลรักษาทุน (NO-BET DAY)'
-          : `${nextDay.pick.matchTitle} (${nextDay.pick.asianHandicap?.selection || nextDay.pick.primaryScore})`;
+          : `${nextDay.pick.matchTitle} (ฟันธงสกอร์ ${nextDay.pick.primaryScore} @${nextDay.pick.primaryOdds.toFixed(2)})`;
 
       res.json({
         success: true,

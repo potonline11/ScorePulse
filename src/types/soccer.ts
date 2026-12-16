@@ -253,6 +253,7 @@ export interface DailySuperPick {
   safeOption: string;
   calibrationError: number;
   brierScore: number;
+  poissonPeak?: number;
   isRealMatchTonight: boolean;
   homeTeam: {
     name: string;

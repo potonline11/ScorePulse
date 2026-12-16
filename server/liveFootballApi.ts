@@ -72,7 +72,13 @@ export interface LiveEspnPickResult {
   expectedValue: number;
   edgeOver1xBet: number;
   primaryScore: string;
+  primaryScoreProbPct: number;
+  primaryScoreOdds: number;
   backupScore: string;
+  backupScoreProbPct: number;
+  backupScoreOdds: number;
+  thirdScore?: string;
+  thirdScoreOdds?: number;
   analysisRationale: string;
   keyReasons: string[];
   candidatesScreened: number;
@@ -278,8 +284,7 @@ function evaluateDixonColesMatrix(lambdaHome: number, lambdaAway: number, rho = 
   let pDraw = 0;
   let pAwayWin = 0;
   let totalProb = 0;
-  let bestScore = '2-0';
-  let bestProb = -1;
+  const homeWinScores: Array<{ score: string; prob: number }> = [];
 
   for (let h = 0; h <= 9; h++) {
     const ph = poissonPmf(h, lambdaHome);
@@ -297,9 +302,8 @@ function evaluateDixonColesMatrix(lambdaHome: number, lambdaAway: number, rho = 
       else if (h === a) pDraw += p;
       else pAwayWin += p;
 
-      if (h > a && p > bestProb) {
-        bestProb = p;
-        bestScore = `${h}-${a}`;
+      if (h > a) {
+        homeWinScores.push({ score: `${h}-${a}`, prob: p });
       }
     }
   }
@@ -310,6 +314,15 @@ function evaluateDixonColesMatrix(lambdaHome: number, lambdaAway: number, rho = 
   pDraw /= norm;
   pAwayWin /= norm;
 
+  const normalizedScores = homeWinScores
+    .map((s) => ({ score: s.score, prob: s.prob / norm }))
+    .sort((a, b) => b.prob - a.prob);
+
+  const scoreProbMap: Record<string, number> = {};
+  for (const s of normalizedScores) {
+    scoreProbMap[s.score] = s.prob;
+  }
+
   return {
     pWin2Plus,
     pWin1,
@@ -317,7 +330,9 @@ function evaluateDixonColesMatrix(lambdaHome: number, lambdaAway: number, rho = 
     pDraw,
     pAwayWin,
     pDrawOrLoss: pDraw + pAwayWin,
-    bestHomeWinScore: bestScore,
+    bestHomeWinScore: normalizedScores[0]?.score || '2-0',
+    topHomeWinScores: normalizedScores.slice(0, 4),
+    scoreProbMap,
   };
 }
 
@@ -389,11 +404,24 @@ function computeSmartGuardV7Metrics(params: {
   const impliedAhProb = Number(((1 / ah075Odds) * 100).toFixed(1));
   const edgeOver1xBet = Number((coverProbability - impliedAhProb).toFixed(1));
 
-  // 5. HONEST Expected Value (EV%) on AH -0.75 — ZERO fake +2.5% floor!
-  const expectedReturn =
-    modelMatrix.pWin2Plus * ah075Odds +
-    modelMatrix.pWin1 * halfWinOdds;
-  const expectedValue = Number(((expectedReturn - 1) * 100).toFixed(1));
+  // 5. HONEST Correct Score Pricing (1xBet ~7% CS margin on market-implied Dixon-Coles matrix) & EV
+  const top1 = modelMatrix.topHomeWinScores[0] || { score: '2-0', prob: 0.14 };
+  const top2 = modelMatrix.topHomeWinScores[1] || { score: top1.score === '2-0' ? '1-0' : '2-0', prob: 0.115 };
+  const top3 = modelMatrix.topHomeWinScores[2] || { score: '2-1', prob: 0.095 };
+
+  const calcRealisticCsOdds = (scoreKey: string, fallbackProb: number) => {
+    const mktP = Math.max(0.03, mktMatrix.scoreProbMap[scoreKey] || fallbackProb);
+    return Number(Math.max(4.5, Math.min(24.0, (1 / mktP) * 0.93)).toFixed(2));
+  };
+
+  const primaryScoreOdds = calcRealisticCsOdds(top1.score, top1.prob);
+  const backupScoreOdds = calcRealisticCsOdds(top2.score, top2.prob);
+  const thirdScoreOdds = calcRealisticCsOdds(top3.score, top3.prob);
+  const primaryScoreProbPct = Number((top1.prob * 100).toFixed(1));
+  const backupScoreProbPct = Number((top2.prob * 100).toFixed(1));
+
+  // Honest EV% on Primary Correct Score
+  const expectedValue = Number(((top1.prob * primaryScoreOdds - 1) * 100).toFixed(1));
 
   return {
     pHomeMarket,
@@ -410,7 +438,14 @@ function computeSmartGuardV7Metrics(params: {
     impliedAhProb,
     edgeOver1xBet,
     expectedValue,
-    primaryScore: modelMatrix.bestHomeWinScore,
+    primaryScore: top1.score,
+    primaryScoreProbPct,
+    primaryScoreOdds,
+    backupScore: top2.score,
+    backupScoreProbPct,
+    backupScoreOdds,
+    thirdScore: top3.score,
+    thirdScoreOdds,
   };
 }
 
@@ -612,7 +647,7 @@ export async function evaluateLiveSmartGuardV7FromEspn(
       );
 
       const reasonThai = passedAllV7
-        ? `✅ ผ่าน Smart Guard v7.0 ครบ 9/9 ด่าน! เจ้าบ้าน ML @${homeML.toFixed(2)} (สถิติ ${homeRecSummary} vs ${awayRecSummary} | ฟอร์มล่าสุด ${homeFormInfo.recentFirst.join('-')} vs ${awayFormInfo.recentFirst.join('-')}) • Poisson ชนะ ${metrics.coverProbability}% (ขาด 2+ ลูก ${metrics.win2PlusProbability}%) • ปุ่ม 1 (-0.75) @${metrics.ah075Odds.toFixed(2)}`
+        ? `✅ ผ่าน Smart Guard v7.0 ครบ 9/9 ด่าน! เจ้าบ้าน ML @${homeML.toFixed(2)} (สถิติ ${homeRecSummary} vs ${awayRecSummary} | ฟอร์มล่าสุด ${homeFormInfo.recentFirst.join('-')} vs ${awayFormInfo.recentFirst.join('-')}) • ฟันธงสกอร์เป๊ะ ${metrics.primaryScore} (@${metrics.primaryScoreOdds.toFixed(2)}) | สกอร์รอง ${metrics.backupScore} (@${metrics.backupScoreOdds.toFixed(2)})`
         : `⛔ ตัดออก: ${failReasons[0]}`;
 
       const venue = comp?.venue?.fullName
@@ -694,13 +729,19 @@ export async function evaluateLiveSmartGuardV7FromEspn(
           expectedValue: metrics.expectedValue,
           edgeOver1xBet: metrics.edgeOver1xBet,
           primaryScore: metrics.primaryScore,
-          backupScore: '2-0',
-          analysisRationale: `SMART GUARD v7.0 (ZERO-TRAP ENGINE • ผ่านครบ 9/9 ด่านจาก ${allEvaluated.length} คู่แข่งจริง): ${homeName} (${homeRecSummary}, ฟอร์มล่าสุด ${homeFormInfo.recentFirst.join('-')}) เปิดบ้าน ${venue} รับมือ ${awayName} (${awayRecSummary}, ฟอร์มล่าสุด ${awayFormInfo.recentFirst.join('-')}) | ราคาตลาด 1X2 แท้: เจ้าบ้าน @${homeML.toFixed(2)} / เสมอ @${drawML.toFixed(2)} / ทีมเยือน @${awayML.toFixed(2)} | โมเดล Dixon-Coles Poisson: โอกาสชนะ ${metrics.coverProbability}% (ชนะขาด 2+ ลูก ${metrics.win2PlusProbability}%) • กดปุ่ม 1 (-0.75) @${metrics.ah075Odds.toFixed(2)}`,
+          primaryScoreProbPct: metrics.primaryScoreProbPct,
+          primaryScoreOdds: metrics.primaryScoreOdds,
+          backupScore: metrics.backupScore,
+          backupScoreProbPct: metrics.backupScoreProbPct,
+          backupScoreOdds: metrics.backupScoreOdds,
+          thirdScore: metrics.thirdScore,
+          thirdScoreOdds: metrics.thirdScoreOdds,
+          analysisRationale: `SMART GUARD v7.0 • CORRECT SCORE (ผ่านครบ 9/9 ด่านเหล็กจาก ${allEvaluated.length} คู่แข่งจริง): ${homeName} (${homeRecSummary}, ฟอร์มล่าสุด ${homeFormInfo.recentFirst.join('-')}) เปิดบ้าน ${venue} รับมือ ${awayName} (${awayRecSummary}, ฟอร์มล่าสุด ${awayFormInfo.recentFirst.join('-')}) | ราคาตลาด 1X2 แท้: เจ้าบ้าน @${homeML.toFixed(2)} / เสมอ @${drawML.toFixed(2)} / ทีมเยือน @${awayML.toFixed(2)} | โมเดล Dixon-Coles Poisson (xG ${metrics.homeXg.toFixed(2)} vs ${metrics.awayXg.toFixed(2)}): สกอร์เต็ง 1 คือ ${metrics.primaryScore} (@${metrics.primaryScoreOdds.toFixed(2)} • โอกาส ${metrics.primaryScoreProbPct}%) และสกอร์รอง ${metrics.backupScore} (@${metrics.backupScoreOdds.toFixed(2)} • โอกาส ${metrics.backupScoreProbPct}%)`,
           keyReasons: [
-            `ผ่านด่าน Smart Guard v7.0 ครบ 9/9 ข้อ (แบนบอลถ้วย / แบนดาร์บี้ / แบนน้ำต่ำ < @1.20 / แบนทีมต่อฟอร์มตก): คัดอันดับ 1 จาก ${allEvaluated.length} คู่ทั่วโลก`,
+            `ผ่านด่าน Smart Guard v7.0 ครบ 9/9 ข้อ (ระบบพักบิลรักษาทุนแบนบอลถ้วย / แบนดาร์บี้ / แบนน้ำต่ำ < @1.20 / แบนทีมต่อฟอร์มตก): คัดอันดับ 1 จาก ${allEvaluated.length} คู่ทั่วโลก`,
             `ความต่างชั้นชัดเจน: ${homeName} ${homeRecSummary} (${homeRec.ppg.toFixed(2)} PPG, ฟอร์มล่าสุด ${homeFormInfo.recentFirst.join('-')}) ปะทะ ${awayName} ${awayRecSummary} (${awayRec.ppg.toFixed(2)} PPG, ฟอร์มล่าสุด ${awayFormInfo.recentFirst.join('-')})`,
-            `Dixon-Coles Poisson แท้ (ไม่แต่งค่า): 1X2 @${homeML.toFixed(2)} / @${drawML.toFixed(2)} / @${awayML.toFixed(2)} | xG ${metrics.homeXg.toFixed(2)} vs ${metrics.awayXg.toFixed(2)} (+${metrics.xgGap.toFixed(2)}) | โอกาสชนะ ${metrics.coverProbability}% (ขาด 2+ ลูก ${metrics.win2PlusProbability}%)`,
-            `กดปุ่ม 1 (-0.75) @${metrics.ah075Odds.toFixed(2)} ใน 1xBet: ชนะ 2+ ลูกกินเต็ม @${metrics.ah075Odds.toFixed(2)} / ชนะ 1 ลูกกินครึ่ง @${metrics.halfWinOdds} (EV แท้ ${metrics.expectedValue >= 0 ? '+' : ''}${metrics.expectedValue}%)`,
+            `Dixon-Coles Correct Score Matrix (xG ${metrics.homeXg.toFixed(2)} vs ${metrics.awayXg.toFixed(2)} | Gap +${metrics.xgGap.toFixed(2)}): สกอร์เต็ง 1 = ${metrics.primaryScore} (${metrics.primaryScoreProbPct}% @${metrics.primaryScoreOdds.toFixed(2)}) | สกอร์รอง 2 = ${metrics.backupScore} (${metrics.backupScoreProbPct}% @${metrics.backupScoreOdds.toFixed(2)})`,
+            `แผนเดินเงิน 70:30 (Dutching) ใน 1xBet หมวด "ทายผลสกอร์": ลงสกอร์เต็ง ${metrics.primaryScore} 70% (@${metrics.primaryScoreOdds.toFixed(2)}) + สกอร์รอง ${metrics.backupScore} 30% (@${metrics.backupScoreOdds.toFixed(2)}) — เข้าเป้าเพียง 1 สกอร์รับกำไรทันที!`,
           ],
           candidatesScreened: allEvaluated.length,
           topCandidates: [],

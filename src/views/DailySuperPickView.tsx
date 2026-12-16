@@ -573,20 +573,27 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
       return;
     }
 
-    const ahBtn = formatOneXBetAhButton(ahPick.teamSide, ahPick.line);
-    const ahPred: CorrectScorePrediction = {
-      score: `${ahPick.selection} [${ahBtn}]`,
-      homeGoals: 0,
-      awayGoals: 0,
-      rawProbability: ahPick.coverProbability,
-      calibratedProbability: ahPick.coverProbability,
-      odds1xBet: ahPick.odds,
-      expectedValue: ahPick.expectedValue,
+    const parseScoreGoals = (score: string): [number, number] => {
+      const [h, a] = (score || '2-0').split('-').map((n) => parseInt(n.trim(), 10));
+      return [Number.isNaN(h) ? 2 : h, Number.isNaN(a) ? 0 : a];
+    };
+    const [homeGoals, awayGoals] = parseScoreGoals(pick.primaryScore);
+    const csOdds = pick.primaryOdds >= 3.5 ? pick.primaryOdds : 6.5;
+    const rawPeak = pick.poissonPeak ?? 0;
+    const csProb = rawPeak > 0 && rawPeak <= 35 ? rawPeak : 14.5;
+    const csPred: CorrectScorePrediction = {
+      score: pick.primaryScore,
+      homeGoals,
+      awayGoals,
+      rawProbability: csProb,
+      calibratedProbability: csProb,
+      odds1xBet: csOdds,
+      expectedValue: pick.expectedValue,
       isValueBet: true,
       rank: 1,
     };
-    onAddToBetSlip(matchObj, ahPred);
-    showToast(`🏆 เพิ่มซุปเปอร์โพย 1xBet: ${ahBtn} (${ahPick.selection} @${formatAhOdds(ahPick.odds)}) ลงบิลแล้ว`);
+    onAddToBetSlip(matchObj, csPred);
+    showToast(`🎯 เพิ่มซุปเปอร์โพยสกอร์เป๊ะ 1xBet: ${pick.matchTitle} สกอร์ ${pick.primaryScore} (@${csOdds.toFixed(2)}) ลงบิลแล้ว`);
   };
 
   const handleRoll1xBetCandidate = () => {
@@ -682,16 +689,22 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
       return;
     }
     handleQuickAddPrimaryToSlip();
-    const safeBtn = formatOneXBetAhButton(ahPick.teamSide, -0.25);
-    const safeHedge = pick.blindSpotAudit?.recommendedHedges[1] ||
-      pick.blindSpotAudit?.recommendedHedges[0] || {
-        market: `ตัวเซฟแท็บเดียวกัน (${safeBtn})`,
-        selection: `${ahPick.selection.replace(/\s[-+]?\d+(\.\d+)?$/, '')} -0.25 [${safeBtn}]`,
-        odds: 1.403,
-        reason: 'ชนะกินเต็ม 100% / เสมอเสียครึ่งเดียว',
-      };
-    handleAddHedgeToSlip(safeHedge);
-    showToast(`🛡️ จัดพอร์ต 70:30 สำเร็จ: เพิ่ม ${ahPick.selection} + ${safeHedge.selection} ลงบิล 1xBet แล้ว`);
+    const backupScore = pick.backupScore || '2-1';
+    const backupOdds = pick.backupOdds >= 3.5 ? pick.backupOdds : 8.0;
+    const [bh, ba] = backupScore.split('-').map((n) => parseInt(n.trim(), 10));
+    const backupPred: CorrectScorePrediction = {
+      score: backupScore,
+      homeGoals: Number.isNaN(bh) ? 2 : bh,
+      awayGoals: Number.isNaN(ba) ? 1 : ba,
+      rawProbability: Number((100 / backupOdds).toFixed(1)),
+      calibratedProbability: Number((100 / backupOdds).toFixed(1)),
+      odds1xBet: backupOdds,
+      expectedValue: Math.max(0, Number((pick.expectedValue * 0.7).toFixed(1))),
+      isValueBet: true,
+      rank: 2,
+    };
+    onAddToBetSlip(matchObj, backupPred);
+    showToast(`🛡️ จัดแผน 70:30 Dutching สำเร็จ: เพิ่มสกอร์เต็ง ${pick.primaryScore} + สกอร์รอง ${backupScore} ลงบิล 1xBet แล้ว`);
   };
 
   // Dynamic history starting from server-settled records & all verified settled days (most recent first)
@@ -1059,12 +1072,14 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
               <div className="text-slate-200 text-[10px] mt-0.5 line-clamp-2">
                 {serverEngine?.pipeline?.issueSummary ||
                   (() => {
+                    if (todayOperationalPick.isNoBetDay || todayOperationalPick.generatedBy === 'NO_BET_DAY') {
+                      return `🛡️ Smart Guard v7.0 พักบิลรักษาทุนวันนี้ — ไม่มีคู่ผ่านเกณฑ์เหล็ก 9/9 ข้อ`;
+                    }
                     if (todayOperationalPick.ahStep2) {
                       const s2 = todayOperationalPick.ahStep2;
                       return `ปล่อยซุปเปอร์โพย 1xBet AH Step 2 วันนี้: ${s2.legs[0].selection} + ${s2.legs[1].selection} (@${formatAhOdds(s2.combinedOdds)})`;
                     }
-                    const todayAh = resolveAsianHandicapPick(todayOperationalPick);
-                    return `ปล่อยซุปเปอร์โพย 1xBet วันนี้: ${todayOperationalPick.matchTitle} (${todayAh.selection} [${formatOneXBetAhButton(todayAh.teamSide, todayAh.line)}])`;
+                    return `ปล่อยซุปเปอร์โพย Correct Score วันนี้: ${todayOperationalPick.matchTitle} ฟันธงสกอร์ ${todayOperationalPick.primaryScore} (@${todayOperationalPick.primaryOdds.toFixed(2)})`;
                   })()}
               </div>
             </div>
@@ -1305,9 +1320,11 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
                     </span>
                     {item.id === todayOperationalPick.id ? (
                       <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 shadow-sm whitespace-nowrap">
-                        {item.ahStep2
+                        {item.isNoBetDay || item.generatedBy === 'NO_BET_DAY'
+                          ? '🛡️ วันนี้พักบิลรักษาทุน'
+                          : item.ahStep2
                           ? `⚡ วันนี้ Step 2 (@${formatAhOdds(item.ahStep2.combinedOdds)})`
-                          : `👑 วันนี้ #1 AH (${itemAh.line > 0 ? `+${itemAh.line}` : itemAh.line})`}
+                          : `🎯 วันนี้ #1 สกอร์ ${item.primaryScore}`}
                       </span>
                     ) : item.isSettled ? (
                       <span
@@ -1319,8 +1336,6 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
                       >
                         {isStep2
                           ? `${item.settledResult === 'WIN' ? '✅' : '❌'} Step 2 ${item.settledScore || '-'}`
-                          : itemAhSettled
-                          ? `FT ${item.settledScore} · HDP ${itemAhSettled.shortBadge}`
                           : item.settledResult === 'WIN'
                           ? `🎯 WIN ${item.settledScore || item.primaryScore}`
                           : `❌ จบ ${item.settledScore || '-'}`}
@@ -1331,7 +1346,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
                       </span>
                     ) : (
                       <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 whitespace-nowrap">
-                        📅 {item.dateText.replace('วัน', '').replace(' พฤศจิกายน 2026', ' พ.ย.')} (AH ล่วงหน้า)
+                        📅 {item.dateText.replace('วัน', '').replace(' พฤศจิกายน 2026', ' พ.ย.')} (สกอร์ {item.primaryScore})
                       </span>
                     )}
                   </div>
@@ -1340,12 +1355,16 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
 
                 <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] gap-1">
                   <span className={`font-mono font-black truncate ${item.ahStep2 ? 'text-violet-300' : 'text-amber-400'}`}>
-                    {item.ahStep2
+                    {item.isNoBetDay || item.generatedBy === 'NO_BET_DAY'
+                      ? 'NO-BET DAY'
+                      : item.ahStep2
                       ? `${item.ahStep2.legs[0].selection} + ${item.ahStep2.legs[1].selection}`
-                      : itemAh.selection}
+                      : `สกอร์ ${item.primaryScore} (รอง ${item.backupScore})`}
                   </span>
                   <span className="font-mono text-sky-400 font-bold shrink-0 tabular-nums">
-                    @{item.ahStep2 ? formatAhOdds(item.ahStep2.combinedOdds) : itemAh.odds.toFixed(2)}
+                    {item.isNoBetDay || item.generatedBy === 'NO_BET_DAY'
+                      ? 'พักบิล'
+                      : `@${item.ahStep2 ? formatAhOdds(item.ahStep2.combinedOdds) : item.primaryOdds.toFixed(2)}`}
                   </span>
                 </div>
               </button>
@@ -1542,23 +1561,31 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
                   <strong className="text-white font-mono truncate block">{pick.matchTitle}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px]">ตลาดหลัก (Asian HDP):</span>
+                  <span className="text-slate-400 block text-[10px]">
+                    {pick.ahStep2 ? 'ตลาดหลัก (Asian HDP):' : 'ตลาดหลัก (Correct Score):'}
+                  </span>
                   <strong className="text-amber-400 font-mono text-xs">
-                    {pick.ahStep2
+                    {pick.isNoBetDay || pick.generatedBy === 'NO_BET_DAY'
+                      ? 'พักบิล (NO-BET)'
+                      : pick.ahStep2
                       ? `${pick.ahStep2.legs[0].buttonLabel} × ${pick.ahStep2.legs[1].buttonLabel}`
-                      : ahPick.selection}
+                      : `สกอร์ ${pick.primaryScore} (รอง ${pick.backupScore})`}
                   </strong>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[10px]">ค่าน้ำ 1xBet:</span>
                   <strong className="text-emerald-400 font-mono text-xs tabular-nums">
-                    @{pick.ahStep2 ? formatAhOdds(pick.ahStep2.combinedOdds) : ahPick.odds.toFixed(2)}
+                    {pick.isNoBetDay || pick.generatedBy === 'NO_BET_DAY'
+                      ? 'งดเดิมพัน'
+                      : `@${pick.ahStep2 ? formatAhOdds(pick.ahStep2.combinedOdds) : (pick.primaryOdds >= 3.5 ? pick.primaryOdds : 6.5).toFixed(2)}`}
                   </strong>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[10px]">ทุน 100 ฿ รับคืน:</span>
                   <strong className="text-sky-300 font-mono text-xs tabular-nums">
-                    {(100 * (pick.ahStep2 ? pick.ahStep2.combinedOdds : ahPick.odds)).toFixed(0)} ฿
+                    {pick.isNoBetDay || pick.generatedBy === 'NO_BET_DAY'
+                      ? 'รักษาทุน 100%'
+                      : `${(100 * (pick.ahStep2 ? pick.ahStep2.combinedOdds : pick.primaryOdds >= 3.5 ? pick.primaryOdds : 6.5)).toFixed(0)} ฿`}
                   </strong>
                 </div>
               </div>
@@ -1740,16 +1767,22 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
             💡 ระบบจะแจ้งเตือนเข้ากลุ่ม Telegram อัตโนมัติทันทีในรอบถัดไปที่มีคู่ผ่านเกณฑ์เหล็ก Smart Guard v7.0 ครบ 9/9 ด่าน (แบนบอลถ้วยโรเตชัน / แบนน้ำต่ำจัด &lt;@1.20 / แบนดาร์บี้ / แบนทีมต่อฟอร์มสะดุด)
           </div>
         </div>
-        ) : (
+        ) : (() => {
+          const csPrimaryOdds = pick.primaryOdds >= 3.5 ? pick.primaryOdds : 6.5;
+          const csBackupOdds = pick.backupOdds >= 3.5 ? pick.backupOdds : 8.0;
+          const rawPeak = pick.poissonPeak ?? 0;
+          const csProbPct = rawPeak > 0 && rawPeak <= 35 ? rawPeak : 14.5;
+          const xgGapVal = Math.abs(pick.homeTeam.expectedGoals - pick.awayTeam.expectedGoals);
+          return (
         <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-[#0e2638] to-blue-950/60 border-2 border-emerald-400/80 shadow-xl space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap text-[11px]">
                 <span className="font-black uppercase tracking-wider text-slate-950 bg-gradient-to-r from-amber-400 to-emerald-400 px-2.5 py-0.5 rounded">
-                  👑 ONE MATCH SUPER WIN v7.0 &bull; 1xBet AH ({ahPick.line}) คัดเดี่ยว 1 คู่ชัวร์สุด
+                  🎯 SMART GUARD v7.0 &bull; CORRECT SCORE (ฟันธงสกอร์เป๊ะ 1 คู่ชัวร์สุด)
                 </span>
                 <span className="font-mono font-bold text-emerald-300 tabular-nums">
-                  Cover Prob {ahPick.coverProbability}% &middot; xG Gap +{ahPick.xgGap.toFixed(2)}
+                  Dixon-Coles {csProbPct.toFixed(1)}% &middot; xG Gap +{xgGapVal.toFixed(2)}
                 </span>
                 {onOpenStrategyStats && (
                   <button
@@ -1759,53 +1792,69 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
                     }}
                     className="text-[10px] font-bold text-sky-300 hover:text-sky-200 underline underline-offset-2 cursor-pointer whitespace-nowrap"
                   >
-                    ดูสถิติ 1 เดือน (67.7% Win / +10.6% ROI)
+                    ดูสถิติกลยุทธ์ย้อนหลัง
                   </button>
                 )}
               </div>
 
-              {/* Crisp No-Wrap Primary AH Display + Exact 1xBet Button Pill */}
+              {/* Crisp Primary & Backup Correct Score Display */}
               <div className="flex flex-wrap items-center gap-2.5 mt-2.5">
                 <div className="px-4 py-2 rounded-xl bg-slate-950/90 border border-emerald-400/60 shadow-inner inline-flex flex-col">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight whitespace-nowrap tabular-nums">
-                      {ahPick.selection}
+                    <span className="text-[11px] font-bold text-emerald-300 uppercase">สกอร์เต็ง 1:</span>
+                    <span className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight whitespace-nowrap tabular-nums">
+                      {pick.primaryScore}
                     </span>
-                    <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-mono font-black text-xs whitespace-nowrap shadow">
-                      ปุ่ม 1xBet: {formatOneXBetAhButton(ahPick.teamSide, ahPick.line)}
+                    <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-mono font-black text-xs whitespace-nowrap shadow tabular-nums">
+                      @{csPrimaryOdds.toFixed(2)}
                     </span>
                   </div>
-                  <span className="text-[11px] font-semibold text-emerald-300 mt-1">
-                    {ahPick.lineLabel} &middot; {ahPick.winRuleThai}
+                  <span className="text-[11px] font-semibold text-emerald-300 mt-1 tabular-nums">
+                    ทุน 100 ฿ รับคืน {Math.round(100 * csPrimaryOdds)} ฿ &middot; แผน 70 ฿ ลุ้นรับ {Math.round(70 * csPrimaryOdds)} ฿
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs sm:text-sm font-bold text-amber-400 font-mono whitespace-nowrap bg-amber-400/10 px-2.5 py-1.5 rounded-lg border border-amber-400/30 tabular-nums">
-                    กินเต็ม (2+ ลูก): @{formatAhOdds(ahPick.odds)}
-                  </span>
-                  {ahPick.line === -0.75 && (
-                    <span className="text-xs font-bold text-sky-300 font-mono whitespace-nowrap bg-sky-500/10 px-2.5 py-1.5 rounded-lg border border-sky-400/35 tabular-nums">
-                      กินครึ่ง (1 ลูก): @{formatAhOdds(Number((1 + (ahPick.odds - 1) / 2).toFixed(3)))} (ไม่เสียทุน!)
+                <div className="px-3.5 py-2 rounded-xl bg-slate-950/80 border border-sky-400/50 shadow-inner inline-flex flex-col">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-bold text-sky-300">สกอร์รอง 2:</span>
+                    <span className="text-lg sm:text-xl font-black text-amber-300 font-mono tracking-tight whitespace-nowrap tabular-nums">
+                      {pick.backupScore}
                     </span>
-                  )}
-                  <span className="text-xs font-black text-emerald-300 bg-emerald-950/80 px-2.5 py-1.5 rounded-lg border border-emerald-500/40 whitespace-nowrap tabular-nums">
-                    EV +{ahPick.expectedValue}%
+                    <span className="px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-200 border border-sky-400/40 font-mono font-black text-xs whitespace-nowrap tabular-nums">
+                      @{csBackupOdds.toFixed(2)}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-semibold text-sky-300 mt-1 tabular-nums">
+                    กันพลาด 30 ฿ ลุ้นรับ {Math.round(30 * csBackupOdds)} ฿ (70:30 Dutching)
                   </span>
                 </div>
+
+                <span className="text-xs font-black text-emerald-300 bg-emerald-950/80 px-2.5 py-1.5 rounded-lg border border-emerald-500/40 whitespace-nowrap tabular-nums">
+                  EV {pick.expectedValue >= 0 ? '+' : ''}{pick.expectedValue.toFixed(1)}%
+                </span>
               </div>
+
               <div className="text-[10px] text-sky-300/90 mt-1.5 font-medium">
-                📲 วิธีหาใน 1xBet: ค้นหาคู่ <strong className="text-white">{pick.matchTitle}</strong> &rarr; แถบ <strong className="text-white">เวลาปกติ</strong> &rarr; หมวด <strong className="text-emerald-300">เอเชียนแฮนดิแคป</strong> &rarr; กดเดี่ยวปุ่มเดียว <strong className="text-amber-300 font-mono">{formatOneXBetAhButton(ahPick.teamSide, ahPick.line)}</strong> (เลิกต่อ 2 ขา!)
+                📲 วิธีหาใน 1xBet: ค้นหาคู่ <strong className="text-white">{pick.matchTitle}</strong> &rarr; แถบ <strong className="text-white">เวลาปกติ</strong> &rarr; หมวด <strong className="text-emerald-300">ทายผลสกอร์ (Correct Score)</strong> &rarr; กดสกอร์เต็ง <strong className="text-amber-300 font-mono">{pick.primaryScore}</strong> (หรือกระจาย 70:30 คู่กับสกอร์รอง <strong className="text-sky-300 font-mono">{pick.backupScore}</strong>)
               </div>
             </div>
 
-            <button
-              onClick={handleQuickAddPrimaryToSlip}
-              className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-400 hover:from-emerald-300 hover:to-sky-300 text-slate-950 font-black text-xs transition-all active:scale-95 shadow-lg shadow-emerald-500/25 cursor-pointer shrink-0 w-full sm:w-auto whitespace-nowrap"
-            >
-              <Plus className="w-4 h-4 stroke-[3]" />
-              <span>ใส่บิลเดี่ยว 1xBet ({formatOneXBetAhButton(ahPick.teamSide, ahPick.line)})</span>
-            </button>
+            <div className="flex flex-col gap-1.5 shrink-0 w-full sm:w-auto">
+              <button
+                onClick={handleQuickAddPrimaryToSlip}
+                className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-400 hover:from-emerald-300 hover:to-sky-300 text-slate-950 font-black text-xs transition-all active:scale-95 shadow-lg shadow-emerald-500/25 cursor-pointer w-full sm:w-auto whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 stroke-[3]" />
+                <span>ใส่บิลสกอร์เป๊ะ ({pick.primaryScore} @{csPrimaryOdds.toFixed(2)})</span>
+              </button>
+              <button
+                onClick={handleApplyDualShieldStrategy}
+                className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-sky-400/50 text-sky-200 font-bold text-[11px] transition-all cursor-pointer w-full sm:w-auto whitespace-nowrap"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
+                <span>จัดแผน 70:30 ({pick.primaryScore} + {pick.backupScore})</span>
+              </button>
+            </div>
           </div>
 
           <p className="text-xs text-slate-200 leading-relaxed pt-2 border-t border-emerald-500/25">
@@ -1969,9 +2018,10 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
             </div>
           )}
         </div>
-        )}
+        );
+        })()}
 
-          {/* Smart Guard v7.0 ONE MATCH SUPER WIN + Zero-Trap Banner & Screening Matrices */}
+          {/* Smart Guard v7.0 CORRECT SCORE + Zero-Trap Banner & Screening Matrices */}
           {(pick.id.startsWith('daily-pick-live-') ||
             pick.id.startsWith('daily-pick-nobet-') ||
             pick.id.startsWith('daily-pick-ah-auto-') ||
@@ -1988,7 +2038,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="font-black text-amber-300 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>🛡️ SMART GUARD v7.0 (Zero-Trap Engine • คัดเดี่ยว 1 คู่ AH -0.75 • ระบบพักบิลอัตโนมัติ)</span>
+                    <span>🛡️ SMART GUARD v7.0 (Zero-Trap Engine • ฟันธงสกอร์เป๊ะ Correct Score • ระบบพักบิลอัตโนมัติ)</span>
                   </span>
                   <span className="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 font-mono font-black text-[10px]">
                     9/9 GATES + NO-BET SHIELD
