@@ -32,6 +32,9 @@ import {
   formatOutcomeCode,
   formatTotoTicketText,
   formatTotoResultReportText,
+  formatTotoMatchPairLabel,
+  getSyncedValuePickOutcome,
+  normalizeTotoClubPair,
   sortOutcomesCanonical,
 } from '../src/utils/totoMath.js';
 import {
@@ -445,8 +448,19 @@ export function enrichMatchWithEspnPool(
   }
 
   if (!bestFixture) {
-    return raw;
+    const homeNorm = normalizeTotoClubPair(raw.homeTeam, raw.homeTeamThai);
+    const awayNorm = normalizeTotoClubPair(raw.awayTeam, raw.awayTeamThai);
+    return {
+      ...raw,
+      homeTeam: homeNorm.en,
+      awayTeam: awayNorm.en,
+      homeTeamThai: homeNorm.displayThaiWithEn,
+      awayTeamThai: awayNorm.displayThaiWithEn,
+    };
   }
+
+  const homeNorm = normalizeTotoClubPair(bestFixture.homeTeam, raw.homeTeamThai);
+  const awayNorm = normalizeTotoClubPair(bestFixture.awayTeam, raw.awayTeamThai);
 
   return {
     ...raw,
@@ -454,8 +468,8 @@ export function enrichMatchWithEspnPool(
     leagueSlug: bestFixture.leagueSlug,
     kickoffIsoUtc: bestFixture.kickoffIsoUtc,
     kickoffThai: bestFixture.kickoffThai,
-    homeTeam: bestFixture.homeTeam,
-    awayTeam: bestFixture.awayTeam,
+    homeTeam: homeNorm.en,
+    awayTeam: awayNorm.en,
     homeCode: bestFixture.homeCode,
     awayCode: bestFixture.awayCode,
     homeRecord: bestFixture.homeRecord,
@@ -467,10 +481,10 @@ export function enrichMatchWithEspnPool(
     awayML: bestFixture.awayML,
     overUnder: bestFixture.overUnder,
     isLiveSynced: true,
-    // Preserve exact 1xBet crowd pool % and confirmation flag
+    // Preserve exact 1xBet crowd pool % and confirmation flag with normalized bilingual team labels
     poolPct1X2: raw.poolPct1X2,
-    homeTeamThai: raw.homeTeamThai,
-    awayTeamThai: raw.awayTeamThai,
+    homeTeamThai: homeNorm.displayThaiWithEn,
+    awayTeamThai: awayNorm.displayThaiWithEn,
     confirmedOn1xBet: raw.confirmedOn1xBet,
   };
 }
@@ -775,6 +789,19 @@ export function clearActiveTotoCoupon(mode: TotoMode): void {
 }
 
 export function loadActiveTotoCoupon(mode: TotoMode): SavedTotoCoupon | null {
+  const normalizeCouponMatches = (list: TotoRawMatchInput[]): TotoRawMatchInput[] =>
+    list.map((m) => {
+      const h = normalizeTotoClubPair(m.homeTeam, m.homeTeamThai);
+      const a = normalizeTotoClubPair(m.awayTeam, m.awayTeamThai);
+      return {
+        ...m,
+        homeTeam: h.en,
+        awayTeam: a.en,
+        homeTeamThai: h.displayThaiWithEn,
+        awayTeamThai: a.displayThaiWithEn,
+      };
+    });
+
   const store = readCouponStore();
   const saved = store[mode];
   if (saved && Array.isArray(saved.matches) && saved.matches.length > 0) {
@@ -786,7 +813,7 @@ export function loadActiveTotoCoupon(mode: TotoMode): SavedTotoCoupon | null {
         return null;
       }
     }
-    return { ...saved, closesAtIsoUtc: closeUtc };
+    return { ...saved, matches: normalizeCouponMatches(saved.matches), closesAtIsoUtc: closeUtc };
   }
 
   // Auto-seed ALL 14/14 verified matches of real 1xBet TOTO Football Draw № 1170 until its close (19 Dec 2026 22:00 ICT)
@@ -799,7 +826,7 @@ export function loadActiveTotoCoupon(mode: TotoMode): SavedTotoCoupon | null {
         closesAtThai: '19.12.2026 (22:00)',
         closesAtIsoUtc: draw1170CloseUtc,
         jackpotThb: '8,227,139 ฿',
-        matches: DRAW_1170_VERIFIED_ALL_14,
+        matches: normalizeCouponMatches(DRAW_1170_VERIFIED_ALL_14),
         updatedAt: new Date().toISOString(),
       };
     }
@@ -1273,10 +1300,10 @@ If is1xBetTotoScreenshot is TRUE, extract EVERY visible match card from ALL atta
   - index: the match number badge (1..15) shown on the left of each card.
   - league: league/tournament name in English. Preserve cup names verbatim (e.g. "FA Cup", "EFL Cup", "Copa del Rey", "Coppa Italia", "DFB-Pokal", "UEFA Champions League", "UEFA Europa League") and if a TOTO-15 card is Ice Hockey or a period market, ALWAYS include the sport/league and period tag (e.g. "NHL (P1)", "KHL (P2)", "Ice Hockey (P3)", "NHL 1st Period"). For regular football leagues use standard names (e.g. "Premier League", "Bundesliga", "La Liga", "Serie A", "Ligue 1", "Championship", "Eredivisie", "Liga Portugal").
   - kickoffThai: date and time shown on card (e.g. "20.12.2026 (21:00)").
-  - homeTeamEn: standard English football club name (top team of the pair).
-  - awayTeamEn: standard English football club name (bottom team of the pair).
-  - homeTeamThai: exact Thai text shown on screenshot for home team (or English if screenshot is English).
-  - awayTeamThai: exact Thai text shown on screenshot for away team.
+  - homeTeamEn: OFFICIAL standardized English football club name used on ESPN/Flashscore/Sofascore (top team of the pair). ALWAYS fix OCR typos, expand unclear abbreviations, and translate Thai club names to official international English names (e.g., "Schalke 04", "Borussia Monchengladbach", "AC Milan", "Espanyol", "Udinese", "Getafe", "Levante", "Fiorentina", "Bologna", "Monza", "VfB Stuttgart", "SC Freiburg", "Nottingham Forest", "Crystal Palace"). NEVER put Thai text in homeTeamEn.
+  - awayTeamEn: OFFICIAL standardized English football club name used on ESPN/Flashscore/Sofascore (bottom team of the pair). NEVER put Thai text in awayTeamEn.
+  - homeTeamThai: STANDARD natural Thai football club name commonly used in Thai sports media (NOT awkward 1xBet machine transliterations — e.g., use "ชาลเก้ 04" instead of "ชัลเคอ 04", "เอสปันญ่อล" instead of "อัสปัญญ็อล", "อูดิเนเซ่" instead of "อูดีเนเซกัลโช", "เกตาเฟ่" instead of "เฆตาเฟ", "เลบันเต้" instead of "เลบันเต อูเด", "เอซี มิลาน" instead of "มิลาน", "ฟิออเรนติน่า" instead of "ฟีออเรนตีนา", "โบโลญญ่า" instead of "โบโลญญา 1909", "มอนซ่า" instead of "มอนซ่า 1912"). Do NOT include parentheses here (English will be appended automatically).
+  - awayTeamThai: STANDARD natural Thai football club name commonly used in Thai sports media (clean Thai name only, without parentheses).
   - poolPct1: integer percentage under "1" (e.g. 51).
   - poolPctX: integer percentage under "X" (e.g. 25).
   - poolPct2: integer percentage under "2" (e.g. 24).
@@ -1403,15 +1430,24 @@ Deduplicate if the same match index appears across two overlapping screenshots.`
     const p2 = Math.max(1, Math.round(Number(item.poolPct2) || 0));
     const hasPool = p1 + pX + p2 >= 80 && p1 + pX + p2 <= 120;
 
+    const homeNorm = normalizeTotoClubPair(
+      String(item.homeTeamEn || '').trim(),
+      String(item.homeTeamThai || '').trim()
+    );
+    const awayNorm = normalizeTotoClubPair(
+      String(item.awayTeamEn || '').trim(),
+      String(item.awayTeamThai || '').trim()
+    );
+
     const baseInput: TotoRawMatchInput = {
       id: `1xbet-${incomingDraw || existingCoupon?.drawNumber || 'draw'}-${idx}`,
       index: idx,
       league: String(item.league || '1xBet TOTO').trim(),
       kickoffThai: String(item.kickoffThai || 'รอบ 1xBet').trim(),
-      homeTeam: String(item.homeTeamEn || item.homeTeamThai || `Team ${idx}A`).trim(),
-      awayTeam: String(item.awayTeamEn || item.awayTeamThai || `Team ${idx}B`).trim(),
-      homeTeamThai: String(item.homeTeamThai || '').trim() || undefined,
-      awayTeamThai: String(item.awayTeamThai || '').trim() || undefined,
+      homeTeam: homeNorm.en || `Team ${idx}A`,
+      awayTeam: awayNorm.en || `Team ${idx}B`,
+      homeTeamThai: homeNorm.displayThaiWithEn || undefined,
+      awayTeamThai: awayNorm.displayThaiWithEn || undefined,
       homeML: 0,
       drawML: 0,
       awayML: 0,
@@ -1530,14 +1566,10 @@ export function formatTelegramTotoScanReply(result: ScanTotoScreenshotsResult): 
     const picked = sortOutcomesCanonical(selections[m.id] || [m.recommendedSingle]);
     const pickStr = formatOutcomeCode(picked);
     const covPct = (picked.reduce((acc, o) => acc + m.probs[o], 0) * 100).toFixed(0);
-    const pair =
-      m.homeTeamThai && m.awayTeamThai
-        ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
-        : `${m.homeTeam} vs ${m.awayTeam}`;
+    const pair = formatTotoMatchPairLabel(m);
     const isNew = result.extractedIndices.includes(m.index) ? ' 🆕' : '';
-    const vpNote = m.valuePickOutcome
-      ? ` | +VP:${m.valuePickOutcome}`
-      : '';
+    const syncedVp = getSyncedValuePickOutcome(m, picked);
+    const vpNote = syncedVp ? ` | +VP:${syncedVp}` : '';
     return `${String(m.index).padStart(2, '0')}. ${esc(pair)} → <code>${pickStr}</code> (${covPct}%)${vpNote}${isNew}`;
   });
 
@@ -2278,9 +2310,10 @@ async function lookupUnresolvedMatchesWithGeminiSearch(
   const todayIso = new Date().toISOString().slice(0, 10);
   const matchListText = unresolved
     .map((m) => {
-      const thaiNote =
-        m.homeTeamThai && m.awayTeamThai ? ` (Thai: ${m.homeTeamThai} vs ${m.awayTeamThai})` : '';
-      return `#${m.index} | League: ${m.league} | Kickoff: ${m.kickoffThai || 'recent'} | ${m.homeTeam} vs ${m.awayTeam}${thaiNote}`;
+      const h = normalizeTotoClubPair(m.homeTeam, m.homeTeamThai);
+      const a = normalizeTotoClubPair(m.awayTeam, m.awayTeamThai);
+      const thaiNote = h.thai && a.thai ? ` (Thai: ${h.thai} vs ${a.thai})` : '';
+      return `#${m.index} | League: ${m.league} | Kickoff: ${m.kickoffThai || 'recent'} | ${h.en} vs ${a.en}${thaiNote}`;
     })
     .join('\n');
 

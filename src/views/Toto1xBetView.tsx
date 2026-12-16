@@ -39,6 +39,8 @@ import {
   optimizeTotoTicket,
   formatOutcomeCode,
   formatTotoTicketText,
+  formatTotoMatchPairLabel,
+  getSyncedValuePickOutcome,
   sortOutcomesCanonical,
 } from '../utils/totoMath';
 import { soundManager } from '../utils/audio';
@@ -234,11 +236,6 @@ export const Toto1xBetView: React.FC = () => {
     [analyzedMatches]
   );
 
-  const valuePickCount = useMemo(
-    () => analyzedMatches.filter((m) => m.valuePickOutcome !== null).length,
-    [analyzedMatches]
-  );
-
   // Exact Poisson-Binomial DP stats for current selections
   const distStats = useMemo(() => {
     return computeTicketDistribution(analyzedMatches, selections, mode);
@@ -256,6 +253,15 @@ export const Toto1xBetView: React.FC = () => {
       enforceDrawQuota: drawQuotaEnabled,
     });
   }, [analyzedMatches, mode, strategy, cfg.allowMultiCoverage, reducedSetCount, stakePerCombo, drawQuotaEnabled]);
+
+  const valuePickCount = useMemo(
+    () =>
+      analyzedMatches.filter((m, idx) => {
+        const picked = sortOutcomesCanonical(selections[m.id] || [m.recommendedSingle]);
+        return getSyncedValuePickOutcome(m, picked, reducedPlan?.sets, idx) !== null;
+      }).length,
+    [analyzedMatches, selections, reducedPlan]
+  );
 
   const applyOptimization = useCallback(
     (
@@ -1739,8 +1745,9 @@ export const Toto1xBetView: React.FC = () => {
           </div>
         ) : (
           <div className="divide-y divide-slate-800/80">
-            {analyzedMatches.map((m) => {
+            {analyzedMatches.map((m, idx) => {
               const picked = sortOutcomesCanonical(selections[m.id] || [m.recommendedSingle]);
+              const syncedVp = getSyncedValuePickOutcome(m, picked, reducedPlan?.sets, idx);
               const coverPct = (picked.reduce((acc, o) => acc + m.probs[o], 0) * 100).toFixed(1);
               const isExpanded = expandedRowId === m.id;
               const isEditing = editingRowId === m.id;
@@ -1762,15 +1769,8 @@ export const Toto1xBetView: React.FC = () => {
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                           <span className="text-sm font-semibold text-white">
-                            {m.homeTeamThai && m.awayTeamThai
-                              ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
-                              : `${m.homeTeam} vs ${m.awayTeam}`}
+                            {formatTotoMatchPairLabel(m)}
                           </span>
-                          {m.homeTeamThai && m.awayTeamThai && (
-                            <span className="text-[11px] text-slate-500">
-                              ({m.homeTeam} vs {m.awayTeam})
-                            </span>
-                          )}
                           <span className={`text-[11px] font-semibold ${roleTone}`}>
                             {m.isDynamicBanker ? `★ ${m.roleLabelThai}` : m.roleLabelThai}
                           </span>
@@ -1787,9 +1787,9 @@ export const Toto1xBetView: React.FC = () => {
                               🚫 ห้ามยืน ({m.isHockeyPeriod ? 'ฮอกกี้ P1–P3' : 'บอลถ้วย'})
                             </span>
                           )}
-                          {m.valuePickOutcome && (
+                          {syncedVp && (
                             <span className="text-[11px] font-mono font-semibold text-emerald-400">
-                              • Value Pick [{m.valuePickOutcome}] +{m.edgePct[m.valuePickOutcome].toFixed(1)}%
+                              • Value Pick [{syncedVp}] +{m.edgePct[syncedVp].toFixed(1)}%
                             </span>
                           )}
                         </div>
@@ -1829,7 +1829,7 @@ export const Toto1xBetView: React.FC = () => {
                           const isSelected = picked.includes(outcome);
                           const truePct = (m.probs[outcome] * 100).toFixed(0);
                           const poolPct = Math.round(m.publicPool[outcome] * 100);
-                          const isValuePick = m.valuePickOutcome === outcome;
+                          const isValuePick = syncedVp === outcome;
                           const edgeVal = m.edgePct[outcome];
                           return (
                             <button
@@ -2550,10 +2550,7 @@ export const Toto1xBetView: React.FC = () => {
                           {entry.matches.map((m) => {
                             const actual = entry.actualResults?.[m.index] ?? null;
                             const score = entry.actualScores?.[m.index];
-                            const pairLabel =
-                              m.homeTeamThai && m.awayTeamThai
-                                ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
-                                : `${m.homeTeam} vs ${m.awayTeam}`;
+                            const pairLabel = formatTotoMatchPairLabel(m);
                             return (
                               <div
                                 key={`${entry.id}-m-${m.index}`}

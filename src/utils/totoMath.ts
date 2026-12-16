@@ -1556,13 +1556,316 @@ export function escapeTelegramHtml(text: string): string {
     .replace(/>/g, '&gt;');
 }
 
+interface CanonicalClubEntry {
+  en: string;
+  thai: string;
+  aliases: string[];
+}
+
+/**
+ * Standard Football Club Name Normalization Dictionary
+ * Converts awkward 1xBet Thai auto-translations & OCR variations into standard Thai club names
+ * paired with official English club names (e.g., "ชาลเก้ 04 (Schalke 04)") for 100% accurate
+ * Auto-Result Checker lookups on ESPN & Google Search.
+ */
+const CANONICAL_FOOTBALL_CLUBS: CanonicalClubEntry[] = [
+  // Premier League & Championship (England)
+  { en: 'Arsenal', thai: 'อาร์เซนอล', aliases: ['arsenal', 'อาร์เซนอล', 'อาร์เซน่อล'] },
+  { en: 'Aston Villa', thai: 'แอสตัน วิลล่า', aliases: ['aston villa', 'แอสตันวิลล่า', 'แอสตัน วิลล่า', 'แอสตัน วิลลา'] },
+  { en: 'AFC Bournemouth', thai: 'บอร์นมัธ', aliases: ['bournemouth', 'afc bournemouth', 'บอร์นมัธ'] },
+  { en: 'Brentford', thai: 'เบรนท์ฟอร์ด', aliases: ['brentford', 'เบรนท์ฟอร์ด', 'เบรนต์ฟอร์ด'] },
+  { en: 'Brighton & Hove Albion', thai: 'ไบรท์ตัน', aliases: ['brighton', 'brighton & hove albion', 'brighton and hove albion', 'ไบรท์ตัน', 'ไบรตัน'] },
+  { en: 'Burnley', thai: 'เบิร์นลี่ย์', aliases: ['burnley', 'เบิร์นลี่ย์', 'เบิร์นลีย์'] },
+  { en: 'Chelsea', thai: 'เชลซี', aliases: ['chelsea', 'เชลซี'] },
+  { en: 'Crystal Palace', thai: 'คริสตัล พาเลซ', aliases: ['crystal palace', 'คริสตัลพาเลซ', 'คริสตัล พาเลซ'] },
+  { en: 'Everton', thai: 'เอฟเวอร์ตัน', aliases: ['everton', 'เอฟเวอร์ตัน', 'เอเวอร์ตัน'] },
+  { en: 'Fulham', thai: 'ฟูแล่ม', aliases: ['fulham', 'ฟูแล่ม', 'ฟูแลม'] },
+  { en: 'Ipswich Town', thai: 'อิปสวิช ทาวน์', aliases: ['ipswich', 'ipswich town', 'อิปสวิช', 'อิปสวิช ทาวน์'] },
+  { en: 'Leeds United', thai: 'ลีดส์ ยูไนเต็ด', aliases: ['leeds', 'leeds united', 'ลีดส์', 'ลีดส์ ยูไนเต็ด'] },
+  { en: 'Leicester City', thai: 'เลสเตอร์ ซิตี้', aliases: ['leicester', 'leicester city', 'เลสเตอร์', 'เลสเตอร์ ซิตี้'] },
+  { en: 'Liverpool', thai: 'ลิเวอร์พูล', aliases: ['liverpool', 'ลิเวอร์พูล'] },
+  { en: 'Manchester City', thai: 'แมนเชสเตอร์ ซิตี้', aliases: ['manchester city', 'man city', 'แมนซิตี้', 'แมนฯ ซิตี้', 'แมนเชสเตอร์ ซิตี้', 'แมนเชสเตอร์ซิตี้'] },
+  { en: 'Manchester United', thai: 'แมนเชสเตอร์ ยูไนเต็ด', aliases: ['manchester united', 'man united', 'man utd', 'แมนยู', 'แมนฯ ยูไนเต็ด', 'แมนเชสเตอร์ ยูไนเต็ด', 'แมนเชสเตอร์ยูไนเต็ด'] },
+  { en: 'Newcastle United', thai: 'นิวคาสเซิ่ล', aliases: ['newcastle', 'newcastle united', 'นิวคาสเซิ่ล', 'นิวคาสเซิล'] },
+  { en: 'Nottingham Forest', thai: 'น็อตติ้งแฮม ฟอเรสต์', aliases: ['nottingham forest', 'nottm forest', 'นอตทิงแฮมฟอเรสต์', 'น็อตติ้งแฮม ฟอเรสต์', 'นอตติงแฮม ฟอเรสต์'] },
+  { en: 'Southampton', thai: 'เซาแธมป์ตัน', aliases: ['southampton', 'เซาแธมป์ตัน', 'เซาธ์แฮมป์ตัน'] },
+  { en: 'Sunderland', thai: 'ซันเดอร์แลนด์', aliases: ['sunderland', 'ซันเดอร์แลนด์', 'ซันเดอร์แลนด'] },
+  { en: 'Tottenham Hotspur', thai: 'ท็อตแน่ม ฮ็อทสเปอร์', aliases: ['tottenham', 'tottenham hotspur', 'spurs', 'สเปอร์ส', 'ท็อตแน่ม ฮ็อทสเปอร์', 'ทอตนัมฮอตสเปอร์'] },
+  { en: 'West Ham United', thai: 'เวสต์แฮม', aliases: ['west ham', 'west ham united', 'เวสต์แฮม', 'เวสต์แฮม ยูไนเต็ด'] },
+  { en: 'Wolverhampton Wanderers', thai: 'วูล์ฟแฮมป์ตัน', aliases: ['wolverhampton', 'wolverhampton wanderers', 'wolves', 'วูล์ฟแฮมป์ตัน', 'วูล์ฟส์'] },
+  { en: 'Birmingham City', thai: 'เบอร์มิงแฮม', aliases: ['birmingham', 'birmingham city', 'เบอร์มิงแฮม'] },
+  { en: 'Blackburn Rovers', thai: 'แบล็คเบิร์น', aliases: ['blackburn', 'blackburn rovers', 'แบล็คเบิร์น'] },
+  { en: 'Bristol City', thai: 'บริสตอล ซิตี้', aliases: ['bristol city', 'บริสตอล', 'บริสตอล ซิตี้'] },
+  { en: 'Cardiff City', thai: 'คาร์ดิฟฟ์', aliases: ['cardiff', 'cardiff city', 'คาร์ดิฟฟ์'] },
+  { en: 'Coventry City', thai: 'โคเวนทรี', aliases: ['coventry', 'coventry city', 'โคเวนทรี'] },
+  { en: 'Derby County', thai: 'ดาร์บี้ เคาน์ตี้', aliases: ['derby', 'derby county', 'ดาร์บี้'] },
+  { en: 'Middlesbrough', thai: 'มิดเดิลสโบรช์', aliases: ['middlesbrough', 'มิดเดิลสโบรช์', 'มิดเดิลสโบรห์'] },
+  { en: 'Millwall', thai: 'มิลล์วอลล์', aliases: ['millwall', 'มิลล์วอลล์'] },
+  { en: 'Norwich City', thai: 'นอริช ซิตี้', aliases: ['norwich', 'norwich city', 'นอริช'] },
+  { en: 'Queens Park Rangers', thai: 'คิวพีอาร์', aliases: ['qpr', 'queens park rangers', 'คิวพีอาร์'] },
+  { en: 'Sheffield United', thai: 'เชฟฟิลด์ ยูไนเต็ด', aliases: ['sheffield united', 'sheffield utd', 'เชฟฟิลด์ ยูไนเต็ด'] },
+  { en: 'Sheffield Wednesday', thai: 'เชฟฟิลด์ เว้นส์เดย์', aliases: ['sheffield wednesday', 'เชฟฟิลด์ เว้นส์เดย์'] },
+  { en: 'Stoke City', thai: 'สโต๊ค ซิตี้', aliases: ['stoke', 'stoke city', 'สโต๊ค', 'สโต๊ค ซิตี้'] },
+  { en: 'Swansea City', thai: 'สวอนซี', aliases: ['swansea', 'swansea city', 'สวอนซี'] },
+  { en: 'Watford', thai: 'วัตฟอร์ด', aliases: ['watford', 'วัตฟอร์ด'] },
+  { en: 'West Bromwich Albion', thai: 'เวสต์บรอมวิช', aliases: ['west brom', 'west bromwich albion', 'เวสต์บรอมวิช'] },
+  { en: 'Wrexham', thai: 'เร็กซ์แฮม', aliases: ['wrexham', 'เร็กซ์แฮม'] },
+
+  // Bundesliga & 2. Bundesliga (Germany)
+  { en: 'Bayern Munich', thai: 'บาเยิร์น มิวนิค', aliases: ['bayern munich', 'bayern munchen', 'fc bayern', 'บาเยิร์น', 'บาเยิร์น มิวนิค', 'บาเยิร์นมิวนิก'] },
+  { en: 'Borussia Dortmund', thai: 'โบรุสเซีย ดอร์ทมุนด์', aliases: ['borussia dortmund', 'dortmund', 'bvb', 'ดอร์ทมุนด์', 'โบรุสเซีย ดอร์ทมุนด์'] },
+  { en: 'Bayer Leverkusen', thai: 'ไบเออร์ เลเวอร์คูเซ่น', aliases: ['bayer leverkusen', 'leverkusen', 'เลเวอร์คูเซ่น', 'เลเวอร์คูเซน'] },
+  { en: 'RB Leipzig', thai: 'แอร์เบ ไลป์ซิก', aliases: ['rb leipzig', 'leipzig', 'ไลป์ซิก', 'แอร์เบ ไลป์ซิก'] },
+  { en: 'Eintracht Frankfurt', thai: 'ไอน์ทรัค แฟร้งค์เฟิร์ต', aliases: ['eintracht frankfurt', 'frankfurt', 'แฟร้งค์เฟิร์ต', 'แฟรงก์เฟิร์ต'] },
+  { en: 'SC Freiburg', thai: 'ไฟร์บวร์ก', aliases: ['freiburg', 'sc freiburg', 'ไฟร์บวร์ก', 'ไฟรบวร์ก'] },
+  { en: 'VfB Stuttgart', thai: 'สตุ๊ตการ์ท', aliases: ['stuttgart', 'vfb stuttgart', 'ชตุทท์การ์ท', 'สตุ๊ตการ์ท', 'สตุตการ์ต'] },
+  { en: 'Schalke 04', thai: 'ชาลเก้ 04', aliases: ['schalke', 'schalke 04', 'fc schalke 04', 'ชัลเคอ 04', 'ชัลเคอ', 'ชาลเก้ 04', 'ชาลเก้'] },
+  { en: 'Borussia Monchengladbach', thai: 'มึนเช่นกลัดบัค', aliases: ['borussia monchengladbach', 'borussia mönchengladbach', 'monchengladbach', 'mönchengladbach', 'gladbach', 'มึนเช่นกลัดบัค', 'โบรุสเซีย มึนเช่นกลัดบัค'] },
+  { en: 'VfL Wolfsburg', thai: 'โวล์ฟสบวร์ก', aliases: ['wolfsburg', 'vfl wolfsburg', 'โวล์ฟสบวร์ก'] },
+  { en: 'Werder Bremen', thai: 'แวร์เดอร์ เบรเมน', aliases: ['werder bremen', 'bremen', 'เบรเมน', 'แวร์เดอร์ เบรเมน'] },
+  { en: 'TSG Hoffenheim', thai: 'ฮอฟเฟ่นไฮม์', aliases: ['hoffenheim', 'tsg hoffenheim', 'ฮอฟเฟ่นไฮม์', 'ฮอฟเฟนไฮม์'] },
+  { en: 'Mainz 05', thai: 'ไมนซ์ 05', aliases: ['mainz', 'mainz 05', '1. fsv mainz 05', 'ไมนซ์', 'ไมนซ์ 05'] },
+  { en: 'FC Augsburg', thai: 'เอาก์สบวร์ก', aliases: ['augsburg', 'fc augsburg', 'เอาก์สบวร์ก'] },
+  { en: 'Union Berlin', thai: 'อูนิโอน เบอร์ลิน', aliases: ['union berlin', '1. fc union berlin', 'อูนิโอน เบอร์ลิน', 'ยูเนี่ยน เบอร์ลิน'] },
+  { en: 'FC Koln', thai: 'โคโลญจน์', aliases: ['koln', 'köln', 'fc koln', '1. fc koln', '1. fc köln', 'fc cologne', 'cologne', 'โคโลญจน์', 'โคโลญ'] },
+  { en: 'Hamburger SV', thai: 'ฮัมบูร์ก', aliases: ['hamburg', 'hamburger sv', 'hsv', 'ฮัมบูร์ก'] },
+  { en: 'Hertha Berlin', thai: 'แฮร์ธ่า เบอร์ลิน', aliases: ['hertha', 'hertha berlin', 'hertha bsc', 'แฮร์ธ่า เบอร์ลิน'] },
+  { en: 'St. Pauli', thai: 'ซังต์ เพาลี', aliases: ['st pauli', 'st. pauli', 'fc st. pauli', 'ซังต์ เพาลี'] },
+  { en: 'Heidenheim', thai: 'ไฮเดนไฮม์', aliases: ['heidenheim', '1. fc heidenheim', 'ไฮเดนไฮม์'] },
+  { en: 'VfL Bochum', thai: 'โบคุ่ม', aliases: ['bochum', 'vfl bochum', 'โบคุ่ม'] },
+
+  // La Liga & Segunda (Spain)
+  { en: 'Real Madrid', thai: 'เรอัล มาดริด', aliases: ['real madrid', 'เรอัล มาดริด', 'เรอัลมาดริด'] },
+  { en: 'Barcelona', thai: 'บาร์เซโลน่า', aliases: ['barcelona', 'fc barcelona', 'บาร์เซโลน่า', 'บาร์เซโลนา'] },
+  { en: 'Atletico Madrid', thai: 'แอตเลติโก มาดริด', aliases: ['atletico madrid', 'atlético madrid', 'แอตเลติโก มาดริด', 'แอตฯ มาดริด'] },
+  { en: 'Athletic Club', thai: 'แอธเลติก บิลเบา', aliases: ['athletic club', 'athletic bilbao', 'บิลเบา', 'แอธเลติก บิลเบา'] },
+  { en: 'Real Sociedad', thai: 'เรอัล โซเซียดาด', aliases: ['real sociedad', 'โซเซียดาด', 'เรอัล โซเซียดาด'] },
+  { en: 'Real Betis', thai: 'เรอัล เบติส', aliases: ['real betis', 'betis', 'เบติส', 'เรอัล เบติส'] },
+  { en: 'Sevilla', thai: 'เซบีย่า', aliases: ['sevilla', 'sevilla fc', 'เซบีย่า', 'เซบีญา'] },
+  { en: 'Valencia', thai: 'บาเลนเซีย', aliases: ['valencia', 'valencia cf', 'บาเลนเซีย'] },
+  { en: 'Espanyol', thai: 'เอสปันญ่อล', aliases: ['espanyol', 'rcd espanyol', 'อัสปัญญ็อล', 'เอสปันญ่อล', 'เอสปันญอล'] },
+  { en: 'Osasuna', thai: 'โอซาซูน่า', aliases: ['osasuna', 'ca osasuna', 'โอซาซูนา', 'โอซาซูน่า'] },
+  { en: 'Villarreal', thai: 'บียาร์เรอัล', aliases: ['villarreal', 'villarreal cf', 'บียาร์เรอัล'] },
+  { en: 'Getafe', thai: 'เกตาเฟ่', aliases: ['getafe', 'getafe cf', 'เฆตาเฟ', 'เกตาเฟ่', 'เกตาเฟ'] },
+  { en: 'Levante', thai: 'เลบันเต้', aliases: ['levante', 'levante ud', 'เลบันเต อูเด', 'เลบันเต้', 'เลบันเต'] },
+  { en: 'Celta Vigo', thai: 'เซลต้า บีโก้', aliases: ['celta vigo', 'celta', 'เซลต้า บีโก้', 'เซลตา บีโก'] },
+  { en: 'Girona', thai: 'คิโรน่า', aliases: ['girona', 'girona fc', 'คิโรน่า', 'จิโรน่า'] },
+  { en: 'Mallorca', thai: 'มายอร์ก้า', aliases: ['mallorca', 'rcd mallorca', 'มายอร์ก้า', 'มัลยอร์ก้า'] },
+  { en: 'Rayo Vallecano', thai: 'ราโย่ บาเยกาโน่', aliases: ['rayo vallecano', 'ราโย่ บาเยกาโน่', 'ราโย บาเยกาโน'] },
+  { en: 'Alaves', thai: 'อลาเบส', aliases: ['alaves', 'alavés', 'deportivo alaves', 'อลาเบส'] },
+  { en: 'Las Palmas', thai: 'ลาส พัลมาส', aliases: ['las palmas', 'ud las palmas', 'ลาส พัลมาส'] },
+  { en: 'Elche', thai: 'เอลเช่', aliases: ['elche', 'elche cf', 'เอลเช่'] },
+
+  // Serie A & Serie B (Italy)
+  { en: 'AC Milan', thai: 'เอซี มิลาน', aliases: ['ac milan', 'milan', 'มิลาน', 'เอซี มิลาน'] },
+  { en: 'Inter Milan', thai: 'อินเตอร์ มิลาน', aliases: ['inter', 'inter milan', 'internazionale', 'อินเตอร์', 'อินเตอร์ มิลาน'] },
+  { en: 'Juventus', thai: 'ยูเวนตุส', aliases: ['juventus', 'ยูเวนตุส'] },
+  { en: 'Napoli', thai: 'นาโปลี', aliases: ['napoli', 'ssc napoli', 'นาโปลี'] },
+  { en: 'Atalanta', thai: 'อตาลันต้า', aliases: ['atalanta', 'atalanta bc', 'อตาลันต้า', 'อตาลันตา'] },
+  { en: 'AS Roma', thai: 'โรม่า', aliases: ['roma', 'as roma', 'โรม่า', 'โรมา'] },
+  { en: 'Lazio', thai: 'ลาซิโอ', aliases: ['lazio', 'ss lazio', 'ลาซิโอ'] },
+  { en: 'Fiorentina', thai: 'ฟิออเรนติน่า', aliases: ['fiorentina', 'acf fiorentina', 'ฟีออเรนตีนา', 'ฟิออเรนติน่า', 'ฟิออเรนตินา'] },
+  { en: 'Bologna', thai: 'โบโลญญ่า', aliases: ['bologna', 'bologna 1909', 'bologna fc', 'โบโลญญา 1909', 'โบโลญญา', 'โบโลญญ่า'] },
+  { en: 'Como', thai: 'โคโม่', aliases: ['como', 'como 1907', 'โคโม', 'โคโม่'] },
+  { en: 'Venezia', thai: 'เวเนเซีย', aliases: ['venezia', 'venezia fc', 'เวเนเซีย'] },
+  { en: 'Monza', thai: 'มอนซ่า', aliases: ['monza', 'ac monza', 'monza 1912', 'มอนซ่า 1912', 'มอนซ่า'] },
+  { en: 'Genoa', thai: 'เจนัว', aliases: ['genoa', 'genoa cfc', 'เจนัว'] },
+  { en: 'Udinese', thai: 'อูดิเนเซ่', aliases: ['udinese', 'udinese calcio', 'อูดีเนเซกัลโช', 'อูดีเนเซ่', 'อูดิเนเซ่'] },
+  { en: 'Torino', thai: 'โตริโน่', aliases: ['torino', 'torino fc', 'โตริโน่', 'โตริโน'] },
+  { en: 'Cagliari', thai: 'กายารี่', aliases: ['cagliari', 'กายารี่', 'กายารี'] },
+  { en: 'Parma', thai: 'ปาร์ม่า', aliases: ['parma', 'parma calcio', 'ปาร์ม่า', 'ปาร์มา'] },
+  { en: 'Sassuolo', thai: 'ซาสซูโอโล่', aliases: ['sassuolo', 'ซาสซูโอโล่'] },
+  { en: 'Hellas Verona', thai: 'เวโรน่า', aliases: ['verona', 'hellas verona', 'เวโรน่า'] },
+  { en: 'Empoli', thai: 'เอ็มโปลี', aliases: ['empoli', 'เอ็มโปลี'] },
+  { en: 'Lecce', thai: 'เลชเช่', aliases: ['lecce', 'เลชเช่'] },
+
+  // Ligue 1 (France)
+  { en: 'Paris Saint-Germain', thai: 'ปารีส แซงต์-แชร์กแมง', aliases: ['psg', 'paris saint-germain', 'paris sg', 'เปแอสเช', 'ปารีส แซงต์-แชร์กแมง'] },
+  { en: 'Marseille', thai: 'มาร์กเซย', aliases: ['marseille', 'olympique marseille', 'มาร์กเซย'] },
+  { en: 'Lyon', thai: 'ลียง', aliases: ['lyon', 'olympique lyonnais', 'ลียง'] },
+  { en: 'AS Monaco', thai: 'โมนาโก', aliases: ['monaco', 'as monaco', 'โมนาโก'] },
+  { en: 'Lille', thai: 'ลีลล์', aliases: ['lille', 'losc lille', 'ลีลล์'] },
+  { en: 'OGC Nice', thai: 'นีซ', aliases: ['nice', 'ogc nice', 'นีซ'] },
+  { en: 'RC Lens', thai: 'ล็องส์', aliases: ['lens', 'rc lens', 'ล็องส์'] },
+  { en: 'Rennes', thai: 'แรนส์', aliases: ['rennes', 'stade rennais', 'แรนส์'] },
+  { en: 'Strasbourg', thai: 'สตราส์บูร์ก', aliases: ['strasbourg', 'สตราส์บูร์ก'] },
+  { en: 'Nantes', thai: 'น็องต์', aliases: ['nantes', 'fc nantes', 'น็องต์'] },
+  { en: 'Toulouse', thai: 'ตูลูส', aliases: ['toulouse', 'ตูลูส'] },
+
+  // Eredivisie / Scotland / Portugal / Turkey
+  { en: 'Ajax', thai: 'อาแจ็กซ์', aliases: ['ajax', 'afc ajax', 'อาแจ็กซ์'] },
+  { en: 'PSV Eindhoven', thai: 'พีเอสวี ไอนด์โฮเฟ่น', aliases: ['psv', 'psv eindhoven', 'พีเอสวี'] },
+  { en: 'Feyenoord', thai: 'เฟเยนูร์ด', aliases: ['feyenoord', 'เฟเยนูร์ด'] },
+  { en: 'FC Twente', thai: 'ทเวนเต้', aliases: ['twente', 'fc twente', 'ทเวนเต้'] },
+  { en: 'AZ Alkmaar', thai: 'อาแซด อัลค์มาร์', aliases: ['az alkmaar', 'alkmaar', 'อาแซด อัลค์มาร์'] },
+  { en: 'FC Utrecht', thai: 'อูเทร็คท์', aliases: ['utrecht', 'fc utrecht', 'อูเทร็คท์'] },
+  { en: 'SC Heerenveen', thai: 'ฮีเรนวีน', aliases: ['heerenveen', 'sc heerenveen', 'ฮีเรนวีน'] },
+  { en: 'SC Cambuur', thai: 'คัมบูร์', aliases: ['cambuur', 'sc cambuur', 'คัมบูร์'] },
+  { en: 'FC Groningen', thai: 'โกรนิงเก้น', aliases: ['groningen', 'fc groningen', 'โกรนิงเก้น'] },
+  { en: 'Celtic', thai: 'เซลติก', aliases: ['celtic', 'เซลติก'] },
+  { en: 'Rangers', thai: 'เรนเจอร์ส', aliases: ['rangers', 'เรนเจอร์ส'] },
+  { en: 'St. Mirren', thai: 'เซนต์ เมียร์เรน', aliases: ['st mirren', 'st. mirren', 'เซนต์ เมียร์เรน'] },
+  { en: 'Falkirk', thai: 'ฟัลเคิร์ก', aliases: ['falkirk', 'ฟัลเคิร์ก'] },
+  { en: 'Benfica', thai: 'เบนฟิก้า', aliases: ['benfica', 'sl benfica', 'เบนฟิก้า'] },
+  { en: 'FC Porto', thai: 'ปอร์โต้', aliases: ['porto', 'fc porto', 'ปอร์โต้'] },
+  { en: 'Sporting CP', thai: 'สปอร์ติ้ง ลิสบอน', aliases: ['sporting', 'sporting cp', 'sporting lisbon', 'สปอร์ติ้ง', 'สปอร์ติ้ง ลิสบอน'] },
+  { en: 'Galatasaray', thai: 'กาลาตาซาราย', aliases: ['galatasaray', 'กาลาตาซาราย'] },
+  { en: 'Fenerbahce', thai: 'เฟเนร์บาห์เช่', aliases: ['fenerbahce', 'fenerbahçe', 'เฟเนร์บาห์เช่'] },
+  { en: 'Besiktas', thai: 'เบซิคตัส', aliases: ['besiktas', 'beşiktaş', 'เบซิคตัส'] },
+];
+
+const CLUB_ALIAS_INDEX: Map<string, CanonicalClubEntry> = (() => {
+  const map = new Map<string, CanonicalClubEntry>();
+  const keyOf = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  for (const entry of CANONICAL_FOOTBALL_CLUBS) {
+    map.set(keyOf(entry.en), entry);
+    map.set(keyOf(entry.thai), entry);
+    for (const a of entry.aliases) {
+      map.set(keyOf(a), entry);
+    }
+  }
+  return map;
+})();
+
+function normalizeLookupKey(raw: string): string {
+  return String(raw || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function hasThaiChars(text: string): boolean {
+  return /[\u0E00-\u0E7F]/.test(text);
+}
+
+function stripTrailingParentheticalEnglish(text: string): { base: string; parenEn: string } {
+  const cleaned = String(text || '').replace(/\s+/g, ' ').trim();
+  // Repeatedly peel trailing parenthetical English blocks like "ชาลเก้ 04 (Schalke 04)"
+  const match = cleaned.match(/^(.+?)\s*\(([A-Za-z0-9 .,'&\-/]+)\)\s*$/);
+  if (match) {
+    const base = match[1].trim();
+    const parenEn = match[2].trim();
+    // Avoid peeling numeric period markers like "(P1)" or "(U21)" when no Thai precedes
+    if (hasThaiChars(base) && !/^(P[123]|1st|2nd|3rd)$/i.test(parenEn)) {
+      return { base, parenEn };
+    }
+  }
+  return { base: cleaned, parenEn: '' };
+}
+
+/**
+ * Normalizes a scanned or stored football club name into:
+ *   - en: clean official English club name (for 100% accurate ESPN & Gemini Search matching)
+ *   - thai: clean standard Thai club name (without duplicate parentheses)
+ *   - displayThaiWithEn: "ชื่อไทยมาตรฐาน (Standard English)" e.g. "ชาลเก้ 04 (Schalke 04)"
+ */
+export function normalizeTotoClubPair(
+  rawEn?: string,
+  rawThai?: string
+): { en: string; thai?: string; displayThaiWithEn: string } {
+  const peeledThai = stripTrailingParentheticalEnglish(rawThai || '');
+  const peeledEn = stripTrailingParentheticalEnglish(rawEn || '');
+
+  let enCandidate = (peeledEn.parenEn || peeledEn.base || peeledThai.parenEn || '').replace(/\s+/g, ' ').trim();
+  let thaiCandidate = (peeledThai.base || '').replace(/\s+/g, ' ').trim();
+
+  // If rawEn accidentally received Thai text, move it to thaiCandidate
+  if (enCandidate && hasThaiChars(enCandidate) && !thaiCandidate) {
+    thaiCandidate = enCandidate;
+    enCandidate = peeledThai.parenEn || '';
+  }
+
+  // Exact alias match on English or Thai name -> snap to official canonical club names
+  const byEn = enCandidate ? CLUB_ALIAS_INDEX.get(normalizeLookupKey(enCandidate)) : undefined;
+  const byThai = thaiCandidate ? CLUB_ALIAS_INDEX.get(normalizeLookupKey(thaiCandidate)) : undefined;
+  const canonical = byEn || byThai;
+
+  const finalEn = canonical
+    ? canonical.en
+    : (enCandidate && !hasThaiChars(enCandidate) ? enCandidate : peeledThai.parenEn || thaiCandidate || 'Unknown Club').trim();
+
+  const finalThaiBase = canonical
+    ? canonical.thai
+    : hasThaiChars(thaiCandidate)
+    ? thaiCandidate
+    : undefined;
+
+  const displayThaiWithEn =
+    finalThaiBase && finalEn && !hasThaiChars(finalEn) && finalThaiBase.toLowerCase() !== finalEn.toLowerCase()
+      ? `${finalThaiBase} (${finalEn})`
+      : finalThaiBase || finalEn;
+
+  return {
+    en: finalEn,
+    thai: finalThaiBase,
+    displayThaiWithEn,
+  };
+}
+
+/**
+ * Formats a single club name cleanly for Telegram & UI as "ชาลเก้ 04 (Schalke 04)"
+ * without ever duplicating parentheses.
+ */
+export function formatTotoTeamLabel(enName?: string, thaiName?: string): string {
+  return normalizeTotoClubPair(enName, thaiName).displayThaiWithEn;
+}
+
+/**
+ * Formats a full match pairing cleanly as "ทีมเหย้า (Home En) vs ทีมเยือน (Away En)".
+ */
+export function formatTotoMatchPairLabel(m: {
+  homeTeam: string;
+  awayTeam: string;
+  homeTeamThai?: string;
+  awayTeamThai?: string;
+}): string {
+  return `${formatTotoTeamLabel(m.homeTeam, m.homeTeamThai)} vs ${formatTotoTeamLabel(m.awayTeam, m.awayTeamThai)}`;
+}
+
+/**
+ * Syncs Value Pick strictly with the user's Main Ticket Selection (and Reduced System sets if active).
+ * Guarantees that Telegram Value Pick highlights & "+VP" tags NEVER show an unpicked / opposite outcome!
+ */
+export function getSyncedValuePickOutcome(
+  match: TotoAnalyzedMatch,
+  pickedOutcomes: TotoOutcome[],
+  reducedPlanSets?: ReducedTicketSet[],
+  matchPosIdx?: number
+): TotoOutcome | null {
+  const baseAllowed = Array.from(new Set(pickedOutcomes));
+  if (baseAllowed.length === 0) return null;
+
+  // When a Reduced System plan is active, also ensure at least one ticket set actually bets that outcome
+  const allowed =
+    reducedPlanSets && reducedPlanSets.length > 0 && typeof matchPosIdx === 'number'
+      ? baseAllowed.filter((o) => reducedPlanSets.some((s) => s.picks[matchPosIdx] === o))
+      : baseAllowed;
+
+  if (allowed.length === 0) return null;
+
+  const qualifying = allowed
+    .filter((o) => match.probs[o] >= 0.22 && (match.edgePct[o] >= 2.0 || match.valueIndex[o] >= 1.07))
+    .sort((a, b) => match.edgePct[b] - match.edgePct[a] || match.valueIndex[b] - match.valueIndex[a]);
+
+  return qualifying[0] || null;
+}
+
 /**
  * Formats a mobile-friendly HTML / plain-text 1xBet TOTO report containing:
  *   1. Draw summary (Draw №, Jackpot, Close Time, Cost)
  *   2. Top-4 Dynamic Bankers (🔒 ตัวยืนหลัก)
- *   3. Top Value Picks (💎 โอกาสแท้ > พูล 1xBet)
+ *   3. Top Value Picks synced strictly with Main Selection (💎 โอกาสแท้ > พูล 1xBet)
  *   4. Monte Carlo 15,000-trial Win Probability (🎲 P(>=9), P(>=11), Expected Hits)
- *   5. Complete 1..14/15 Match Summary + All Ready-to-Bet Reduced System Sets (🎟️)
+ *   5. Complete 1..14/15 Match Summary (with standard bilingual club names) + Quick-Tap Slip Format (⚡)
  */
 export function formatTotoTicketText(params: {
   mode: TotoMode;
@@ -1605,150 +1908,175 @@ export function formatTotoTicketText(params: {
   const code = (s: string) => (html ? `<code>${s}</code>` : `[${s}]`);
   const esc = (s: string) => (html ? escapeTelegramHtml(s) : String(s ?? ''));
 
-  const pairName = (m: TotoAnalyzedMatch) =>
-    m.homeTeamThai && m.awayTeamThai
-      ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
-      : `${m.homeTeam} vs ${m.awayTeam}`;
+  const pairNameFull = (m: TotoAnalyzedMatch) => formatTotoMatchPairLabel(m);
+  const pairNameShort = (m: TotoAnalyzedMatch) => {
+    const h = normalizeTotoClubPair(m.homeTeam, m.homeTeamThai);
+    const a = normalizeTotoClubPair(m.awayTeam, m.awayTeamThai);
+    return `${h.thai || h.en} vs ${a.thai || a.en}`;
+  };
 
-  // 1. Top-4 Dynamic Bankers section
-  const bankers = matches
-    .filter((m) => m.isDynamicBanker)
-    .sort((a, bMatch) => a.bankerRank - bMatch.bankerRank);
-
-  const bankerLines = bankers.map((m) => {
-    const pick = m.recommendedSingle;
-    const pct = (m.probs[pick] * 100).toFixed(0);
-    return `  ${m.bankerRank}) ข้อ ${String(m.index).padStart(2, '0')} ${esc(pairName(m))} → ${code(pick)} (${pct}%)`;
-  });
-
-  // 2. Top Value Picks section (True % > Pool % with strongest edge)
-  const valuePicks = matches
-    .filter((m) => m.valuePickOutcome !== null)
-    .sort((a, bMatch) => {
-      const ea = a.valuePickOutcome ? a.edgePct[a.valuePickOutcome] : 0;
-      const eb = bMatch.valuePickOutcome ? bMatch.edgePct[bMatch.valuePickOutcome] : 0;
-      return eb - ea;
-    })
-    .slice(0, 5);
-
-  const valuePickLines = valuePicks.map((m) => {
-    const vp = m.valuePickOutcome!;
-    const trueP = (m.probs[vp] * 100).toFixed(0);
-    const poolP = Math.round(m.publicPool[vp] * 100);
-    const edge = m.edgePct[vp].toFixed(1);
-    return `  • ข้อ ${String(m.index).padStart(2, '0')} ${esc(pairName(m))} → ${code(vp)} (แท้ ${trueP}% vs พูล ${poolP}% | +${edge}%)`;
-  });
-
-  // 3. Per-match compact overview (keeps message crisp and well under Telegram's 4,096-char cap)
-  const matchLines = matches.map((m, idx) => {
+  // Precompute synced Value Pick for every match against Main Selection + active Reduced Plan sets
+  const syncedVpByMatchId = new Map<string, TotoOutcome | null>();
+  matches.forEach((m, idx) => {
     const picked = sortOutcomesCanonical(selections[m.id] || [m.recommendedSingle]);
-    const pickStr = formatOutcomeCode(picked);
-    const covPct = (picked.reduce((acc, o) => acc + m.probs[o], 0) * 100).toFixed(0);
-    const tag = m.isDynamicBanker
-      ? ` ★ยืน#${m.bankerRank}`
-      : !m.bankerEligible
-      ? ` 🚫${m.isHockeyPeriod ? 'ฮอกกี้' : 'บอลถ้วย'}`
-      : m.isCoreMatch
-      ? ` ◆Core`
-      : m.valuePickOutcome
-      ? ` +VP:${m.valuePickOutcome}`
-      : '';
-    return `${String(idx + 1).padStart(2, '0')}. ${esc(pairName(m))} → ${code(pickStr)} (${covPct}%)${tag}`;
+    const syncedVp = getSyncedValuePickOutcome(m, picked, reducedPlan?.sets, idx);
+    syncedVpByMatchId.set(m.id, syncedVp);
   });
 
-  // 4. Smart Skip Threshold check (< 45% Monte Carlo chance of hitting >= 9 matches)
-  const effectiveMinPrizePct = reducedPlan ? reducedPlan.unionMinPrizeProbPct : dist.minPrizeProbPct;
-  const isHighRiskRound = effectiveMinPrizePct < SMART_SKIP_THRESHOLD_PCT;
-  const smartSkipTopBlock = isHighRiskRound
-    ? [
-        `⚠️ ${b('งวดความเสี่ยงสูง (ไม่แนะนำให้ลงเต็มงบ)')}`,
-        `📉 โอกาสติดรางวัล ≥${dist.minPrizeHits} คู่จาก Monte Carlo เพียง ${b(`${effectiveMinPrizePct.toFixed(1)}%`)} (${esc(`< ${SMART_SKIP_THRESHOLD_PCT}%`)})`,
-        `💡 แนะนำให้ลดงบเหลือเพียง ${b('1 ชุด')} (กดเฉพาะชุดที่ 01 แกนหลัก) เพื่อรักษาทุน!`,
-        `━━━━━━━━━━━━━━━━━━━━`,
-      ]
-    : [];
+  const buildReportBody = (useBilingualInSummary: boolean): string => {
+    const labelFor = (m: TotoAnalyzedMatch) => (useBilingualInSummary ? pairNameFull(m) : pairNameShort(m));
 
-  // 5. Monte Carlo Win Probability & Core-Heavy Wheeling block
-  const midK = mode === 'FREE_TOTO_12' ? 10 : 11;
-  const mcBlock = reducedPlan
-    ? [
-        `🎲 ${b('โอกาสชนะจาก Monte Carlo (15,000 รอบ • Core-Heavy Wheeling):')}`,
-        `  • ติดรางวัล ≥${dist.minPrizeHits}/${dist.matchCount} คู่ (อย่างน้อย 1 ชุด): ${b(`${reducedPlan.unionMinPrizeProbPct.toFixed(1)}%`)}`,
-        `  • ลุ้นระดับสูง ≥${midK}/${dist.matchCount} คู่: ${b(`${reducedPlan.unionMidTierProbPct.toFixed(1)}%`)}`,
-        `  • คาดหวังเข้าเป้าสูงสุด: ${b(`${reducedPlan.bestExpectedHits.toFixed(2)}/${dist.matchCount} คู่`)}`,
-        `  • เกาะกลุ่มแกนหลัก Core ${reducedPlan.coreIndices.length} คู่ (ข้อ ${reducedPlan.coreIndices.join(',')}): ${b(`ขั้นต่ำ ${reducedPlan.coreMinAgreementPct.toFixed(0)}% / เฉลี่ย ${reducedPlan.coreAvgAgreementPct.toFixed(0)}%`)} (เกณฑ์ ≥75%)`,
-      ]
-    : [
-        `🎲 ${b('โอกาสชนะจาก Exact DP / Monte Carlo:')}`,
-        `  • ติดรางวัล ≥${dist.minPrizeHits}/${dist.matchCount} คู่: ${b(`${dist.minPrizeProbPct.toFixed(1)}%`)}`,
-        `  • ลุ้นระดับสูง ≥${midK}/${dist.matchCount} คู่: ${b(`${dist.midTierProbPct.toFixed(1)}%`)}`,
-        `  • คาดหวังเข้าเป้า: ${b(`${dist.expectedHits.toFixed(2)}/${dist.matchCount} คู่`)}`,
-      ];
+    // 1. Top-4 Dynamic Bankers section
+    const bankers = matches
+      .filter((m) => m.isDynamicBanker)
+      .sort((a, bMatch) => a.bankerRank - bMatch.bankerRank);
 
-  // Strict Banker Filter exclusion note (when hockey periods or cup matches were blocked from Bankers)
-  const excludedBankers = matches.filter((m) => !m.bankerEligible && m.bankerExcludedReason);
-  const excludedBankerLine =
-    excludedBankers.length > 0
-      ? `🚫 ตัดออกจากตัวยืน (Strict Filter): ข้อ ${excludedBankers.map((m) => `${String(m.index).padStart(2, '0')}(${esc(m.isHockeyPeriod ? 'ฮอกกี้ P1–P3' : 'บอลถ้วย')})`).join(', ')}`
-      : null;
+    const bankerLines = bankers.map((m) => {
+      const pick = m.recommendedSingle;
+      const pct = (m.probs[pick] * 100).toFixed(0);
+      return `  ${m.bankerRank}) ข้อ ${String(m.index).padStart(2, '0')} ${esc(labelFor(m))} → ${code(pick)} (${pct}%)`;
+    });
 
-  // 6. Quick-Tap Slip Format (สรุปรหัสกดโพยด่วน) at the VERY BOTTOM for fast mobile betting
-  const quickTapLines: string[] = reducedPlan
-    ? [
-        `━━━━━━━━━━━━━━━━━━━━`,
-        `⚡ ${b(`สรุปรหัสกดโพยด่วน (${matches.length} คู่ • ${reducedPlan.setCount} ชุด • Core ≥75% • โควตาเสมอ ${reducedPlan.drawQuotaEnforced ? '3–4X' : 'อิสระ'}):`)}`,
-        ...reducedPlan.sets.map(
-          (s) => `ชุด ${String(s.setNumber).padStart(2, '0')}: ${code(s.codeString)}`
-        ),
-      ]
-    : [
-        `━━━━━━━━━━━━━━━━━━━━`,
-        `⚡ ${b(`สรุปรหัสกดโพยด่วน (${matches.length} คู่):`)}`,
-        `ชุด 01: ${code(
-          matches
-            .map((m) => formatOutcomeCode(sortOutcomesCanonical(selections[m.id] || [m.recommendedSingle])))
-            .join('-')
-        )}`,
-      ];
+    // 2. Top Value Picks section — STRICTLY synced with Main Ticket Selection (never shows unpicked/opposite outcomes!)
+    const valuePicks = matches
+      .map((m) => ({ match: m, vp: syncedVpByMatchId.get(m.id) || null }))
+      .filter((item): item is { match: TotoAnalyzedMatch; vp: TotoOutcome } => item.vp !== null)
+      .sort((a, bItem) => {
+        const ea = a.match.edgePct[a.vp];
+        const eb = bItem.match.edgePct[bItem.vp];
+        return eb - ea || bItem.match.valueIndex[bItem.vp] - a.match.valueIndex[a.vp];
+      })
+      .slice(0, 5);
 
-  const drawMetaParts: string[] = [];
-  if (drawNumber) drawMetaParts.push(`งวด ${b(esc(`№ ${drawNumber}`))}`);
-  if (jackpotThb) drawMetaParts.push(`แจ็กพอต ${b(esc(jackpotThb))}`);
-  if (closesAtThai) drawMetaParts.push(`ปิดรับ ${b(esc(closesAtThai))}`);
+    const valuePickLines = valuePicks.map(({ match: m, vp }) => {
+      const trueP = (m.probs[vp] * 100).toFixed(0);
+      const poolP = Math.round(m.publicPool[vp] * 100);
+      const edge = m.edgePct[vp].toFixed(1);
+      return `  • ข้อ ${String(m.index).padStart(2, '0')} ${esc(labelFor(m))} → ${code(vp)} (แท้ ${trueP}% vs พูล ${poolP}% | +${edge}%)`;
+    });
 
-  const costLine = reducedPlan
-    ? `💰 แผนลดรูป: ${b(`${reducedPlan.setCount} ชุด × ${reducedPlan.stakePerSet} ฿ = ${reducedPlan.totalCost.toLocaleString()} ฿`)}${isHighRiskRound && reducedPlan.setCount > 1 ? ` (แนะนำลดเหลือ 1 ชุด = ${reducedPlan.stakePerSet} ฿)` : ''}`
-    : mode === 'FREE_TOTO_12'
-    ? `💰 โพยฟรี 1xTOTO (12 คู่ • 1 หน้าต่อคู่ • เสมอ ${dist.drawPickCount} คู่)`
-    : `💰 งบโพยหลัก: ${b(`${dist.combinations} ชุด × ${stakePerCombo} ฿ = ${totalCost.toLocaleString()} ฿`)} (เสมอ ${dist.drawPickCount} คู่)`;
+    // 3. Per-match complete overview (always shows normalized Thai + English club names)
+    const matchLines = matches.map((m, idx) => {
+      const picked = sortOutcomesCanonical(selections[m.id] || [m.recommendedSingle]);
+      const pickStr = formatOutcomeCode(picked);
+      const covPct = (picked.reduce((acc, o) => acc + m.probs[o], 0) * 100).toFixed(0);
+      const syncedVp = syncedVpByMatchId.get(m.id);
+      const tag = m.isDynamicBanker
+        ? ` ★ยืน#${m.bankerRank}`
+        : !m.bankerEligible
+        ? ` 🚫${m.isHockeyPeriod ? 'ฮอกกี้' : 'บอลถ้วย'}`
+        : m.isCoreMatch
+        ? ` ◆Core`
+        : syncedVp
+        ? ` +VP:${syncedVp}`
+        : '';
+      return `${String(idx + 1).padStart(2, '0')}. ${esc(pairNameFull(m))} → ${code(pickStr)} (${covPct}%)${tag}`;
+    });
 
-  return [
-    ...smartSkipTopBlock,
-    ...(reminderHeadline ? [`⏰ ${b(esc(reminderHeadline))}`, ``] : []),
-    `🎯 ${b(`[ScorePulse TOTO v3.1] ${esc(cfg.shortTitle)}`)}`,
-    `━━━━━━━━━━━━━━━━━━━━`,
-    ...(drawMetaParts.length > 0 ? [`📅 ${drawMetaParts.join(' • ')}`] : []),
-    `⚙️ สูตร: ${b(esc(stratLabel))} (Market-Anchored ±7% • Strict Banker • Core-Heavy)`,
-    costLine,
-    ``,
-    ...mcBlock,
-    ...(bankerLines.length > 0
+    // 4. Smart Skip Threshold check (< 45% Monte Carlo chance of hitting >= 9 matches)
+    const effectiveMinPrizePct = reducedPlan ? reducedPlan.unionMinPrizeProbPct : dist.minPrizeProbPct;
+    const isHighRiskRound = effectiveMinPrizePct < SMART_SKIP_THRESHOLD_PCT;
+    const smartSkipTopBlock = isHighRiskRound
       ? [
-          ``,
-          `🔒 ${b(`ตัวยืนหลักฟุตบอลลีกเท่านั้น (${bankerLines.length} Strict Bankers):`)}`,
-          ...bankerLines,
-          ...(excludedBankerLine ? [excludedBankerLine] : []),
+          `⚠️ ${b('งวดความเสี่ยงสูง (ไม่แนะนำให้ลงเต็มงบ)')}`,
+          `📉 โอกาสติดรางวัล ≥${dist.minPrizeHits} คู่จาก Monte Carlo เพียง ${b(`${effectiveMinPrizePct.toFixed(1)}%`)} (${esc(`< ${SMART_SKIP_THRESHOLD_PCT}%`)})`,
+          `💡 แนะนำให้ลดงบเหลือเพียง ${b('1 ชุด')} (กดเฉพาะชุดที่ 01 แกนหลัก) เพื่อรักษาทุน!`,
+          `━━━━━━━━━━━━━━━━━━━━`,
         ]
-      : excludedBankerLine
-      ? [``, excludedBankerLine]
-      : []),
-    ...(valuePickLines.length > 0 ? [``, `💎 ${b(esc('คู่ Value Pick (โอกาสแท้ > พูล 1xBet):'))}`, ...valuePickLines] : []),
-    ``,
-    `📋 ${b(`สรุปครบทุกคู่ (${matches.length} คู่):`)}`,
-    ...matchLines,
-    `★ยืน = ตัวยืนลีก | ◆Core = แกนหลัก 9 คู่ (≥75%) | แตะรหัสด้านล่างเพื่อคัดลอก`,
-    ...quickTapLines,
-  ].join('\n');
+      : [];
+
+    // 5. Monte Carlo Win Probability & Core-Heavy Wheeling block
+    const midK = mode === 'FREE_TOTO_12' ? 10 : 11;
+    const mcBlock = reducedPlan
+      ? [
+          `🎲 ${b('โอกาสชนะจาก Monte Carlo (15,000 รอบ • Core-Heavy Wheeling):')}`,
+          `  • ติดรางวัล ≥${dist.minPrizeHits}/${dist.matchCount} คู่ (อย่างน้อย 1 ชุด): ${b(`${reducedPlan.unionMinPrizeProbPct.toFixed(1)}%`)}`,
+          `  • ลุ้นระดับสูง ≥${midK}/${dist.matchCount} คู่: ${b(`${reducedPlan.unionMidTierProbPct.toFixed(1)}%`)}`,
+          `  • คาดหวังเข้าเป้าสูงสุด: ${b(`${reducedPlan.bestExpectedHits.toFixed(2)}/${dist.matchCount} คู่`)}`,
+          `  • เกาะกลุ่มแกนหลัก Core ${reducedPlan.coreIndices.length} คู่ (ข้อ ${reducedPlan.coreIndices.join(',')}): ${b(`ขั้นต่ำ ${reducedPlan.coreMinAgreementPct.toFixed(0)}% / เฉลี่ย ${reducedPlan.coreAvgAgreementPct.toFixed(0)}%`)} (เกณฑ์ ≥75%)`,
+        ]
+      : [
+          `🎲 ${b('โอกาสชนะจาก Exact DP / Monte Carlo:')}`,
+          `  • ติดรางวัล ≥${dist.minPrizeHits}/${dist.matchCount} คู่: ${b(`${dist.minPrizeProbPct.toFixed(1)}%`)}`,
+          `  • ลุ้นระดับสูง ≥${midK}/${dist.matchCount} คู่: ${b(`${dist.midTierProbPct.toFixed(1)}%`)}`,
+          `  • คาดหวังเข้าเป้า: ${b(`${dist.expectedHits.toFixed(2)}/${dist.matchCount} คู่`)}`,
+        ];
+
+    // Strict Banker Filter exclusion note (when hockey periods or cup matches were blocked from Bankers)
+    const excludedBankers = matches.filter((m) => !m.bankerEligible && m.bankerExcludedReason);
+    const excludedBankerLine =
+      excludedBankers.length > 0
+        ? `🚫 ตัดออกจากตัวยืน (Strict Filter): ข้อ ${excludedBankers.map((m) => `${String(m.index).padStart(2, '0')}(${esc(m.isHockeyPeriod ? 'ฮอกกี้ P1–P3' : 'บอลถ้วย')})`).join(', ')}`
+        : null;
+
+    // 6. Quick-Tap Slip Format (สรุปรหัสกดโพยด่วน) at the VERY BOTTOM for fast mobile betting
+    const quickTapLines: string[] = reducedPlan
+      ? [
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `⚡ ${b(`สรุปรหัสกดโพยด่วน (${matches.length} คู่ • ${reducedPlan.setCount} ชุด • Core ≥75% • โควตาเสมอ ${reducedPlan.drawQuotaEnforced ? '3–4X' : 'อิสระ'}):`)}`,
+          ...reducedPlan.sets.map(
+            (s) => `ชุด ${String(s.setNumber).padStart(2, '0')}: ${code(s.codeString)}`
+          ),
+        ]
+      : [
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `⚡ ${b(`สรุปรหัสกดโพยด่วน (${matches.length} คู่):`)}`,
+          `ชุด 01: ${code(
+            matches
+              .map((m) => formatOutcomeCode(sortOutcomesCanonical(selections[m.id] || [m.recommendedSingle])))
+              .join('-')
+          )}`,
+        ];
+
+    const drawMetaParts: string[] = [];
+    if (drawNumber) drawMetaParts.push(`งวด ${b(esc(`№ ${drawNumber}`))}`);
+    if (jackpotThb) drawMetaParts.push(`แจ็กพอต ${b(esc(jackpotThb))}`);
+    if (closesAtThai) drawMetaParts.push(`ปิดรับ ${b(esc(closesAtThai))}`);
+
+    const costLine = reducedPlan
+      ? `💰 แผนลดรูป: ${b(`${reducedPlan.setCount} ชุด × ${reducedPlan.stakePerSet} ฿ = ${reducedPlan.totalCost.toLocaleString()} ฿`)}${isHighRiskRound && reducedPlan.setCount > 1 ? ` (แนะนำลดเหลือ 1 ชุด = ${reducedPlan.stakePerSet} ฿)` : ''}`
+      : mode === 'FREE_TOTO_12'
+      ? `💰 โพยฟรี 1xTOTO (12 คู่ • 1 หน้าต่อคู่ • เสมอ ${dist.drawPickCount} คู่)`
+      : `💰 งบโพยหลัก: ${b(`${dist.combinations} ชุด × ${stakePerCombo} ฿ = ${totalCost.toLocaleString()} ฿`)} (เสมอ ${dist.drawPickCount} คู่)`;
+
+    return [
+      ...smartSkipTopBlock,
+      ...(reminderHeadline ? [`⏰ ${b(esc(reminderHeadline))}`, ``] : []),
+      `🎯 ${b(`[ScorePulse TOTO v3.1] ${esc(cfg.shortTitle)}`)}`,
+      `━━━━━━━━━━━━━━━━━━━━`,
+      ...(drawMetaParts.length > 0 ? [`📅 ${drawMetaParts.join(' • ')}`] : []),
+      `⚙️ สูตร: ${b(esc(stratLabel))} (Market-Anchored ±7% • Strict Banker • Core-Heavy)`,
+      costLine,
+      ``,
+      ...mcBlock,
+      ...(bankerLines.length > 0
+        ? [
+            ``,
+            `🔒 ${b(`ตัวยืนหลักฟุตบอลลีกเท่านั้น (${bankerLines.length} Strict Bankers):`)}`,
+            ...bankerLines,
+            ...(excludedBankerLine ? [excludedBankerLine] : []),
+          ]
+        : excludedBankerLine
+        ? [``, excludedBankerLine]
+        : []),
+      ...(valuePickLines.length > 0
+        ? [``, `💎 ${b(esc('คู่ Value Pick (ตรงหน้าโพยหลัก • โอกาสแท้ > พูล 1xBet):'))}`, ...valuePickLines]
+        : []),
+      ``,
+      `📋 ${b(`สรุปครบทุกคู่ (${matches.length} คู่):`)}`,
+      ...matchLines,
+      `★ยืน = ตัวยืนลีก | ◆Core = แกนหลัก 9 คู่ (≥75%) | แตะรหัสด้านล่างเพื่อคัดลอก`,
+      ...quickTapLines,
+    ].join('\n');
+  };
+
+  // Prefer full bilingual names everywhere; if 15-match + 16-set exceeds Telegram's 4,096-char cap,
+  // keep full bilingual names in the complete 1..15 match table and shorten only top Banker/VP repeats.
+  const fullBody = buildReportBody(true);
+  if (fullBody.length <= 3950) {
+    return fullBody;
+  }
+  return buildReportBody(false);
 }
 
 /**
@@ -1773,10 +2101,7 @@ export function formatTotoResultReportText(entry: TotoHistoryEntry, html = true)
     const score = evaluated.actualScores?.[m.index];
     const corePick = coreSet?.picks[idx];
     const coreHit = Boolean(res && corePick && res === corePick);
-    const pairLabel =
-      m.homeTeamThai && m.awayTeamThai
-        ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
-        : `${m.homeTeam} vs ${m.awayTeam}`;
+    const pairLabel = formatTotoMatchPairLabel(m);
     const scoreBadge = score ? `${esc(score)} ` : '';
     const bankerTag = m.isDynamicBanker ? ' ★' : '';
     const mark = res ? (coreHit ? '✅' : '❌') : '⏳';
@@ -1821,4 +2146,5 @@ export function formatTotoResultReportText(entry: TotoHistoryEntry, html = true)
     `🤖 ตรวจผลอัตโนมัติ (90-Min FT) โดย ScorePulse Auto-Result Checker`,
   ].join('\n');
 }
+
 
