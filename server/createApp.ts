@@ -916,7 +916,7 @@ export function createApiApp() {
               matches: analyzed,
               mode,
               strategy,
-              setCount: Math.max(4, Math.min(16, reducedSetCount)),
+              setCount: Math.max(1, Math.min(16, reducedSetCount)),
               stakePerSet: stakePerCombo,
               enforceDrawQuota,
             })
@@ -993,7 +993,7 @@ export function createApiApp() {
               matches: nextDay.slate.matches,
               mode,
               strategy,
-              setCount: Math.max(4, Math.min(16, reducedSetCount)),
+              setCount: Math.max(1, Math.min(16, reducedSetCount)),
               stakePerSet: stakePerCombo,
               enforceDrawQuota,
             })

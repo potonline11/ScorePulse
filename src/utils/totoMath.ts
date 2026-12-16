@@ -1,13 +1,13 @@
 /**
- * ScorePulse xG — 1xBet TOTO Quantitative Engine v2.0
+ * ScorePulse xG — 1xBet TOTO Quantitative Engine v3.0 (Core-Heavy Wheeling + Strict Banker Filter + Smart Skip)
  *
  * Institutional-grade pool-betting mathematics:
  *   1. Power-Law De-Vigging + Bayesian PPG & Recency-Weighted Form Blending
  *   2. Real 1xBet Pool Comparison -> Value Pick Detection (P_true > P_pool, Value Index = P_true / P_pool)
- *   3. Dynamic Banker Selection -> ranks all 14/15 matches by confidence margin and selects Top 4 Bankers (1 outcome)
- *   4. Draw Quota Rule -> enforces 3–4 Draws (X) per ticket to match true league football draw frequency (~26–28%)
- *   5. Reduced Wheeling System (8 / 12 / 16 ready-to-bet sets) -> covers 4 Dynamic Bankers + Double-Zone pairs cleanly within budget
- *   6. Exact Poisson-Binomial DP + Seeded Multi-Set Union Simulator for true combined P(>= 9) across reduced sets
+ *   3. Strict Banker Filter -> bans Hockey Periods (P1/P2/P3) & Cup matches from Bankers; selects Top-4 League Football Bankers only
+ *   4. Core-Heavy Wheeling -> identifies Core 9 highest-probability matches and enforces >=75% Core primary consensus on every set
+ *   5. Draw Quota Rule -> enforces 3–4 Draws (X) per ticket while honoring Strict Bankers and Core >=75%
+ *   6. Exact Poisson-Binomial DP + 15,000-Trial Monte Carlo + Smart Skip Threshold (<45% warns high risk & recommends 1 set)
  */
 
 export type TotoMode = 'TOTO_15' | 'TOTO_FOOTBALL_14' | 'FREE_TOTO_12';
@@ -93,8 +93,14 @@ export interface TotoAnalyzedMatch extends TotoRawMatchInput {
   edgePct: Record<TotoOutcome, number>; // (P_true - P_public) * 100 in percentage points
   entropy: number; // Normalized Shannon Entropy 0..1 (lower = more predictable)
   confidenceScore: number; // Composite Banker confidence score for Dynamic Top-4 ranking
-  bankerRank: number; // 1..N (1 = highest confidence across the entire slate)
-  isDynamicBanker: boolean; // true for Top 4 ranked matches across the slate
+  bankerRank: number; // 1..N among eligible league football matches (99 if excluded)
+  isDynamicBanker: boolean; // true for Top 4 eligible Football League matches only
+  bankerEligible: boolean; // false for Hockey Periods (P1/P2/P3) & Cup matches
+  isHockeyPeriod: boolean;
+  isCupMatch: boolean;
+  bankerExcludedReason: string | null; // e.g. "แบนฮอกกี้แยกพีเรียด (P1/P2/P3)" or "แบนบอลถ้วย"
+  isCoreMatch: boolean; // true for Top-9 highest-probability Core Matches used in Core-Heavy Wheeling
+  coreRank: number; // 1..N (1..9 = Core 9)
   role: 'BANKER' | 'DOUBLE_ZONE' | 'CHAOS_TRAP';
   roleLabelThai: string;
   homeXg: number;
@@ -131,6 +137,8 @@ export interface ReducedTicketSet {
   setNumber: number; // 1..K
   picks: TotoOutcome[]; // Ordered by match index 0..N-1
   drawCount: number; // Guaranteed 3..4 when drawQuotaEnabled
+  coreMatchCount: number; // Number of Core-9 matches matching primary outcome
+  coreAgreementPct: number; // % agreement with Core-9 primary outcomes (>= 75% enforced!)
   expectedHits: number;
   minPrizeProbPct: number;
   avgValueIndex: number;
@@ -141,14 +149,22 @@ export interface ReducedSystemPlan {
   setCount: number;
   stakePerSet: number;
   totalCost: number;
-  bankerIndices: number[]; // 1-based match indices of Top 4 Dynamic Bankers
-  doubleIndices: number[]; // 1-based match indices covered by 2 outcomes in the wheel
+  bankerIndices: number[]; // 1-based match indices of Strict League Bankers (up to 4)
+  coreIndices: number[]; // 1-based match indices of Core 9 highest-probability matches
+  coreMinAgreementPct: number; // Minimum % Core-9 primary agreement across all sets (enforced >= 75%)
+  coreAvgAgreementPct: number; // Average % Core-9 primary agreement across all sets
+  bankerExcludedMatches: Array<{ index: number; matchTitle: string; reasonThai: string }>;
+  doubleIndices: number[]; // 1-based match indices flexed/covered across sets
   drawQuotaRange: [number, number]; // [3, 4]
   drawQuotaEnforced: boolean;
   sets: ReducedTicketSet[];
-  unionMinPrizeProbPct: number; // Combined probability at least 1 set hits >= 9 (or >= 8)
-  unionMidTierProbPct: number; // Combined probability at least 1 set hits >= 11 (or >= 10)
+  unionMinPrizeProbPct: number; // Combined Monte Carlo probability at least 1 set hits >= 9 (or >= 8)
+  unionMidTierProbPct: number; // Combined Monte Carlo probability at least 1 set hits >= 11 (or >= 10)
   bestExpectedHits: number;
+  smartSkipThresholdPct: number; // 45%
+  isHighRiskRound: boolean; // true when unionMinPrizeProbPct < 45%
+  smartSkipWarningThai: string | null;
+  smartSkipAdviceThai: string | null;
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -273,6 +289,71 @@ function debiasPoolToFairProbs(exactPool: Record<TotoOutcome, number>): Record<T
   const r2 = Math.pow(exactPool['2'], 0.85);
   const s = r1 + rX + r2;
   return { '1': r1 / s, X: rX / s, '2': r2 / s };
+}
+
+export interface BankerEligibilityResult {
+  eligible: boolean;
+  isHockeyPeriod: boolean;
+  isCupMatch: boolean;
+  excludedReasonThai: string | null;
+}
+
+const HOCKEY_PERIOD_REGEX =
+  /(?:^|[\s(\[/\-.,:])(?:p[123]|1p|2p|3p|1st\s*period|2nd\s*period|3rd\s*period|period\s*[123]|พีเรียด\s*[123]|ช่วงที่\s*[123])(?:$|[\s)\]/\-.,:])|\b(?:nhl|khl|ahl|shl|vhl|mhl|whl|ohl|qmjhl|liiga|ice\s*hockey|hockey)\b|ฮอกกี้|ฮ็อกกี้|พีเรียด/i;
+
+const CUP_MATCH_TEXT_REGEX =
+  /\b(?:cup|copa|coppa|pokal|coupe|beker|taca|taça|trophy|shield|super\s*cup|supercopa|supercoppa|fa\s*cup|efl\s*cup|carabao|dfb|knvb|champions\s*league|europa\s*league|conference\s*league|libertadores|sudamericana|nations\s*league|world\s*cup|african\s*cup|asian\s*cup|gold\s*cup|friendly|friendlies|qualif\w*|play[\s-]*offs?)\b|บอลถ้วย|ลีกคัพ|เอฟเอ\s*คัพ|คัพ|โคปา|เดเอฟเบ|แชมเปี้ยนส์ลีก|แชมเปียนส์ลีก|ยูโรปา|ยูโรป้า|คอนเฟอเรนซ์|ซูเปอร์คัพ|กระชับมิตร|ทีมชาติ/i;
+
+const CUP_SLUG_REGEX =
+  /(?:^|\.)(?:fa|cup|copa|coppa|pokal|coupe|taca|trophy|shield|league_cup|copa_del_rey|champions|wchampions|europa|conf|nations|friendly|world)(?:$|\.|_)/i;
+
+/**
+ * Strict Banker Filter:
+ * - BANS Ice Hockey / Period matches (P1, P2, P3, NHL, KHL, 1st/2nd/3rd Period)
+ * - BANS Cup matches (FA Cup, EFL/Carabao Cup, Copa del Rey, Coppa Italia, DFB-Pokal, UEFA Cups, etc.)
+ * Only Football League matches are eligible to become Primary Bankers!
+ */
+export function classifyTotoMatchBankerEligibility(raw: {
+  league?: string;
+  leagueSlug?: string;
+  homeTeam?: string;
+  awayTeam?: string;
+  homeTeamThai?: string;
+  awayTeamThai?: string;
+}): BankerEligibilityResult {
+  const combinedText = [
+    raw.league || '',
+    raw.homeTeam || '',
+    raw.awayTeam || '',
+    raw.homeTeamThai || '',
+    raw.awayTeamThai || '',
+  ].join(' ');
+  const slug = String(raw.leagueSlug || '');
+
+  if (HOCKEY_PERIOD_REGEX.test(combinedText) || /\b(nhl|hockey|khl)\b/i.test(slug)) {
+    return {
+      eligible: false,
+      isHockeyPeriod: true,
+      isCupMatch: false,
+      excludedReasonThai: 'แบนฮอกกี้แยกพีเรียด (P1/P2/P3)',
+    };
+  }
+
+  if (CUP_MATCH_TEXT_REGEX.test(combinedText) || (slug && CUP_SLUG_REGEX.test(slug))) {
+    return {
+      eligible: false,
+      isHockeyPeriod: false,
+      isCupMatch: true,
+      excludedReasonThai: 'แบนบอลถ้วย (เสี่ยงโรเตชัน)',
+    };
+  }
+
+  return {
+    eligible: true,
+    isHockeyPeriod: false,
+    isCupMatch: false,
+    excludedReasonThai: null,
+  };
 }
 
 export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
@@ -403,6 +484,8 @@ export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
     rationaleThai = `คู่สูสีออกได้ 3 หน้า (Entropy ${entropy.toFixed(2)}) • มีโอกาสออกเสมอ ${(probs.X * 100).toFixed(1)}%${valuePickOutcome ? ` | Value Pick หน้า [${valuePickOutcome}] (VI ${valueIndex[valuePickOutcome].toFixed(2)}x)` : ''}`;
   }
 
+  const eligibility = classifyTotoMatchBankerEligibility(raw);
+
   return {
     ...raw,
     homeML: effectiveHomeML,
@@ -417,6 +500,12 @@ export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
     confidenceScore,
     bankerRank: 99,
     isDynamicBanker: false,
+    bankerEligible: eligibility.eligible,
+    isHockeyPeriod: eligibility.isHockeyPeriod,
+    isCupMatch: eligibility.isCupMatch,
+    bankerExcludedReason: eligibility.excludedReasonThai,
+    isCoreMatch: false,
+    coreRank: 99,
     role,
     roleLabelThai,
     homeXg,
@@ -431,10 +520,11 @@ export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
 }
 
 /**
- * Dynamic Banker Selection across the full 12/14/15-match slate:
- * Ranks ALL matches by composite confidence margin (highest -> lowest) instead of a rigid 60% cutoff.
- * Top `bankerCount` (default 4) become Dynamic Bankers (1 outcome), next 6–7 become Double-Zone (Reduced System),
- * and remaining high-entropy / high-draw matches are flagged as Chaos / Draw candidates.
+ * Strict Dynamic Banker Selection + Core 9 Identification across the full 12/14/15-match slate:
+ *   1. STRICT BANKER FILTER: Only Football League matches (bankerEligible === true) can become Bankers!
+ *      Hockey Period matches (P1/P2/P3) and Cup matches are NEVER picked as Bankers.
+ *   2. CORE 9 MATCHES: Selects the 9 matches with highest top-outcome probability (anchored by the Strict League Bankers)
+ *      for Core-Heavy Wheeling (>=75% primary agreement across all generated sets).
  */
 export function analyzeTotoSlate(rawMatches: TotoRawMatchInput[], dynamicBankerCount = 4): TotoAnalyzedMatch[] {
   const analyzed = rawMatches.map((m, idx) => analyzeTotoMatch({ ...m, index: m.index || idx + 1 }));
@@ -442,25 +532,47 @@ export function analyzeTotoSlate(rawMatches: TotoRawMatchInput[], dynamicBankerC
 
   const targetBankers = Math.min(dynamicBankerCount, Math.max(1, Math.floor(analyzed.length / 3)));
 
-  // Sort copy by confidenceScore descending to assign exact 1..N rank
-  const rankedOrder = [...analyzed].sort(
-    (a, b) => b.confidenceScore - a.confidenceScore || a.entropy - b.entropy
-  );
+  // 1. Strict Banker Filter: rank ONLY eligible Football League matches for Top-4 Banker slots
+  const eligibleForBanker = analyzed
+    .filter((m) => m.bankerEligible)
+    .sort((a, b) => b.confidenceScore - a.confidenceScore || a.entropy - b.entropy);
 
-  const rankById = new Map<string, number>();
-  rankedOrder.forEach((m, i) => rankById.set(m.id, i + 1));
+  const bankerRankById = new Map<string, number>();
+  eligibleForBanker.forEach((m, i) => bankerRankById.set(m.id, i + 1));
+
+  // 2. Core 9 Ranking: Bankers first (1..K), then remaining matches by highest top-outcome true probability
+  const coreCount = Math.min(9, analyzed.length);
+  const coreRankedOrder = [...analyzed].sort((a, b) => {
+    const aIsBanker = (bankerRankById.get(a.id) ?? 99) <= targetBankers ? 1 : 0;
+    const bIsBanker = (bankerRankById.get(b.id) ?? 99) <= targetBankers ? 1 : 0;
+    if (aIsBanker !== bIsBanker) return bIsBanker - aIsBanker;
+    const aTopProb = a.probs[a.recommendedSingle];
+    const bTopProb = b.probs[b.recommendedSingle];
+    if (Math.abs(bTopProb - aTopProb) > 0.001) return bTopProb - aTopProb;
+    return b.confidenceScore - a.confidenceScore || a.entropy - b.entropy;
+  });
+
+  const coreRankById = new Map<string, number>();
+  coreRankedOrder.forEach((m, i) => coreRankById.set(m.id, i + 1));
 
   return analyzed.map((m) => {
-    const rank = rankById.get(m.id) || 99;
-    const isDynamicBanker = rank <= targetBankers;
+    const rank = bankerRankById.get(m.id) ?? 99;
+    const isDynamicBanker = m.bankerEligible && rank <= targetBankers;
+    const coreRank = coreRankById.get(m.id) ?? 99;
+    const isCoreMatch = coreRank <= coreCount;
+
     const role: 'BANKER' | 'DOUBLE_ZONE' | 'CHAOS_TRAP' = isDynamicBanker
       ? 'BANKER'
-      : m.entropy >= 0.965 || m.probs.X >= 0.31
+      : !m.bankerEligible || m.entropy >= 0.965 || m.probs.X >= 0.31
       ? 'CHAOS_TRAP'
       : 'DOUBLE_ZONE';
 
     const roleLabelThai = isDynamicBanker
-      ? `ตัวยืน #${rank} (1 หน้า)`
+      ? `ตัวยืนลีก #${rank} (1 หน้า)`
+      : !m.bankerEligible
+      ? `ห้ามยืน (${m.isHockeyPeriod ? 'ฮอกกี้ P1–P3' : 'บอลถ้วย'})`
+      : isCoreMatch
+      ? `แกนหลัก Core #${coreRank}`
       : role === 'CHAOS_TRAP'
       ? 'กัน 2 หน้า / โซนเสมอ'
       : 'กัน 2 หน้า (ลดรูป)';
@@ -479,13 +591,19 @@ export function analyzeTotoSlate(rawMatches: TotoRawMatchInput[], dynamicBankerC
       : '';
 
     const rationaleThai = isDynamicBanker
-      ? `ติดอันดับตัวยืน #${rank}/${analyzed.length} ของงวด • ${favName} โอกาสแท้ ${topPct}% (xG ${m.homeXg}–${m.awayXg}) ล็อกหน้าเดียว [${m.recommendedSingle}]${valueNote}`
-      : `อันดับความมั่นใจ #${rank}/${analyzed.length} (Entropy ${m.entropy.toFixed(2)}) • กัน 2 หน้า [${formatOutcomeCode(m.recommendedDouble)}] คลุม ${dblPct}% (โอกาสเสมอ ${(m.probs.X * 100).toFixed(1)}%)${valueNote}`;
+      ? `ติดอันดับตัวยืนฟุตบอลลีก #${rank}/${eligibleForBanker.length} • ${favName} โอกาสแท้ ${topPct}% (xG ${m.homeXg}–${m.awayXg}) ล็อกหน้าเดียว [${m.recommendedSingle}]${valueNote}`
+      : !m.bankerEligible
+      ? `🚫 ${m.bankerExcludedReason} — ระบบห้ามใช้เป็นตัวยืนหลักเด็ดขาด • กัน 2 หน้า [${formatOutcomeCode(m.recommendedDouble)}] คลุม ${dblPct}%${valueNote}`
+      : isCoreMatch
+      ? `กลุ่มแกนหลัก Core #${coreRank}/9 (บังคับเกาะกลุ่ม ≥75% ทุกชุด) • หน้าหลัก [${m.recommendedSingle}] โอกาสแท้ ${topPct}% | กันรอง [${formatOutcomeCode(m.recommendedDouble)}] (${dblPct}%)${valueNote}`
+      : `โซนกระจายลดรูป #${coreRank}/${analyzed.length} (Entropy ${m.entropy.toFixed(2)}) • กัน 2 หน้า [${formatOutcomeCode(m.recommendedDouble)}] คลุม ${dblPct}% (โอกาสเสมอ ${(m.probs.X * 100).toFixed(1)}%)${valueNote}`;
 
     return {
       ...m,
       bankerRank: rank,
       isDynamicBanker,
+      isCoreMatch,
+      coreRank,
       role,
       roleLabelThai,
       rationaleThai,
@@ -573,31 +691,44 @@ export function computeTicketDistribution(
 }
 
 /**
- * Enforces the Draw Quota Rule (3–4 Draws `X` per ticket) on a single 1-outcome-per-match vector,
- * NEVER overriding the Top-4 Dynamic Bankers unless strictly unavoidable.
+ * Enforces the Draw Quota Rule (3–4 Draws `X` per ticket) on a single 1-outcome-per-match vector:
+ *   - NEVER overrides Strict League Bankers
+ *   - Respects Core-Heavy Consensus >= 75% (prefers flexing non-Core matches first, and only touches
+ *     non-banker Core matches if remaining Core primary agreement stays >= minCorePrimaryHits!)
  */
 function enforceSingleTicketDrawQuota(
   matches: TotoAnalyzedMatch[],
   picks: TotoOutcome[],
   minDraws = 3,
-  maxDraws = 4
+  maxDraws = 4,
+  minCorePrimaryHits = 0
 ): TotoOutcome[] {
   const out = [...picks];
   if (matches.length < 6) return out;
 
   const countDraws = () => out.filter((o) => o === 'X').length;
+  const countCorePrimary = () =>
+    matches.reduce((acc, m, i) => acc + (m.isCoreMatch && out[i] === m.recommendedSingle ? 1 : 0), 0);
 
-  // 1. If fewer than minDraws (3), promote highest Draw-probability / Draw-Value non-banker matches to 'X'
+  // 1. If fewer than minDraws (3), promote highest Draw-probability non-banker matches to 'X'
+  //    Strictly prefer non-Core matches first so Core-9 cohesion stays maximally intact!
   while (countDraws() < minDraws) {
     let bestIdx = -1;
     let bestScore = -Infinity;
+    const corePrimaryNow = countCorePrimary();
+
     for (let i = 0; i < matches.length; i++) {
       if (out[i] === 'X') continue;
       const m = matches[i];
       if (m.isDynamicBanker) continue;
-      // Minimize probability loss while rewarding high X prob and X Value Index
+
+      const breaksCoreMatch = m.isCoreMatch && out[i] === m.recommendedSingle;
+      if (breaksCoreMatch && corePrimaryNow - 1 < minCorePrimaryHits) continue;
+
+      // Minimize probability loss while rewarding high X prob & keeping Core matches untouched
       const loss = m.probs[out[i]] - m.probs.X;
-      const score = m.probs.X * 1.4 + (m.valueIndex.X - 1) * 0.18 - loss * 0.7;
+      const corePenalty = breaksCoreMatch ? 0.32 : 0;
+      const score = m.probs.X * 1.45 + (m.valueIndex.X - 1) * 0.14 - loss * 0.85 - corePenalty;
       if (score > bestScore) {
         bestScore = score;
         bestIdx = i;
@@ -608,6 +739,7 @@ function enforceSingleTicketDrawQuota(
   }
 
   // 2. If more than maxDraws (4), revert lowest Draw-probability non-banker 'X' back to strongest 1/2 outcome
+  //    Prefer restoring Core matches back to their primary outcome first!
   while (countDraws() > maxDraws) {
     let worstIdx = -1;
     let bestSwapGain = -Infinity;
@@ -616,7 +748,8 @@ function enforceSingleTicketDrawQuota(
       const m = matches[i];
       if (m.isDynamicBanker) continue;
       const alt: TotoOutcome = m.probs['1'] >= m.probs['2'] ? '1' : '2';
-      const gain = m.probs[alt] - m.probs.X;
+      const restoresCore = m.isCoreMatch && alt === m.recommendedSingle ? 0.25 : 0;
+      const gain = m.probs[alt] - m.probs.X + restoresCore;
       if (gain > bestSwapGain) {
         bestSwapGain = gain;
         worstIdx = i;
@@ -771,19 +904,22 @@ function createSeededRng(seed: number): () => number {
   };
 }
 
+export const SMART_SKIP_THRESHOLD_PCT = 45;
+
 /**
- * Generates a True Reduced Wheeling System (e.g. 8 ชุด or 12 ชุด or 16 ชุด):
- *   1. Locks Top-4 Dynamic Bankers to 1 outcome across EVERY set
- *   2. Covers the next 6–7 closest/double-zone matches with balanced 2-outcome wheel vectors
- *      (achieving 7-double / 8-double coverage in only 8 or 12 tickets instead of 128–256 tickets!)
- *   3. STRICTLY enforces the Draw Quota Rule (3–4 Draws `X`) on EVERY SINGLE GENERATED TICKET!
- *   4. Ensures 100% unique tickets & simulates exact combined union P(>= 9) across all sets!
+ * Generates a Core-Heavy Wheeling Reduced System (1 / 8 / 12 / 16 sets) engineered to maximize Monte Carlo P(>= 9):
+ *   1. Strict Banker Filter: Locks ONLY eligible Football League Bankers (no Hockey P1-P3 / no Cup matches) to 1 outcome across EVERY set
+ *   2. Core-Heavy Wheeling: Identifies the Core 9 highest-probability matches and STRICTLY enforces >= 75% primary agreement
+ *      (>= 7 out of 9 Core matches identical to primary outcome) on EVERY SINGLE TICKET so tickets cluster together to cross 9+ hits!
+ *   3. Greedy Submodular Monte Carlo Selection: Evaluates a rich Core-Heavy candidate pool and picks the K sets that maximize
+ *      combined Union P(>= 9) across correlated simulations (while enforcing Draw Quota 3–4X on every set).
+ *   4. Independent 15,000-Trial Monte Carlo Verification + Smart Skip Threshold (< 45% flags high-risk round & recommends 1 set).
  */
 export function buildReducedSystemPlan(params: {
   matches: TotoAnalyzedMatch[];
   mode: TotoMode;
   strategy: TotoStrategy;
-  setCount: number; // 8, 12, or 16
+  setCount: number; // 1, 8, 12, or 16
   stakePerSet: number;
   enforceDrawQuota?: boolean;
 }): ReducedSystemPlan {
@@ -791,128 +927,331 @@ export function buildReducedSystemPlan(params: {
   const cfg = TOTO_MODE_CONFIGS[mode];
   const n = matches.length;
   const targetSets = Math.max(1, Math.min(32, setCount));
-
-  const bankerIndices = matches.filter((m) => m.isDynamicBanker).map((m) => m.index);
-
-  // Pick 6–7 highest-uncertainty non-banker matches as Double-Zone covering slots in the Reduced System
-  const nonBankers = matches
-    .map((m, pos) => ({ m, pos }))
-    .filter(({ m }) => !m.isDynamicBanker)
-    .sort((a, b) => b.m.entropy - a.m.entropy || a.m.confidenceScore - b.m.confidenceScore);
-
-  const doubleSlotCount = Math.min(nonBankers.length, targetSets >= 12 ? 7 : 6);
-  const doubleSlots = nonBankers.slice(0, doubleSlotCount);
-  const doubleIndices = doubleSlots.map(({ m }) => m.index).sort((a, b) => a - b);
-
-  // Determine the 2 outcomes [primary, secondary] for each Double-Zone slot
-  const slotPairs: Array<{ pos: number; primary: TotoOutcome; secondary: TotoOutcome }> = doubleSlots.map(
-    ({ m, pos }) => {
-      const sortedByStrategy = (['1', 'X', '2'] as TotoOutcome[]).sort((a, b) => {
-        if (strategy === 'JACKPOT_CONTRARIAN') {
-          return m.probs[b] * m.valueIndex[b] - m.probs[a] * m.valueIndex[a];
-        }
-        return m.probs[b] - m.probs[a];
-      });
-      return {
-        pos,
-        primary: sortedByStrategy[0],
-        secondary: sortedByStrategy[1],
-      };
-    }
-  );
-
-  // Orthogonal covering patterns (Walsh-Hadamard / Hamming-spread binary masks) for 6–7 doubles in 8–16 tickets
-  // Every column switches 0/1 cleanly so every pair of double slots hits all (0,0),(0,1),(1,0),(1,1) combinations!
-  const ORTHOGONAL_MASKS: number[][] = [
-    [0, 0, 0, 0, 0, 0, 0], // Set 1: pure primary favorite backbone
-    [0, 0, 0, 1, 1, 1, 1],
-    [0, 1, 1, 0, 0, 1, 1],
-    [0, 1, 1, 1, 1, 0, 0],
-    [1, 0, 1, 0, 1, 0, 1],
-    [1, 0, 1, 1, 0, 1, 0],
-    [1, 1, 0, 0, 1, 1, 0],
-    [1, 1, 0, 1, 0, 0, 1],
-    // Sets 9..16 (complementary high-coverage wheel lines for 12-set & 16-set plans)
-    [1, 0, 0, 1, 0, 1, 0],
-    [0, 1, 0, 0, 1, 0, 1],
-    [0, 0, 1, 1, 0, 0, 1],
-    [1, 1, 1, 0, 0, 0, 1],
-    [1, 0, 0, 0, 1, 1, 1],
-    [0, 1, 0, 1, 1, 1, 0],
-    [0, 0, 1, 0, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1, 1],
-  ];
-
-  // Base non-double picks
-  const baseLine: TotoOutcome[] = matches.map((m) => m.recommendedSingle);
-
-  const uniqueKeys = new Set<string>();
-  const builtSets: ReducedTicketSet[] = [];
-
-  for (let sIdx = 0; sIdx < targetSets; sIdx++) {
-    const mask = ORTHOGONAL_MASKS[sIdx % ORTHOGONAL_MASKS.length];
-    let candidate = [...baseLine];
-
-    // Apply orthogonal double covering choices
-    for (let d = 0; d < slotPairs.length; d++) {
-      const sp = slotPairs[d];
-      const bit = mask[d % mask.length];
-      candidate[sp.pos] = bit === 1 ? sp.secondary : sp.primary;
-    }
-
-    // Enforce Draw Quota Rule (3–4 Draws `X` per ticket!)
-    if (enforceDrawQuota && n >= 10) {
-      // Alternate target draw ceiling between 3 and 4 across sets for natural variance spread
-      const minD = 3;
-      const maxD = 4;
-      candidate = enforceSingleTicketDrawQuota(matches, candidate, minD, maxD);
-    }
-
-    // Deduplicate if Draw Quota adjustment caused two lines to collide
-    let key = candidate.join('-');
-    let tweakAttempt = 0;
-    while (uniqueKeys.has(key) && tweakAttempt < nonBankers.length) {
-      const alt = nonBankers[(sIdx + tweakAttempt) % nonBankers.length];
-      const cur = candidate[alt.pos];
-      const nextOutcomes = (['1', 'X', '2'] as TotoOutcome[]).filter((o) => o !== cur);
-      // Pick the alternative that preserves 3–4 draws if possible
-      const currentDraws = candidate.filter((o) => o === 'X').length;
-      const preferred = nextOutcomes.find((o) => {
-        const nextDraws = currentDraws + (o === 'X' ? 1 : 0) - (cur === 'X' ? 1 : 0);
-        return !enforceDrawQuota || (nextDraws >= 3 && nextDraws <= 4);
-      });
-      if (preferred) {
-        candidate[alt.pos] = preferred;
-        key = candidate.join('-');
-      }
-      tweakAttempt++;
-    }
-
-    uniqueKeys.add(key);
-
-    // Exact Poisson-Binomial stats for this individual set
-    const selMap: TotoSelectionMap = {};
-    matches.forEach((m, idx) => {
-      selMap[m.id] = [candidate[idx]];
-    });
-    const dist = computeTicketDistribution(matches, selMap, mode);
-
-    builtSets.push({
-      setNumber: sIdx + 1,
-      picks: candidate,
-      drawCount: candidate.filter((o) => o === 'X').length,
-      expectedHits: dist.expectedHits,
-      minPrizeProbPct: dist.minPrizeProbPct,
-      avgValueIndex: dist.avgValueIndex,
-      codeString: key,
-    });
-  }
-
-  // Exact correlated Union Probability simulation across all K sets (15,000 seeded trials)
-  const rng = createSeededRng(n * 10007 + targetSets * 313 + Math.round((matches[0]?.probs['1'] || 0.4) * 10000));
-  const TRIALS = 15000;
   const minPrizeK = Math.min(n, cfg.minPrizeHits);
   const midTierK = Math.min(n, mode === 'FREE_TOTO_12' ? 10 : 11);
+
+  const bankerIndices = matches
+    .filter((m) => m.isDynamicBanker)
+    .sort((a, b) => a.bankerRank - b.bankerRank)
+    .map((m) => m.index);
+
+  const bankerExcludedMatches = matches
+    .filter((m) => !m.bankerEligible && m.bankerExcludedReason)
+    .map((m) => ({
+      index: m.index,
+      matchTitle:
+        m.homeTeamThai && m.awayTeamThai
+          ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
+          : `${m.homeTeam} vs ${m.awayTeam}`,
+      reasonThai: m.bankerExcludedReason!,
+    }));
+
+  // Core 9 Matches (top 9 highest-probability matches, anchored by Strict League Bankers)
+  const corePositions = matches
+    .map((m, pos) => ({ m, pos }))
+    .filter(({ m }) => m.isCoreMatch)
+    .sort((a, b) => a.m.coreRank - b.m.coreRank);
+  const coreIndices = corePositions.map(({ m }) => m.index).sort((a, b) => a - b);
+  const coreTotal = corePositions.length;
+  // Enforce >= 75% primary agreement inside Core 9 (for 9 matches -> ceil(6.75) = 7/9 = 77.8% >= 75%!)
+  const minCorePrimaryHits = coreTotal > 0 ? Math.ceil(coreTotal * 0.75) : 0;
+  const maxCoreFlips = Math.max(0, coreTotal - minCorePrimaryHits);
+
+  // Core Flex slots = non-banker matches inside Core 9 (typically 5 matches: Core #5..#9)
+  const coreFlexSlots = corePositions
+    .filter(({ m }) => !m.isDynamicBanker)
+    .sort((a, b) => b.m.entropy - a.m.entropy); // weakest Core flex first
+
+  // Outer slots = volatile non-Core matches (ranks 10..14/15) — primary zone for wheeling & Draw Quota!
+  const outerSlots = matches
+    .map((m, pos) => ({ m, pos }))
+    .filter(({ m }) => !m.isCoreMatch && !m.isDynamicBanker)
+    .sort((a, b) => b.m.entropy - a.m.entropy || a.m.confidenceScore - b.m.confidenceScore);
+
+  const getSecondaryOutcome = (m: TotoAnalyzedMatch): TotoOutcome => {
+    const others = (['1', 'X', '2'] as TotoOutcome[]).filter((o) => o !== m.recommendedSingle);
+    others.sort((a, b) => {
+      if (strategy === 'JACKPOT_CONTRARIAN') {
+        return m.probs[b] * m.valueIndex[b] - m.probs[a] * m.valueIndex[a];
+      }
+      return m.probs[b] - m.probs[a];
+    });
+    return others[0];
+  };
+
+  const getThirdOutcome = (m: TotoAnalyzedMatch): TotoOutcome => {
+    const others = (['1', 'X', '2'] as TotoOutcome[]).filter((o) => o !== m.recommendedSingle);
+    others.sort((a, b) => m.probs[b] - m.probs[a]);
+    return others[1] || others[0];
+  };
+
+  // Base vector = 100% primary highest-probability outcome on every match
+  const baseLine: TotoOutcome[] = matches.map((m) => m.recommendedSingle);
+
+  const countCorePrimary = (vec: TotoOutcome[]): number =>
+    corePositions.reduce((acc, { m, pos }) => acc + (vec[pos] === m.recommendedSingle ? 1 : 0), 0);
+
+  // Build a rich pool of strictly valid Core-Heavy candidate tickets
+  const candidateMap = new Map<string, TotoOutcome[]>();
+
+  const registerCandidate = (rawVec: TotoOutcome[]) => {
+    let vec = [...rawVec];
+    // Guarantee Strict Bankers stay locked to primary outcome
+    for (let i = 0; i < n; i++) {
+      if (matches[i].isDynamicBanker) {
+        vec[i] = matches[i].recommendedSingle;
+      }
+    }
+    // Enforce Draw Quota (3–4 X) without ever breaking Core >= 75% or Strict Bankers
+    if (enforceDrawQuota && n >= 10) {
+      vec = enforceSingleTicketDrawQuota(matches, vec, 3, 4, minCorePrimaryHits);
+    }
+    // Final hard verification: Core >= 75% consensus
+    if (countCorePrimary(vec) < minCorePrimaryHits) {
+      // Repair any excess Core flips back to primary outcome (strongest Core first)
+      for (const { m, pos } of [...coreFlexSlots].reverse()) {
+        if (countCorePrimary(vec) >= minCorePrimaryHits) break;
+        if (vec[pos] !== m.recommendedSingle) {
+          vec[pos] = m.recommendedSingle;
+        }
+      }
+      if (enforceDrawQuota && n >= 10) {
+        vec = enforceSingleTicketDrawQuota(matches, vec, 3, 4, minCorePrimaryHits);
+      }
+    }
+    if (countCorePrimary(vec) < minCorePrimaryHits) return;
+    const key = vec.join('-');
+    if (!candidateMap.has(key)) {
+      candidateMap.set(key, vec);
+    }
+  };
+
+  // Candidate Group 1: Pure Core (0 Core flips) + systematic combinations of 0..3 Outer flips (secondary & X)
+  const outerCount = outerSlots.length;
+  registerCandidate(baseLine);
+
+  // All 1-flip, 2-flip, and 3-flip outer patterns (using 2nd outcome)
+  for (let i = 0; i < outerCount; i++) {
+    const v1 = [...baseLine];
+    v1[outerSlots[i].pos] = getSecondaryOutcome(outerSlots[i].m);
+    registerCandidate(v1);
+
+    // Also try X on outer slot if secondary wasn't X
+    if (v1[outerSlots[i].pos] !== 'X' && outerSlots[i].m.recommendedSingle !== 'X') {
+      const v1x = [...baseLine];
+      v1x[outerSlots[i].pos] = 'X';
+      registerCandidate(v1x);
+    }
+
+    for (let j = i + 1; j < outerCount; j++) {
+      const v2 = [...v1];
+      v2[outerSlots[j].pos] = getSecondaryOutcome(outerSlots[j].m);
+      registerCandidate(v2);
+
+      for (let k = j + 1; k < outerCount; k++) {
+        const v3 = [...v2];
+        v3[outerSlots[k].pos] = getSecondaryOutcome(outerSlots[k].m);
+        registerCandidate(v3);
+      }
+    }
+  }
+
+  // Candidate Group 2: Exactly 1 Core Flex flip (8/9 = 88.9% Core cohesion) + 0..2 Outer flips
+  if (maxCoreFlips >= 1) {
+    for (let c1 = 0; c1 < coreFlexSlots.length; c1++) {
+      const cf1 = coreFlexSlots[c1];
+      const baseC1 = [...baseLine];
+      baseC1[cf1.pos] = getSecondaryOutcome(cf1.m);
+      registerCandidate(baseC1);
+
+      for (let i = 0; i < outerCount; i++) {
+        const v1 = [...baseC1];
+        v1[outerSlots[i].pos] = getSecondaryOutcome(outerSlots[i].m);
+        registerCandidate(v1);
+
+        for (let j = i + 1; j < outerCount; j++) {
+          const v2 = [...v1];
+          v2[outerSlots[j].pos] = getSecondaryOutcome(outerSlots[j].m);
+          registerCandidate(v2);
+        }
+      }
+    }
+  }
+
+  // Candidate Group 3: Exactly 2 Core Flex flips (7/9 = 77.8% >= 75% Core cohesion) + 0..2 Outer flips
+  if (maxCoreFlips >= 2) {
+    for (let c1 = 0; c1 < coreFlexSlots.length; c1++) {
+      for (let c2 = c1 + 1; c2 < coreFlexSlots.length; c2++) {
+        const baseC2 = [...baseLine];
+        baseC2[coreFlexSlots[c1].pos] = getSecondaryOutcome(coreFlexSlots[c1].m);
+        baseC2[coreFlexSlots[c2].pos] = getSecondaryOutcome(coreFlexSlots[c2].m);
+        registerCandidate(baseC2);
+
+        for (let i = 0; i < Math.min(outerCount, 4); i++) {
+          const v1 = [...baseC2];
+          v1[outerSlots[i].pos] = getSecondaryOutcome(outerSlots[i].m);
+          registerCandidate(v1);
+        }
+      }
+    }
+  }
+
+  // Candidate Group 4: Third-outcome outer hedges if pool needs extra diversity for 12–16 sets
+  if (candidateMap.size < targetSets * 3 && outerCount > 0) {
+    for (let i = 0; i < outerCount; i++) {
+      const vt = [...baseLine];
+      vt[outerSlots[i].pos] = getThirdOutcome(outerSlots[i].m);
+      registerCandidate(vt);
+      for (let j = 0; j < outerCount; j++) {
+        if (i === j) continue;
+        const vt2 = [...vt];
+        vt2[outerSlots[j].pos] = getSecondaryOutcome(outerSlots[j].m);
+        registerCandidate(vt2);
+      }
+    }
+  }
+
+  // Rank candidates by individual exact P(>= minPrizeK) & keep top 180 for fast greedy submodular selection
+  const allCandidates = Array.from(candidateMap.values()).map((vec) => {
+    const selMap: TotoSelectionMap = {};
+    matches.forEach((m, idx) => {
+      selMap[m.id] = [vec[idx]];
+    });
+    const dist = computeTicketDistribution(matches, selMap, mode);
+    return {
+      vec,
+      numVec: vec.map((o) => (o === '1' ? 0 : o === 'X' ? 1 : 2)),
+      dist,
+    };
+  });
+
+  allCandidates.sort(
+    (a, b) =>
+      b.dist.minPrizeProbPct - a.dist.minPrizeProbPct ||
+      b.dist.expectedHits - a.dist.expectedHits ||
+      b.dist.midTierProbPct - a.dist.midTierProbPct
+  );
+
+  const optPool = allCandidates.slice(0, Math.max(targetSets * 6, 180));
+
+  // Greedy Submodular Selection on a fast seeded 4,000-trial training batch to MAXIMIZE Union P(>= 9)!
+  const selectedCandidates: typeof optPool = [];
+  if (optPool.length > 0 && n > 0) {
+    const OPT_TRIALS = 4000;
+    const optRng = createSeededRng(n * 7919 + targetSets * 997 + Math.round((matches[0]?.probs['1'] || 0.4) * 9973));
+    const p1Arr = matches.map((m) => m.probs['1']);
+    const p1XArr = matches.map((m) => m.probs['1'] + m.probs.X);
+
+    const optRealized = new Uint8Array(OPT_TRIALS * n);
+    for (let t = 0; t < OPT_TRIALS; t++) {
+      const baseOff = t * n;
+      for (let i = 0; i < n; i++) {
+        const u = optRng();
+        optRealized[baseOff + i] = u < p1Arr[i] ? 0 : u < p1XArr[i] ? 1 : 2;
+      }
+    }
+
+    const chosenIdxSet = new Set<number>();
+    const coveredMin = new Uint8Array(OPT_TRIALS);
+    const coveredMid = new Uint8Array(OPT_TRIALS);
+
+    // Ticket 1: always pick the #1 highest individual P(>= 9) Core-Heavy anchor ticket
+    selectedCandidates.push(optPool[0]);
+    chosenIdxSet.add(0);
+    {
+      const v0 = optPool[0].numVec;
+      for (let t = 0; t < OPT_TRIALS; t++) {
+        const off = t * n;
+        let h = 0;
+        for (let i = 0; i < n; i++) {
+          if (v0[i] === optRealized[off + i]) h++;
+        }
+        if (h >= minPrizeK) coveredMin[t] = 1;
+        if (h >= midTierK) coveredMid[t] = 1;
+      }
+    }
+
+    // Tickets 2..K: greedily pick the next Core-Heavy candidate adding maximum NEW 9+ wins!
+    while (selectedCandidates.length < targetSets && chosenIdxSet.size < optPool.length) {
+      let bestIdx = -1;
+      let bestGainScore = -1;
+
+      for (let cIdx = 0; cIdx < optPool.length; cIdx++) {
+        if (chosenIdxSet.has(cIdx)) continue;
+        const cand = optPool[cIdx];
+        const v = cand.numVec;
+        let newMin = 0;
+        let newMid = 0;
+
+        for (let t = 0; t < OPT_TRIALS; t++) {
+          if (coveredMin[t] && coveredMid[t]) continue;
+          const off = t * n;
+          let h = 0;
+          for (let i = 0; i < n; i++) {
+            if (v[i] === optRealized[off + i]) h++;
+          }
+          if (!coveredMin[t] && h >= minPrizeK) newMin++;
+          if (!coveredMid[t] && h >= midTierK) newMid++;
+        }
+
+        const contrarianBonus = strategy === 'JACKPOT_CONTRARIAN' ? cand.dist.avgValueIndex * 2.5 : 0;
+        const gainScore =
+          newMin * 1.0 + newMid * 0.35 + cand.dist.expectedHits * 0.05 + contrarianBonus;
+
+        if (gainScore > bestGainScore) {
+          bestGainScore = gainScore;
+          bestIdx = cIdx;
+        }
+      }
+
+      if (bestIdx === -1) break;
+      chosenIdxSet.add(bestIdx);
+      const picked = optPool[bestIdx];
+      selectedCandidates.push(picked);
+
+      const vp = picked.numVec;
+      for (let t = 0; t < OPT_TRIALS; t++) {
+        if (coveredMin[t] && coveredMid[t]) continue;
+        const off = t * n;
+        let h = 0;
+        for (let i = 0; i < n; i++) {
+          if (vp[i] === optRealized[off + i]) h++;
+        }
+        if (h >= minPrizeK) coveredMin[t] = 1;
+        if (h >= midTierK) coveredMid[t] = 1;
+      }
+    }
+  }
+
+  // Finalize ReducedTicketSet entries
+  const builtSets: ReducedTicketSet[] = selectedCandidates.map((item, idx) => {
+    const coreHits = countCorePrimary(item.vec);
+    const coreAgreementPct = coreTotal > 0 ? Number(((coreHits / coreTotal) * 100).toFixed(1)) : 100;
+    return {
+      setNumber: idx + 1,
+      picks: item.vec,
+      drawCount: item.vec.filter((o) => o === 'X').length,
+      coreMatchCount: coreHits,
+      coreAgreementPct,
+      expectedHits: item.dist.expectedHits,
+      minPrizeProbPct: item.dist.minPrizeProbPct,
+      avgValueIndex: item.dist.avgValueIndex,
+      codeString: item.vec.join('-'),
+    };
+  });
+
+  // Compute which match indices actually varied across the selected sets (Double/Wheel indices)
+  const doubleIndices: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const distinctOutcomes = new Set(builtSets.map((s) => s.picks[i]));
+    if (distinctOutcomes.size >= 2) {
+      doubleIndices.push(matches[i].index);
+    }
+  }
+
+  // Independent 15,000-Trial Seeded Monte Carlo Evaluation (completely separate seed from optimization!)
+  const rng = createSeededRng(n * 10007 + targetSets * 313 + Math.round((matches[0]?.probs['1'] || 0.4) * 10000));
+  const TRIALS = 15000;
   let unionMinHits = 0;
   let unionMidHits = 0;
 
@@ -925,7 +1264,6 @@ export function buildReducedSystemPlan(params: {
 
     for (let t = 0; t < TRIALS; t++) {
       let bestHitInTrial = 0;
-      // Draw 1 realized outcome per match
       const realized = new Uint8Array(n);
       for (let i = 0; i < n; i++) {
         const u = rng();
@@ -944,19 +1282,47 @@ export function buildReducedSystemPlan(params: {
     }
   }
 
+  const unionMinPrizeProbPct = Number(((unionMinHits / TRIALS) * 100).toFixed(1));
+  const unionMidTierProbPct = Number(((unionMidHits / TRIALS) * 100).toFixed(1));
+  const coreMinAgreementPct =
+    builtSets.length > 0 ? Math.min(...builtSets.map((s) => s.coreAgreementPct)) : 100;
+  const coreAvgAgreementPct =
+    builtSets.length > 0
+      ? Number(
+          (builtSets.reduce((acc, s) => acc + s.coreAgreementPct, 0) / builtSets.length).toFixed(1)
+        )
+      : 100;
+
+  // Smart Skip Threshold (< 45% Monte Carlo chance of hitting 9+ matches)
+  const isHighRiskRound = unionMinPrizeProbPct < SMART_SKIP_THRESHOLD_PCT;
+  const smartSkipWarningThai = isHighRiskRound
+    ? '⚠️ งวดความเสี่ยงสูง (ไม่แนะนำให้ลงเต็มงบ)'
+    : null;
+  const smartSkipAdviceThai = isHighRiskRound
+    ? `โอกาสติดรางวัล ≥${minPrizeK} คู่จาก Monte Carlo เพียง ${unionMinPrizeProbPct.toFixed(1)}% (ต่ำกว่าเกณฑ์ ${SMART_SKIP_THRESHOLD_PCT}%) — แนะนำให้ลดงบเหลือเพียง 1 ชุด (กดเฉพาะชุดที่ 01 แกนหลัก) เพื่อรักษาทุน!`
+    : null;
+
   return {
     setCount: builtSets.length,
     stakePerSet,
     totalCost: builtSets.length * stakePerSet,
     bankerIndices,
+    coreIndices,
+    coreMinAgreementPct,
+    coreAvgAgreementPct,
+    bankerExcludedMatches,
     doubleIndices,
     drawQuotaRange: [3, 4],
     drawQuotaEnforced: enforceDrawQuota,
     sets: builtSets,
-    unionMinPrizeProbPct: Number(((unionMinHits / TRIALS) * 100).toFixed(1)),
-    unionMidTierProbPct: Number(((unionMidHits / TRIALS) * 100).toFixed(1)),
+    unionMinPrizeProbPct,
+    unionMidTierProbPct,
     bestExpectedHits:
       builtSets.length > 0 ? Math.max(...builtSets.map((s) => s.expectedHits)) : 0,
+    smartSkipThresholdPct: SMART_SKIP_THRESHOLD_PCT,
+    isHighRiskRound,
+    smartSkipWarningThai,
+    smartSkipAdviceThai,
   };
 }
 
@@ -1061,20 +1427,37 @@ export function formatTotoTicketText(params: {
     const covPct = (picked.reduce((acc, o) => acc + m.probs[o], 0) * 100).toFixed(0);
     const tag = m.isDynamicBanker
       ? ` ★ยืน#${m.bankerRank}`
+      : !m.bankerEligible
+      ? ` 🚫${m.isHockeyPeriod ? 'ฮอกกี้' : 'บอลถ้วย'}`
+      : m.isCoreMatch
+      ? ` ◆Core`
       : m.valuePickOutcome
       ? ` +VP:${m.valuePickOutcome}`
       : '';
     return `${String(idx + 1).padStart(2, '0')}. ${esc(pairName(m))} → ${code(pickStr)} (${covPct}%)${tag}`;
   });
 
-  // 4. Monte Carlo Win Probability block
+  // 4. Smart Skip Threshold check (< 45% Monte Carlo chance of hitting >= 9 matches)
+  const effectiveMinPrizePct = reducedPlan ? reducedPlan.unionMinPrizeProbPct : dist.minPrizeProbPct;
+  const isHighRiskRound = effectiveMinPrizePct < SMART_SKIP_THRESHOLD_PCT;
+  const smartSkipTopBlock = isHighRiskRound
+    ? [
+        `⚠️ ${b('งวดความเสี่ยงสูง (ไม่แนะนำให้ลงเต็มงบ)')}`,
+        `📉 โอกาสติดรางวัล ≥${dist.minPrizeHits} คู่จาก Monte Carlo เพียง ${b(`${effectiveMinPrizePct.toFixed(1)}%`)} (${esc(`< ${SMART_SKIP_THRESHOLD_PCT}%`)})`,
+        `💡 แนะนำให้ลดงบเหลือเพียง ${b('1 ชุด')} (กดเฉพาะชุดที่ 01 แกนหลัก) เพื่อรักษาทุน!`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+      ]
+    : [];
+
+  // 5. Monte Carlo Win Probability & Core-Heavy Wheeling block
   const midK = mode === 'FREE_TOTO_12' ? 10 : 11;
   const mcBlock = reducedPlan
     ? [
-        `🎲 ${b('โอกาสชนะจาก Monte Carlo (15,000 รอบ):')}`,
+        `🎲 ${b('โอกาสชนะจาก Monte Carlo (15,000 รอบ • Core-Heavy Wheeling):')}`,
         `  • ติดรางวัล ≥${dist.minPrizeHits}/${dist.matchCount} คู่ (อย่างน้อย 1 ชุด): ${b(`${reducedPlan.unionMinPrizeProbPct.toFixed(1)}%`)}`,
         `  • ลุ้นระดับสูง ≥${midK}/${dist.matchCount} คู่: ${b(`${reducedPlan.unionMidTierProbPct.toFixed(1)}%`)}`,
         `  • คาดหวังเข้าเป้าสูงสุด: ${b(`${reducedPlan.bestExpectedHits.toFixed(2)}/${dist.matchCount} คู่`)}`,
+        `  • เกาะกลุ่มแกนหลัก Core ${reducedPlan.coreIndices.length} คู่ (ข้อ ${reducedPlan.coreIndices.join(',')}): ${b(`ขั้นต่ำ ${reducedPlan.coreMinAgreementPct.toFixed(0)}% / เฉลี่ย ${reducedPlan.coreAvgAgreementPct.toFixed(0)}%`)} (เกณฑ์ ≥75%)`,
       ]
     : [
         `🎲 ${b('โอกาสชนะจาก Exact DP / Monte Carlo:')}`,
@@ -1083,13 +1466,21 @@ export function formatTotoTicketText(params: {
         `  • คาดหวังเข้าเป้า: ${b(`${dist.expectedHits.toFixed(2)}/${dist.matchCount} คู่`)}`,
       ];
 
-  // 5. Ready-to-bet Reduced System Sets block
+  // Strict Banker Filter exclusion note (when hockey periods or cup matches were blocked from Bankers)
+  const excludedBankers = matches.filter((m) => !m.bankerEligible && m.bankerExcludedReason);
+  const excludedBankerLine =
+    excludedBankers.length > 0
+      ? `🚫 ตัดออกจากตัวยืน (Strict Filter): ข้อ ${excludedBankers.map((m) => `${String(m.index).padStart(2, '0')}(${esc(m.isHockeyPeriod ? 'ฮอกกี้ P1–P3' : 'บอลถ้วย')})`).join(', ')}`
+      : null;
+
+  // 6. Ready-to-bet Core-Heavy Reduced System Sets block
   const reducedLines = reducedPlan
     ? [
         ``,
-        `🎟️ ${b(`ชุดโพยลดรูปพร้อมกด (${reducedPlan.setCount} ชุด • โควตาเสมอ ${reducedPlan.drawQuotaEnforced ? '3–4X ทุกชุด' : 'อิสระ'})`)}`,
+        `🎟️ ${b(`ชุดโพยลดรูปเกาะกลุ่มพร้อมกด (${reducedPlan.setCount} ชุด • Core ≥75% • โควตาเสมอ ${reducedPlan.drawQuotaEnforced ? '3–4X ทุกชุด' : 'อิสระ'})`)}`,
         ...reducedPlan.sets.map(
-          (s) => `ชุด ${String(s.setNumber).padStart(2, '0')}: ${code(s.codeString)} (${s.drawCount}X)`
+          (s) =>
+            `ชุด ${String(s.setNumber).padStart(2, '0')}: ${code(s.codeString)} (${s.drawCount}X • Core ${s.coreAgreementPct.toFixed(0)}%)`
         ),
       ]
     : [];
@@ -1100,27 +1491,37 @@ export function formatTotoTicketText(params: {
   if (closesAtThai) drawMetaParts.push(`ปิดรับ ${b(esc(closesAtThai))}`);
 
   const costLine = reducedPlan
-    ? `💰 แผนลดรูป: ${b(`${reducedPlan.setCount} ชุด × ${reducedPlan.stakePerSet} ฿ = ${reducedPlan.totalCost.toLocaleString()} ฿`)}`
+    ? `💰 แผนลดรูป: ${b(`${reducedPlan.setCount} ชุด × ${reducedPlan.stakePerSet} ฿ = ${reducedPlan.totalCost.toLocaleString()} ฿`)}${isHighRiskRound && reducedPlan.setCount > 1 ? ` (แนะนำลดเหลือ 1 ชุด = ${reducedPlan.stakePerSet} ฿)` : ''}`
     : mode === 'FREE_TOTO_12'
     ? `💰 โพยฟรี 1xTOTO (12 คู่ • 1 หน้าต่อคู่ • เสมอ ${dist.drawPickCount} คู่)`
     : `💰 งบโพยหลัก: ${b(`${dist.combinations} ชุด × ${stakePerCombo} ฿ = ${totalCost.toLocaleString()} ฿`)} (เสมอ ${dist.drawPickCount} คู่)`;
 
   return [
+    ...smartSkipTopBlock,
     ...(reminderHeadline ? [`⏰ ${b(esc(reminderHeadline))}`, ``] : []),
-    `🎯 ${b(`[ScorePulse TOTO] ${esc(cfg.shortTitle)}`)}`,
+    `🎯 ${b(`[ScorePulse TOTO v3.0] ${esc(cfg.shortTitle)}`)}`,
     `━━━━━━━━━━━━━━━━━━━━`,
     ...(drawMetaParts.length > 0 ? [`📅 ${drawMetaParts.join(' • ')}`] : []),
-    `⚙️ สูตร: ${b(esc(stratLabel))}`,
+    `⚙️ สูตร: ${b(esc(stratLabel))} (Strict Banker + Core-Heavy)`,
     costLine,
     ``,
     ...mcBlock,
-    ...(bankerLines.length > 0 ? [``, `🔒 ${b(`ตัวยืนหลัก (${bankerLines.length} Bankers — ล็อก 1 หน้า):`)}`, ...bankerLines] : []),
+    ...(bankerLines.length > 0
+      ? [
+          ``,
+          `🔒 ${b(`ตัวยืนหลักฟุตบอลลีกเท่านั้น (${bankerLines.length} Strict Bankers):`)}`,
+          ...bankerLines,
+          ...(excludedBankerLine ? [excludedBankerLine] : []),
+        ]
+      : excludedBankerLine
+      ? [``, excludedBankerLine]
+      : []),
     ...(valuePickLines.length > 0 ? [``, `💎 ${b(esc('คู่ Value Pick (โอกาสแท้ > พูล 1xBet):'))}`, ...valuePickLines] : []),
     ``,
     `📋 ${b(`สรุปครบทุกคู่ (${matches.length} คู่):`)}`,
     ...matchLines,
     ...reducedLines,
     `━━━━━━━━━━━━━━━━━━━━`,
-    `★ยืน = 4 ตัวยืนหลัก | +VP = Value Pick | X = โควตาเสมอ 3–4 คู่/ชุด`,
+    `★ยืน = ตัวยืนฟุตบอลลีกล้วน | ◆Core = แกนหลัก 9 คู่ (≥75%) | X = โควตาเสมอ 3–4 คู่/ชุด`,
   ].join('\n');
 }

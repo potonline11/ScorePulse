@@ -12,6 +12,7 @@ import {
   Upload,
   RotateCcw,
   AlertCircle,
+  AlertTriangle,
   Bell,
   Clock,
   Camera,
@@ -38,7 +39,7 @@ import {
 import { soundManager } from '../utils/audio';
 
 const COMBO_PRESETS = [1, 4, 8, 16, 32, 64, 128];
-const REDUCED_SET_PRESETS = [8, 12, 16];
+const REDUCED_SET_PRESETS = [1, 8, 12, 16];
 const TIME_PRESETS = ['06:30', '09:00', '10:00', '12:00', '15:00', '18:00'];
 const TOTO_SCHEDULE_STORAGE_KEY = 'scorepulse_toto_schedule_v1';
 
@@ -191,6 +192,19 @@ export const Toto1xBetView: React.FC = () => {
       analyzedMatches
         .filter((m) => m.isDynamicBanker)
         .sort((a, b) => a.bankerRank - b.bankerRank),
+    [analyzedMatches]
+  );
+
+  const coreMatches = useMemo(
+    () =>
+      analyzedMatches
+        .filter((m) => m.isCoreMatch)
+        .sort((a, b) => a.coreRank - b.coreRank),
+    [analyzedMatches]
+  );
+
+  const excludedBankerCount = useMemo(
+    () => analyzedMatches.filter((m) => !m.bankerEligible).length,
     [analyzedMatches]
   );
 
@@ -1355,21 +1369,34 @@ export const Toto1xBetView: React.FC = () => {
           </div>
         </div>
 
-        {/* Dynamic Banker + Draw Quota Rule Inline Control Strip */}
+        {/* Strict Banker + Core 9 + Draw Quota Rule Inline Control Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/90 text-xs">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <span className="text-slate-300">
-              <span className="text-emerald-400 font-semibold">ตัวยืน Top-4 (Dynamic Banker):</span>{' '}
+              <span className="text-emerald-400 font-semibold">ตัวยืน Top-4 ฟุตบอลลีก (Strict Banker):</span>{' '}
               <span className="font-mono tabular-nums text-white font-semibold">
                 {dynamicBankers.length > 0
                   ? dynamicBankers.map((b) => `#${b.index}(${b.recommendedSingle})`).join(' · ')
-                  : 'กำลังจัดอันดับ...'}
+                  : 'ไม่พบคู่ลีกที่ผ่านเกณฑ์'}
               </span>
             </span>
+            {coreMatches.length > 0 && (
+              <span className="text-slate-400">
+                แกนหลัก Core {coreMatches.length}:{' '}
+                <strong className="font-mono tabular-nums text-sky-300">
+                  {coreMatches.map((c) => `#${c.index}`).join(', ')}
+                </strong>
+              </span>
+            )}
             <span className="text-slate-400">
-              พบ Value Pick:{' '}
+              Value Pick:{' '}
               <strong className="font-mono tabular-nums text-emerald-400">{valuePickCount} คู่</strong>
             </span>
+            {excludedBankerCount > 0 && (
+              <span className="text-amber-300 font-medium">
+                🚫 ตัดบอลถ้วย/ฮอกกี้พ้นตัวยืน: <strong className="font-mono">{excludedBankerCount} คู่</strong>
+              </span>
+            )}
           </div>
 
           <button
@@ -1563,6 +1590,19 @@ export const Toto1xBetView: React.FC = () => {
                           <span className={`text-[11px] font-semibold ${roleTone}`}>
                             {m.isDynamicBanker ? `★ ${m.roleLabelThai}` : m.roleLabelThai}
                           </span>
+                          {m.isCoreMatch && !m.isDynamicBanker && (
+                            <span className="text-[11px] font-mono font-semibold text-sky-300">
+                              ◆ Core #{m.coreRank}
+                            </span>
+                          )}
+                          {!m.bankerEligible && (
+                            <span
+                              title={m.bankerExcludedReason || 'ห้ามใช้เป็นตัวยืนหลัก'}
+                              className="text-[11px] font-semibold text-amber-300"
+                            >
+                              🚫 ห้ามยืน ({m.isHockeyPeriod ? 'ฮอกกี้ P1–P3' : 'บอลถ้วย'})
+                            </span>
+                          )}
                           {m.valuePickOutcome && (
                             <span className="text-[11px] font-mono font-semibold text-emerald-400">
                               • Value Pick [{m.valuePickOutcome}] +{m.edgePct[m.valuePickOutcome].toFixed(1)}%
@@ -1888,26 +1928,59 @@ export const Toto1xBetView: React.FC = () => {
         )}
       </section>
 
-      {/* Ready-to-Bet Reduced System Sets Panel (8 / 12 / 16 Sets — Top 4 Bankers + Draw Quota 3–4 X) */}
+      {/* Ready-to-Bet Core-Heavy Reduced System Sets Panel (1 / 8 / 12 / 16 Sets — Strict League Bankers + Core 9 >=75% + Smart Skip) */}
       {!isLoading && reducedPlan && reducedPlan.sets.length > 0 && (
         <section className="rounded-xl bg-[#0f172a] border border-slate-800 overflow-hidden">
+          {/* Smart Skip High-Risk Banner when Monte Carlo 9+ < 45% */}
+          {reducedPlan.isHighRiskRound && (
+            <div className="px-4 py-3 bg-amber-950/50 border-b border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <div className="space-y-0.5 text-xs">
+                  <div className="font-bold text-amber-300">
+                    {reducedPlan.smartSkipWarningThai || '⚠️ งวดความเสี่ยงสูง (ไม่แนะนำให้ลงเต็มงบ)'}
+                  </div>
+                  <p className="text-amber-100/90">
+                    {reducedPlan.smartSkipAdviceThai ||
+                      `โอกาสติดรางวัล ${distStats.minPrizeHits}+ คู่จาก Monte Carlo อยู่ที่ ${reducedPlan.unionMinPrizeProbPct.toFixed(1)}% (ต่ำกว่าเกณฑ์ ${reducedPlan.smartSkipThresholdPct}%) แนะนำให้ลดงบเหลือ 1 ชุด`}
+                  </p>
+                </div>
+              </div>
+              {cfg.allowMultiCoverage && reducedSetCount !== 1 && (
+                <button
+                  onClick={() => {
+                    soundManager.playTap();
+                    setReducedSetCount(1);
+                    setMaxCombinations(1);
+                    applyOptimization(rawMatches, mode, strategy, 1, drawQuotaEnabled);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold shrink-0 cursor-pointer whitespace-nowrap"
+                >
+                  ลดงบเหลือ 1 ชุดทันที
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="px-4 py-3.5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="space-y-1">
               <h2 className="text-sm font-bold text-white">
-                ชุดโพยลดรูปพร้อมกดตามทันที (Reduced System — {reducedPlan.setCount} ชุดสำเร็จรูป)
+                ชุดโพยลดรูปเกาะกลุ่มพร้อมกดตามทันที (Core-Heavy Wheeling — {reducedPlan.setCount} ชุดสำเร็จรูป)
               </h2>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-400">
                 <span>
-                  ล็อกตัวยืน 4 คู่:{' '}
+                  ล็อกตัวยืนลีก {reducedPlan.bankerIndices.length} คู่:{' '}
                   <strong className="font-mono text-emerald-400">
-                    ข้อ {reducedPlan.bankerIndices.join(', ')}
+                    {reducedPlan.bankerIndices.length > 0
+                      ? `ข้อ ${reducedPlan.bankerIndices.join(', ')}`
+                      : 'ไม่มีคู่ลีกผ่านเกณฑ์'}
                   </strong>
                 </span>
                 <span aria-hidden="true">&middot;</span>
                 <span>
-                  กระจายกัน 2 หน้า (Wheel):{' '}
+                  แกนหลัก Core {reducedPlan.coreIndices.length} (เกาะกลุ่ม &ge;75%):{' '}
                   <strong className="font-mono text-sky-400">
-                    ข้อ {reducedPlan.doubleIndices.join(', ')}
+                    ข้อ {reducedPlan.coreIndices.join(', ')}
                   </strong>
                 </span>
                 <span aria-hidden="true">&middot;</span>
@@ -1934,7 +2007,9 @@ export const Toto1xBetView: React.FC = () => {
                         }}
                         className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold tabular-nums cursor-pointer whitespace-nowrap transition-colors ${
                           active
-                            ? 'bg-emerald-500 text-slate-950'
+                            ? cnt === 1
+                              ? 'bg-amber-400 text-slate-950'
+                              : 'bg-emerald-500 text-slate-950'
                             : 'text-slate-400 hover:text-slate-100'
                         }`}
                       >
@@ -2014,16 +2089,25 @@ export const Toto1xBetView: React.FC = () => {
                 </strong>
               </span>
               <span className="text-slate-300">
-                โอกาสอย่างน้อย 1 ชุดติด &ge;{distStats.minPrizeHits} คู่:{' '}
-                <strong className="text-emerald-400">{reducedPlan.unionMinPrizeProbPct.toFixed(1)}%</strong>
+                Monte Carlo ติด &ge;{distStats.minPrizeHits} คู่:{' '}
+                <strong className={reducedPlan.isHighRiskRound ? 'text-amber-300' : 'text-emerald-400'}>
+                  {reducedPlan.unionMinPrizeProbPct.toFixed(1)}%
+                </strong>
               </span>
               <span className="text-slate-300">
                 แตะ &ge;{mode === 'FREE_TOTO_12' ? 10 : 11} คู่:{' '}
                 <strong className="text-sky-400">{reducedPlan.unionMidTierProbPct.toFixed(1)}%</strong>
               </span>
+              <span className="text-slate-300">
+                เกาะกลุ่ม Core {reducedPlan.coreIndices.length}:{' '}
+                <strong className="text-sky-300">
+                  ขั้นต่ำ {reducedPlan.coreMinAgreementPct.toFixed(0)}% / เฉลี่ย{' '}
+                  {reducedPlan.coreAvgAgreementPct.toFixed(0)}%
+                </strong>
+              </span>
             </div>
             <span className="text-[11px] text-slate-400 font-sans">
-              ★ คอลัมน์สีเขียว = 4 ตัวยืนล็อกเหมือนกันทุกชุด &middot; สีเหลือง = หน้าเสมอ (X)
+              ★ เขียว = ตัวยืนลีก &middot; ◆ ฟ้า = แกนหลัก Core 9 &middot; เหลือง = หน้าเสมอ (X)
             </span>
           </div>
 
@@ -2036,15 +2120,20 @@ export const Toto1xBetView: React.FC = () => {
                   {analyzedMatches.map((m) => (
                     <th
                       key={m.id}
-                      title={`${m.index}. ${m.homeTeamThai || m.homeTeam} vs ${m.awayTeamThai || m.awayTeam}`}
+                      title={`${m.index}. ${m.homeTeamThai || m.homeTeam} vs ${m.awayTeamThai || m.awayTeam} (${m.league})`}
                       className={`py-2 px-1 text-center font-bold whitespace-nowrap ${
-                        m.isDynamicBanker ? 'text-emerald-400 bg-emerald-950/25' : 'text-slate-400'
+                        m.isDynamicBanker
+                          ? 'text-emerald-400 bg-emerald-950/25'
+                          : m.isCoreMatch
+                          ? 'text-sky-300 bg-sky-950/20'
+                          : 'text-slate-400'
                       }`}
                     >
                       {String(m.index).padStart(2, '0')}
-                      {m.isDynamicBanker ? '★' : ''}
+                      {m.isDynamicBanker ? '★' : m.isCoreMatch ? '◆' : ''}
                     </th>
                   ))}
+                  <th className="py-2 px-2 text-center font-sans font-semibold whitespace-nowrap">Core</th>
                   <th className="py-2 px-2 text-center font-sans font-semibold whitespace-nowrap">เสมอ</th>
                   <th className="py-2 px-2 text-right font-sans font-semibold whitespace-nowrap">คาดถูก</th>
                   <th className="py-2 pl-2 pr-4 text-right font-sans font-semibold whitespace-nowrap">คัดลอก</th>
@@ -2059,6 +2148,7 @@ export const Toto1xBetView: React.FC = () => {
                     {setRow.picks.map((pick, idx) => {
                       const matchMeta = analyzedMatches[idx];
                       const isBankerCol = Boolean(matchMeta?.isDynamicBanker);
+                      const isCoreCol = Boolean(matchMeta?.isCoreMatch && !isBankerCol);
                       const isDraw = pick === 'X';
                       return (
                         <td
@@ -2066,6 +2156,10 @@ export const Toto1xBetView: React.FC = () => {
                           className={`py-2 px-1 text-center font-bold ${
                             isBankerCol
                               ? 'bg-emerald-950/20 text-emerald-300'
+                              : isCoreCol
+                              ? isDraw
+                                ? 'bg-sky-950/15 text-amber-300'
+                                : 'bg-sky-950/15 text-sky-100'
                               : isDraw
                               ? 'text-amber-300'
                               : 'text-slate-200'
@@ -2075,6 +2169,15 @@ export const Toto1xBetView: React.FC = () => {
                         </td>
                       );
                     })}
+                    <td className="py-2 px-2 text-center whitespace-nowrap">
+                      <span
+                        className={`font-bold ${
+                          setRow.coreAgreementPct >= 75 ? 'text-sky-300' : 'text-amber-300'
+                        }`}
+                      >
+                        {setRow.coreAgreementPct.toFixed(0)}%
+                      </span>
+                    </td>
                     <td className="py-2 px-2 text-center whitespace-nowrap">
                       <span
                         className={`font-bold ${
@@ -2120,31 +2223,31 @@ export const Toto1xBetView: React.FC = () => {
       {/* Concise Methodology Breakdown */}
       <section className="rounded-xl bg-[#0f172a] border border-slate-800 p-4 sm:p-5">
         <h3 className="text-xs font-bold text-slate-200 mb-3">
-          โครงสร้างคณิตศาสตร์ของระบบ TOTO 1xBet v2.0
+          โครงสร้างคณิตศาสตร์ของระบบ TOTO 1xBet v3.0 (Core-Heavy &amp; Smart Skip)
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs text-slate-400 leading-relaxed">
           <div className="space-y-1">
-            <div className="font-semibold text-slate-200">1. OCR &amp; Pool Comparison</div>
+            <div className="font-semibold text-slate-200">1. Strict League Banker Filter</div>
             <p>
-              อ่านคู่บอลและ % พูล 1/X/2 จากหลายภาพพร้อมกัน เทียบกับความน่าจะเป็นแท้ (Power De-Vig + xG) เพื่อไฮไลต์ Value Pick (+VP)
+              แบนคู่ฮอกกี้แยกพีเรียด (P1/P2/P3) และบอลถ้วยทุกประเภทออกจากตัวยืนหลัก 100% คัด Top-4 ตัวยืนจากฟุตบอลลีกที่มีความน่าจะเป็นสูงสุดเท่านั้น
             </p>
           </div>
           <div className="space-y-1">
-            <div className="font-semibold text-slate-200">2. Dynamic Top-4 Bankers</div>
+            <div className="font-semibold text-slate-200">2. Core-Heavy Wheeling (Core 9 &ge;75%)</div>
             <p>
-              จัดอันดับความได้เปรียบจากมากไปน้อยทั้ง 14/15 คู่ แล้วล็อก 4 คู่ที่มั่นใจสุดเป็นตัวยืน 1 หน้า แทนการฟิกส์เกณฑ์ 60% แบบตายตัว
+              คัดกลุ่มแกนหลัก 9 คู่ที่ชัวร์ที่สุดและบังคับให้ทุกชุดโพยเกาะหน้าหลักในกลุ่มนี้เหมือนกันอย่างน้อย 75% (7/9 คู่ขึ้นไป) พร้อมคัดชุดด้วย Greedy Monte Carlo
             </p>
           </div>
           <div className="space-y-1">
             <div className="font-semibold text-slate-200">3. Draw Quota (3–4 คู่/โพย)</div>
             <p>
-              บังคับให้ทุกชุดโพยมีหน้าเสมอ (X) ผสม 3–4 คู่ สอดคล้องกับค่าเฉลี่ยผลเสมอจริงของฟุตบอลลีก (~26–28%) ไม่แทงหน้าชนะล้วน
+              บังคับให้ทุกชุดโพยมีหน้าเสมอ (X) ผสม 3–4 คู่ สอดคล้องกับค่าเฉลี่ยผลเสมอจริงของฟุตบอลลีก (~26–28%) โดยไม่ทำลายแกนหลักและตัวยืน
             </p>
           </div>
           <div className="space-y-1">
-            <div className="font-semibold text-slate-200">4. Reduced Wheeling System</div>
+            <div className="font-semibold text-slate-200">4. Smart Skip Guard (&lt;45%)</div>
             <p>
-              ระบบลดรูป 8 / 12 / 16 ชุด คลุมคู่สูสี 6–7 คู่พร้อมกันในงบประหยัด พร้อมคำนวณโอกาสติดรางวัลรวมทุกชุด (Union Probability)
+              หากจำลอง Monte Carlo ตามงบที่ตั้งไว้แล้วได้โอกาสติดรางวัล 9+ คู่ต่ำกว่า 45% ระบบจะขึ้นเตือนงวดความเสี่ยงสูงด้านบนสุดทั้งในเว็บและ Telegram พร้อมแนะลดงบเหลือ 1 ชุด
             </p>
           </div>
         </div>

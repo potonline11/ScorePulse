@@ -1248,7 +1248,7 @@ If is1xBetTotoScreenshot is TRUE, extract EVERY visible match card from ALL atta
 - totalMatches: total matches shown at bottom like "0/14" -> 14, "0/15" -> 15, "0/12" -> 12, else 0.
 - matches: array of every visible match card, each with:
   - index: the match number badge (1..15) shown on the left of each card.
-  - league: league name in English (e.g. "Premier League", "Bundesliga", "La Liga", "Serie A", "Ligue 1", "Championship", "Eredivisie", "Liga Portugal").
+  - league: league/tournament name in English. Preserve cup names verbatim (e.g. "FA Cup", "EFL Cup", "Copa del Rey", "Coppa Italia", "DFB-Pokal", "UEFA Champions League", "UEFA Europa League") and if a TOTO-15 card is Ice Hockey or a period market, ALWAYS include the sport/league and period tag (e.g. "NHL (P1)", "KHL (P2)", "Ice Hockey (P3)", "NHL 1st Period"). For regular football leagues use standard names (e.g. "Premier League", "Bundesliga", "La Liga", "Serie A", "Ligue 1", "Championship", "Eredivisie", "Liga Portugal").
   - kickoffThai: date and time shown on card (e.g. "20.12.2026 (21:00)").
   - homeTeamEn: standard English football club name (top team of the pair).
   - awayTeamEn: standard English football club name (bottom team of the pair).
