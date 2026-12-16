@@ -155,6 +155,7 @@ import {
   Globe,
   Shuffle,
   RotateCcw,
+  Send,
 } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 import { DailyUpdateScheduleModal } from '../components/DailyUpdateScheduleModal';
@@ -234,6 +235,7 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isBlindSpotExpanded, setIsBlindSpotExpanded] = useState<boolean>(true);
   const [isForceSyncing, setIsForceSyncing] = useState<boolean>(false);
+  const [isSendingNextDayTg, setIsSendingNextDayTg] = useState<boolean>(false);
   const [rolledPoolPick, setRolledPoolPick] = useState<OneXBetPoolPick | null>(null);
   const [rolledStep2Pair, setRolledStep2Pair] = useState<ReturnType<typeof rollStep2PairFromMatches>>(null);
   const [lastSyncTime, setLastSyncTime] = useState<string>(() => {
@@ -892,6 +894,36 @@ export const DailySuperPickView: React.FC<DailySuperPickViewProps> = ({
             >
               <span className="w-2 h-2 rounded-full bg-sky-400" />
               <span>✈️ แจ้งเตือน Telegram 06:30</span>
+            </button>
+
+            <button
+              onClick={async () => {
+                soundManager.playTap();
+                setIsSendingNextDayTg(true);
+                try {
+                  const res = await fetch('/api/telegram/send-next-day', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({}),
+                  });
+                  const data = await res.json();
+                  if (!res.ok || !data.success) {
+                    throw new Error(data?.error || 'ส่งข้อมูลวันถัดไปเข้า Telegram ไม่สำเร็จ');
+                  }
+                  soundManager.playGoalAlert();
+                  showToast(`✅ ${data.message}`);
+                } catch (err: any) {
+                  showToast(`⚠️ ${err?.message || 'ส่งข้อมูลวันถัดไปเข้า Telegram ไม่สำเร็จ'}`);
+                } finally {
+                  setIsSendingNextDayTg(false);
+                }
+              }}
+              disabled={isSendingNextDayTg}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-black bg-violet-500 hover:bg-violet-400 disabled:opacity-50 text-white border border-violet-400/60 transition-all cursor-pointer shadow-sm shadow-violet-500/20 active:scale-95 whitespace-nowrap"
+              title="ดึงซุปเปอร์โพยวันถัดไปจากตลาดสดแล้วยิงเข้ากลุ่ม Telegram ทันที"
+            >
+              <Send className={`w-3.5 h-3.5 ${isSendingNextDayTg ? 'animate-pulse' : ''}`} />
+              <span>{isSendingNextDayTg ? 'กำลังส่งวันถัดไป...' : 'ส่งข้อมูลวันถัดไป'}</span>
             </button>
 
             {onOpenStrategyStats && (

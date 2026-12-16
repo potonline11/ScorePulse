@@ -17,6 +17,7 @@ import {
   Camera,
   Save,
   Search,
+  CalendarPlus,
 } from 'lucide-react';
 import {
   TotoMode,
@@ -154,6 +155,7 @@ export const Toto1xBetView: React.FC = () => {
 
   const [copiedTicket, setCopiedTicket] = useState<boolean>(false);
   const [tgSending, setTgSending] = useState<boolean>(false);
+  const [tgSendingNextDay, setTgSendingNextDay] = useState<boolean>(false);
 
   // Automated TOTO Telegram Notification Schedule State
   const [showSchedulePanel, setShowSchedulePanel] = useState<boolean>(false);
@@ -693,6 +695,35 @@ export const Toto1xBetView: React.FC = () => {
     }
   };
 
+  const handleSendNextDayTelegram = async () => {
+    soundManager.playTap();
+    setTgSendingNextDay(true);
+    setStatusBanner(null);
+    try {
+      const res = await fetch('/api/toto/send-next-day', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode,
+          strategy,
+          maxCombinations,
+          stakePerCombo,
+          reducedSetCount: cfg.allowMultiCoverage ? reducedSetCount : 0,
+          enforceDrawQuota: drawQuotaEnabled,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data?.error || 'ส่งข้อมูลวันถัดไปเข้า Telegram ไม่สำเร็จ');
+      }
+      setStatusBanner({ ok: true, text: data.message });
+    } catch (err: any) {
+      setStatusBanner({ ok: false, text: err?.message || 'ส่งข้อมูลวันถัดไปเข้า Telegram ไม่สำเร็จ' });
+    } finally {
+      setTgSendingNextDay(false);
+    }
+  };
+
   const filteredEspnPool = useMemo(() => {
     const q = pickerQuery.trim().toLowerCase();
     if (!q) return espnPool.slice(0, 18);
@@ -854,11 +885,21 @@ export const Toto1xBetView: React.FC = () => {
 
             <button
               onClick={() => handleSendTelegram(true)}
-              disabled={tgSending || analyzedMatches.length === 0}
+              disabled={tgSending || tgSendingNextDay || analyzedMatches.length === 0}
               className="px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{tgSending ? 'กำลังส่ง...' : 'ส่งโพยเข้า Telegram'}</span>
+            </button>
+
+            <button
+              onClick={handleSendNextDayTelegram}
+              disabled={tgSendingNextDay || tgSending}
+              className="px-3.5 py-2 rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+              title="ดึงโปรแกรมบอลวันถัดไปจากตลาดสด วิเคราะห์ตัวยืน 4 คู่ + ชุดลดรูป แล้วส่งเข้ากลุ่ม Telegram ทันที"
+            >
+              <CalendarPlus className="w-3.5 h-3.5" />
+              <span>{tgSendingNextDay ? 'กำลังส่งวันถัดไป...' : 'ส่งข้อมูลวันถัดไป'}</span>
             </button>
           </div>
         </div>
@@ -1814,11 +1855,20 @@ export const Toto1xBetView: React.FC = () => {
 
               <button
                 onClick={() => handleSendTelegram(true)}
-                disabled={tgSending}
+                disabled={tgSending || tgSendingNextDay}
                 className="px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{tgSending ? 'กำลังส่ง...' : 'ส่งโพยเข้า Telegram'}</span>
+              </button>
+
+              <button
+                onClick={handleSendNextDayTelegram}
+                disabled={tgSendingNextDay || tgSending}
+                className="px-3.5 py-1.5 rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+              >
+                <CalendarPlus className="w-3.5 h-3.5" />
+                <span>{tgSendingNextDay ? 'กำลังส่งวันถัดไป...' : 'ส่งข้อมูลวันถัดไป'}</span>
               </button>
             </div>
           </div>

@@ -3471,7 +3471,15 @@ function evaluateServer1xBetSelectionCriteria(params: {
   };
 }
 
-export function formatDailySuperPickTelegramMessage(pick: ServerDailyPick, appUrl = DEFAULT_APP_URL): string {
+export function formatDailySuperPickTelegramMessage(
+  pick: ServerDailyPick,
+  appUrl = DEFAULT_APP_URL,
+  options?: { isNextDay?: boolean; dateKey?: string }
+): string {
+  const nextDayPrefix = options?.isNextDay
+    ? `⏭️ <b>[ล่วงหน้าวันถัดไป • รอบวันที่ ${escapeTelegramHtml(options.dateKey || pick.operationalDateKey)}]</b>\n`
+    : '';
+
   if (pick.isNoBetDay || pick.generatedBy === 'NO_BET_DAY') {
     const traps = (pick.rejectedCandidates || []).slice(0, 3);
     const trapLines = traps.length
@@ -3483,10 +3491,10 @@ export function formatDailySuperPickTelegramMessage(pick: ServerDailyPick, appUr
           .join('\n')
       : '• ไม่มีโปรแกรมลีกหลักก่อนแข่งที่มีราคาตลาดครบเกณฑ์ในรอบวันนี้';
 
-    return `🛡️ <b>[SMART GUARD v7.0 • พักบิลรักษาทุน (NO-BET DAY)]</b>
+    return `${nextDayPrefix}🛡️ <b>[SMART GUARD v7.0 • พักบิลรักษาทุน (NO-BET DAY)]</b>
 ━━━━━━━━━━━━━━━━━━━━
 📅 ${escapeTelegramHtml(pick.dateText)}
-🚫 <b>คำสั่งระบบวันนี้: งดลงเดิมพัน 100% (NO-BET DAY)</b>
+🚫 <b>คำสั่งระบบ${options?.isNextDay ? 'วันถัดไป' : 'วันนี้'}: งดลงเดิมพัน 100% (NO-BET DAY)</b>
 
 📌 <b>สาเหตุที่ระบบสั่งพักบิล:</b>
 ${escapeTelegramHtml(pick.skipReasonThai || pick.analysisRationale)}
@@ -3509,7 +3517,7 @@ ${escapeTelegramHtml(appUrl)}`;
     const cleanBet100 = Math.round(100 * pick.ahStep2.combinedOdds);
     const halfBet100 = Math.round(100 * pick.ahStep2.halfWinCombinedOdds);
 
-    return `⚡ <b>[ScorePulse AH Step 2] ซุปเปอร์โพย 1xBet สเต็ป 2 เอเชียนแฮนดิแคป</b>
+    return `${nextDayPrefix}⚡ <b>[ScorePulse AH Step 2] ซุปเปอร์โพย 1xBet สเต็ป 2 เอเชียนแฮนดิแคป</b>
 ━━━━━━━━━━━━━━━━━━━━
 📅 ${escapeTelegramHtml(pick.dateText)}
 
@@ -3551,7 +3559,7 @@ ${escapeTelegramHtml(appUrl)}`;
   });
   const evPrefix = ah.expectedValue >= 0 ? '+' : '';
 
-  return `🏆 <b>[ONE MATCH SUPER WIN v7.0] ซุปเปอร์โพยเดี่ยว 1xBet AH (-0.75)</b>
+  return `${nextDayPrefix}🏆 <b>[ONE MATCH SUPER WIN v7.0] ซุปเปอร์โพยเดี่ยว 1xBet AH (-0.75)</b>
 ━━━━━━━━━━━━━━━━━━━━
 📅 ${escapeTelegramHtml(pick.dateText)}
 👑 <b>Smart Guard v7.0 (Zero-Trap):</b> ผ่านครบ 9/9 ด่านเหล็ก • แบนบอลถ้วย/ดาร์บี้/น้ำต่ำ &lt;@1.20!
@@ -4676,3 +4684,35 @@ export async function runAutomatedPipelineTick(
     isTickRunning = false;
   }
 }
+
+/**
+ * Resolves (and caches) tomorrow's operational date Super Pick using the live ESPN Smart Guard v7.0 engine
+ * so users can preview or dispatch next-day predictions to Telegram on demand.
+ */
+export async function getOrResolveNextDaySuperPick(forceRefresh = false): Promise<{
+  bangkokNow: ServerBangkokTime;
+  tomorrowDateKey: string;
+  tomorrowDateThai: string;
+  pick: ServerDailyPick;
+}> {
+  const bkk = getBangkokServerTime(new Date());
+  const tomorrowDateKey = shiftDateKey(bkk.operationalDateKey, 1);
+  const tomorrowDateThai = formatThaiFullDateFromKey(tomorrowDateKey);
+  const state = loadEngineState();
+  const todayMatchTitle = state.picksByDate[bkk.operationalDateKey]?.matchTitle;
+
+  let pick = state.picksByDate[tomorrowDateKey];
+  if (forceRefresh || !pick || pick.generatedBy === 'DETERMINISTIC_FALLBACK') {
+    pick = await resolveFuturePickWithSearch(tomorrowDateKey, todayMatchTitle);
+    state.picksByDate[tomorrowDateKey] = pick;
+    saveEngineState(state);
+  }
+
+  return {
+    bangkokNow: bkk,
+    tomorrowDateKey,
+    tomorrowDateThai,
+    pick,
+  };
+}
+

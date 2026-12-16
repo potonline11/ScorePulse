@@ -13,6 +13,7 @@ import {
   sanitizeTelegramToken,
   formatDailySuperPickTelegramMessage,
   runAutomatedPipelineTick,
+  getOrResolveNextDaySuperPick,
   TelegramConfigData,
   IS_SERVERLESS,
   RUNTIME_DATA_DIR,
@@ -28,6 +29,7 @@ import {
   saveTotoScheduleConfig,
   runAutomatedTotoNotificationTick,
   runTotoPreCloseReminderTick,
+  buildNextDayTotoSlate,
 } from './totoEngine.js';
 import {
   handleTelegramWebhookUpdate,
@@ -36,6 +38,7 @@ import {
 import {
   formatTotoTicketText,
   analyzeTotoSlate,
+  optimizeTotoTicket,
   buildReducedSystemPlan,
   TOTO_MODE_CONFIGS,
   type TotoMode,
@@ -511,6 +514,27 @@ export function createApiApp() {
     }
   });
 
+  app.get('/api/telegram/preview-next-day', async (req: Request, res: Response) => {
+    try {
+      const force = req.query?.refresh === '1' || req.query?.refresh === 'true';
+      const nextDay = await getOrResolveNextDaySuperPick(force);
+      const htmlMessage = formatDailySuperPickTelegramMessage(nextDay.pick, undefined, {
+        isNextDay: true,
+        dateKey: nextDay.tomorrowDateKey,
+      });
+      res.json({
+        success: true,
+        tomorrowDateKey: nextDay.tomorrowDateKey,
+        tomorrowDateThai: nextDay.tomorrowDateThai,
+        pick: nextDay.pick,
+        htmlMessage,
+        bangkokNow: nextDay.bangkokNow,
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'โหลดตัวอย่างข้อมูลวันถัดไปไม่สำเร็จ' });
+    }
+  });
+
   app.post('/api/telegram/test', async (req: Request, res: Response) => {
     const current = loadTelegramConfig();
     const token = sanitizeTelegramToken(req.body.botToken || current.botToken);
@@ -620,6 +644,48 @@ export function createApiApp() {
         lastError: error.message || 'ส่งโพยเข้ากลุ่ม Telegram ไม่สำเร็จ',
       });
       res.status(500).json({ error: error.message || 'ส่งเข้า Telegram ไม่สำเร็จ' });
+    }
+  });
+
+  app.post('/api/telegram/send-next-day', async (req: Request, res: Response) => {
+    const current = loadTelegramConfig();
+    const token = sanitizeTelegramToken(req.body?.botToken || current.botToken);
+    let chatId = req.body?.chatId !== undefined ? String(req.body.chatId).trim() : current.chatId;
+    try {
+      if (!token) {
+        return res.status(400).json({ error: 'ไม่พบ Telegram Bot Token กรุณาวาง Token จาก @BotFather' });
+      }
+      if (!chatId) {
+        return res.status(400).json({ error: 'ไม่พบ Chat ID ของกลุ่ม Telegram กรุณากด "สแกนหากลุ่มอัตโนมัติ" หรือกรอกรหัสกลุ่ม' });
+      }
+
+      const forceRefresh = req.body?.refresh === true;
+      const nextDay = await getOrResolveNextDaySuperPick(forceRefresh);
+      const htmlMsg = formatDailySuperPickTelegramMessage(nextDay.pick, undefined, {
+        isNextDay: true,
+        dateKey: nextDay.tomorrowDateKey,
+      });
+      const sendRes = await sendTelegramMessage(token, chatId, htmlMsg);
+      if (sendRes.migratedChatId) {
+        chatId = sendRes.migratedChatId;
+        saveTelegramConfig({ ...current, botToken: token, chatId });
+      }
+
+      const pickLabel =
+        nextDay.pick.isNoBetDay || nextDay.pick.generatedBy === 'NO_BET_DAY'
+          ? 'พักบิลรักษาทุน (NO-BET DAY)'
+          : `${nextDay.pick.matchTitle} (${nextDay.pick.asianHandicap?.selection || nextDay.pick.primaryScore})`;
+
+      res.json({
+        success: true,
+        chatId,
+        tomorrowDateKey: nextDay.tomorrowDateKey,
+        tomorrowDateThai: nextDay.tomorrowDateThai,
+        pick: nextDay.pick,
+        message: `ส่งข้อมูลวันถัดไป (${nextDay.tomorrowDateThai} • ${pickLabel}) เข้ากลุ่ม Telegram เรียบร้อยแล้ว!`,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'ส่งข้อมูลวันถัดไปเข้า Telegram ไม่สำเร็จ' });
     }
   });
 
@@ -862,6 +928,86 @@ export function createApiApp() {
       });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err?.message || 'ส่งโพย TOTO เข้า Telegram ไม่สำเร็จ' });
+    }
+  });
+
+  app.post('/api/toto/send-next-day', async (req: Request, res: Response) => {
+    try {
+      const current = loadTelegramConfig();
+      const token = sanitizeTelegramToken(req.body?.botToken || current.botToken);
+      const chatId = String(req.body?.chatId || current.chatId || '').trim();
+      if (!token || !chatId) {
+        return res.status(400).json({
+          success: false,
+          error: 'ยังไม่ได้ตั้งค่า Telegram Bot Token หรือ Chat ID กลุ่ม (ตั้งค่าได้ที่ปุ่ม Telegram มุมขวาบน)',
+        });
+      }
+
+      const mode: TotoMode =
+        req.body?.mode === 'TOTO_15' || req.body?.mode === 'FREE_TOTO_12'
+          ? req.body.mode
+          : 'TOTO_FOOTBALL_14';
+      const strategy: TotoStrategy =
+        req.body?.strategy === 'SAFE_CASHIN' || req.body?.strategy === 'JACKPOT_CONTRARIAN'
+          ? req.body.strategy
+          : 'BALANCED';
+      const stakePerCombo = Math.max(0, Number(req.body?.stakePerCombo) || 20);
+      const reducedSetCount =
+        req.body?.reducedSetCount !== undefined ? Number(req.body.reducedSetCount) : 8;
+      const enforceDrawQuota = req.body?.enforceDrawQuota !== false;
+      const modeCfg = TOTO_MODE_CONFIGS[mode];
+
+      const nextDay = await buildNextDayTotoSlate(mode);
+      if (nextDay.slate.matches.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: `ยังไม่มีโปรแกรมฟุตบอลวันถัดไป (${nextDay.nextDayThaiLabel}) ในระบบตลาดสด`,
+        });
+      }
+
+      const effectiveMax = modeCfg.allowMultiCoverage ? Math.max(8, Number(req.body?.maxCombinations) || 16) : 1;
+      const selections = optimizeTotoTicket(nextDay.slate.matches, mode, strategy, effectiveMax, true);
+      const reducedPlan =
+        reducedSetCount > 0 && modeCfg.allowMultiCoverage
+          ? buildReducedSystemPlan({
+              matches: nextDay.slate.matches,
+              mode,
+              strategy,
+              setCount: Math.max(4, Math.min(16, reducedSetCount)),
+              stakePerSet: stakePerCombo,
+              enforceDrawQuota,
+            })
+          : undefined;
+
+      const htmlMsg = formatTotoTicketText({
+        mode,
+        strategy,
+        matches: nextDay.slate.matches,
+        selections,
+        stakePerCombo: modeCfg.allowMultiCoverage ? stakePerCombo : 0,
+        closesAtThai: `โปรแกรมวันถัดไป ${nextDay.nextDayThaiLabel}`,
+        reducedPlan,
+        reminderHeadline: `โพยล่วงหน้าวันถัดไป (${nextDay.nextDayThaiLabel} • ${nextDay.slate.matches.length} คู่สด)`,
+        html: true,
+      });
+
+      const sendRes = await sendTelegramMessage(token, chatId, htmlMsg);
+      if (sendRes.migratedChatId) {
+        saveTelegramConfig({ ...current, chatId: sendRes.migratedChatId });
+      }
+
+      res.json({
+        success: true,
+        nextDayDateKey: nextDay.nextDayDateKey,
+        nextDayThaiLabel: nextDay.nextDayThaiLabel,
+        matchCount: nextDay.slate.matches.length,
+        message: `ส่งข้อมูลโพยวันถัดไป (${nextDay.nextDayThaiLabel} • ${nextDay.slate.matches.length} คู่${reducedPlan ? ` / ${reducedPlan.setCount} ชุดลดรูป` : ''}) เข้ากลุ่ม Telegram เรียบร้อยแล้ว!`,
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        error: err?.message || 'ส่งข้อมูลโพยวันถัดไปเข้า Telegram ไม่สำเร็จ',
+      });
     }
   });
 

@@ -1718,3 +1718,96 @@ export async function runTotoPreCloseReminderTick(
   }
 }
 
+/**
+ * Builds a live Next-Day TOTO slate exclusively from tomorrow's Bangkok operational date
+ * real ESPN football fixtures (extending into +2 days only if fewer than matchCount games exist),
+ * ready for instant Telegram HTML dispatch.
+ */
+export async function buildNextDayTotoSlate(
+  mode: TotoMode = 'TOTO_FOOTBALL_14'
+): Promise<{
+  slate: LiveTotoSlateResponse;
+  nextDayDateKey: string;
+  nextDayThaiLabel: string;
+  exactNextDayCount: number;
+}> {
+  const cfg = TOTO_MODE_CONFIGS[mode] || TOTO_MODE_CONFIGS.TOTO_FOOTBALL_14;
+  const bkk = getBangkokServerTime(new Date());
+  const [y, m, d] = bkk.operationalDateKey.split('-').map(Number);
+  const nextUtc = new Date(Date.UTC(y, m - 1, d + 1));
+  const nextDayDateKey = `${nextUtc.getUTCFullYear()}-${String(nextUtc.getUTCMonth() + 1).padStart(2, '0')}-${String(nextUtc.getUTCDate()).padStart(2, '0')}`;
+  const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const nextDayThaiLabel = `${nextUtc.getUTCDate()} ${thaiMonths[nextUtc.getUTCMonth()]} ${nextUtc.getUTCFullYear() + 543}`;
+
+  // Bangkok operational day for nextDayDateKey: 06:00 BKK on nextDayDateKey -> 05:59 BKK on nextDayDateKey+1
+  const nextOpStartMs = Date.UTC(y, m - 1, d + 1, 6 - 7, 0, 0);
+  const nextOpEndMs = nextOpStartMs + 24 * 3600 * 1000;
+
+  const pool = await fetchEspnFixturePool(false);
+  const exactNextDay = pool
+    .filter((f) => f.kickoffMs >= nextOpStartMs && f.kickoffMs < nextOpEndMs)
+    .sort((a, bMatch) => bMatch.priority - a.priority || a.kickoffMs - bMatch.kickoffMs);
+
+  const chosen: EspnPoolFixture[] = [...exactNextDay.slice(0, cfg.matchCount)];
+  const usedIds = new Set(chosen.map((f) => f.id));
+
+  // If fewer than matchCount games exist in tomorrow's 24h window, top up with following-day (+2d) fixtures in chronological order
+  if (chosen.length < cfg.matchCount) {
+    const followingDays = pool
+      .filter((f) => f.kickoffMs >= nextOpEndMs && !usedIds.has(f.id))
+      .sort((a, bMatch) => a.kickoffMs - bMatch.kickoffMs || bMatch.priority - a.priority);
+    for (const f of followingDays) {
+      if (chosen.length >= cfg.matchCount) break;
+      chosen.push(f);
+      usedIds.add(f.id);
+    }
+  }
+
+  chosen.sort((a, bMatch) => a.kickoffMs - bMatch.kickoffMs);
+
+  const rawMatches: TotoRawMatchInput[] = chosen.map((f, idx) => ({
+    id: `nextday-${nextDayDateKey}-${idx + 1}`,
+    index: idx + 1,
+    league: f.league,
+    leagueSlug: f.leagueSlug,
+    kickoffIsoUtc: f.kickoffIsoUtc,
+    kickoffThai: f.kickoffThai,
+    homeTeam: f.homeTeam,
+    awayTeam: f.awayTeam,
+    homeCode: f.homeCode,
+    awayCode: f.awayCode,
+    homeRecord: f.homeRecord,
+    awayRecord: f.awayRecord,
+    homeFormRecentFirst: f.homeFormRecentFirst,
+    awayFormRecentFirst: f.awayFormRecentFirst,
+    homeML: f.homeML,
+    drawML: f.drawML,
+    awayML: f.awayML,
+    overUnder: f.overUnder,
+    isLiveSynced: true,
+    confirmedOn1xBet: false,
+  }));
+
+  const analyzed = analyzeTotoSlate(rawMatches, 4);
+  const exactNextDayCount = chosen.filter((f) => f.kickoffMs >= nextOpStartMs && f.kickoffMs < nextOpEndMs).length;
+
+  return {
+    nextDayDateKey,
+    nextDayThaiLabel,
+    exactNextDayCount,
+    slate: {
+      mode,
+      drawLabel: `โปรแกรมวันถัดไป ${nextDayThaiLabel} (${analyzed.length} คู่จากตลาดสด)`,
+      drawNumber: undefined,
+      closesAtThai: `${nextDayThaiLabel}`,
+      jackpotThb: undefined,
+      isCustomSynced: false,
+      confirmedCount: 0,
+      syncedAtBkk: bkk.formattedTime,
+      totalFixturesScanned: pool.length,
+      matches: analyzed,
+    },
+  };
+}
+
+

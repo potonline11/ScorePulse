@@ -20,6 +20,7 @@ import {
   Zap,
   Users,
   Search,
+  CalendarPlus,
 } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 
@@ -157,10 +158,15 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
 
   const [engineState, setEngineState] = useState<EngineStateSummary | null>(null);
   const [liveTelegramPreviewHtml, setLiveTelegramPreviewHtml] = useState<string>('');
+  const [liveNextDayPreviewHtml, setLiveNextDayPreviewHtml] = useState<string>('');
+  const [nextDayDateLabel, setNextDayDateLabel] = useState<string>('');
+  const [isLoadingNextDayPreview, setIsLoadingNextDayPreview] = useState<boolean>(false);
+  const [previewDayMode, setPreviewDayMode] = useState<'today' | 'next-day'>('today');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [isDetectingChats, setIsDetectingChats] = useState<boolean>(false);
   const [isTesting, setIsTesting] = useState<boolean>(false);
+  const [isSendingNextDay, setIsSendingNextDay] = useState<boolean>(false);
   const [isRunningCron, setIsRunningCron] = useState<boolean>(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [copiedCronUrl, setCopiedCronUrl] = useState<boolean>(false);
@@ -342,14 +348,39 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
     }
   };
 
-  const handleTestTelegramSend = async (type: 'test' | 'daily' = 'test') => {
+  const loadNextDayPreview = async (forceRefresh = false) => {
+    try {
+      setIsLoadingNextDayPreview(true);
+      const res = await fetch(`/api/telegram/preview-next-day${forceRefresh ? '?refresh=1' : ''}`);
+      const data = await parseJsonSafe(res);
+      if (res.ok && data.htmlMessage) {
+        setLiveNextDayPreviewHtml(data.htmlMessage);
+        setNextDayDateLabel(data.tomorrowDateThai || data.tomorrowDateKey || '');
+      }
+    } catch (err) {
+      console.warn('Could not load next-day Telegram preview:', err);
+    } finally {
+      setIsLoadingNextDayPreview(false);
+    }
+  };
+
+  const handleTestTelegramSend = async (type: 'test' | 'daily' | 'next-day' = 'test') => {
     soundManager.playTap();
-    setIsTesting(true);
+    if (type === 'next-day') {
+      setIsSendingNextDay(true);
+    } else {
+      setIsTesting(true);
+    }
     setTestResult(null);
     const cleanedToken = cleanTelegramTokenInput(tgConfig.botToken);
     const cleanedChatId = tgConfig.chatId.trim();
     try {
-      const endpoint = type === 'daily' ? '/api/telegram/send-daily' : '/api/telegram/test';
+      const endpoint =
+        type === 'next-day'
+          ? '/api/telegram/send-next-day'
+          : type === 'daily'
+          ? '/api/telegram/send-daily'
+          : '/api/telegram/test';
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -387,6 +418,7 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
       });
     } finally {
       setIsTesting(false);
+      setIsSendingNextDay(false);
     }
   };
 
@@ -887,7 +919,7 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 <button
                   onClick={() => handleTestTelegramSend('test')}
-                  disabled={isTesting || !tgConfig.botToken || !tgConfig.chatId}
+                  disabled={isTesting || isSendingNextDay || !tgConfig.botToken || !tgConfig.chatId}
                   className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white font-bold text-xs flex items-center justify-center gap-2 border border-slate-700 transition-all cursor-pointer"
                 >
                   <Send className={`w-3.5 h-3.5 ${isTesting ? 'animate-bounce' : ''}`} />
@@ -896,15 +928,24 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
 
                 <button
                   onClick={() => handleTestTelegramSend('daily')}
-                  disabled={isTesting || !tgConfig.botToken || !tgConfig.chatId}
+                  disabled={isTesting || isSendingNextDay || !tgConfig.botToken || !tgConfig.chatId}
                   className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#229ED9] to-sky-600 hover:from-sky-400 hover:to-sky-500 disabled:opacity-40 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg shadow-[#229ED9]/20 active:scale-95"
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>
-                    ส่งซุปเปอร์โพย ({engineState?.activePick?.asianHandicap?.selection || engineState?.activePick?.primaryScore || 'HDP'}) เข้ากลุ่มทันที
+                    ส่งซุปเปอร์โพยวันนี้ ({engineState?.activePick?.asianHandicap?.selection || engineState?.activePick?.primaryScore || 'HDP'})
                   </span>
                 </button>
               </div>
+
+              <button
+                onClick={() => handleTestTelegramSend('next-day')}
+                disabled={isSendingNextDay || isTesting || !tgConfig.botToken || !tgConfig.chatId}
+                className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-violet-500/20 active:scale-95"
+              >
+                <CalendarPlus className={`w-4 h-4 ${isSendingNextDay ? 'animate-pulse' : ''}`} />
+                <span>{isSendingNextDay ? 'กำลังดึงและส่งข้อมูลวันถัดไป...' : 'ส่งข้อมูลวันถัดไปเข้า Telegram ทันที'}</span>
+              </button>
 
               <button
                 onClick={handleSaveTelegram}
@@ -953,35 +994,84 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
           {/* TAB 2: LIVE DYNAMIC MESSAGE PREVIEW */}
           {activeTab === 'preview' && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-[11px] text-slate-300">
-                <span>
-                  ข้อความจริงที่จะถูกส่งเข้า <strong>กลุ่ม Telegram</strong> วันนี้:
-                </span>
+              <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] text-slate-300">
+                <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-950 border border-slate-800">
+                  <button
+                    onClick={() => {
+                      soundManager.playTap();
+                      setPreviewDayMode('today');
+                    }}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
+                      previewDayMode === 'today'
+                        ? 'bg-[#229ED9] text-slate-950'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    ข้อความวันนี้
+                  </button>
+                  <button
+                    onClick={() => {
+                      soundManager.playTap();
+                      setPreviewDayMode('next-day');
+                      if (!liveNextDayPreviewHtml && !isLoadingNextDayPreview) {
+                        loadNextDayPreview(false);
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
+                      previewDayMode === 'next-day'
+                        ? 'bg-violet-500 text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    ข้อความวันถัดไป
+                  </button>
+                </div>
+
                 <span className="font-mono text-sky-400 font-bold">
-                  {engineState?.bangkokNow.operationalDateKey}
+                  {previewDayMode === 'next-day'
+                    ? nextDayDateLabel || 'กำลังโหลด...'
+                    : engineState?.bangkokNow.operationalDateKey}
                 </span>
               </div>
 
               <div className="p-4 rounded-3xl bg-[#0e1621] border border-[#229ED9]/40 space-y-3">
-                <div className="flex items-center gap-2 text-[11px] text-slate-300">
-                  <div className="w-7 h-7 rounded-full bg-[#229ED9] flex items-center justify-center text-slate-950 font-black text-[10px]">
-                    TG
-                  </div>
-                  <div>
-                    <span className="font-bold text-sky-300 block">
-                      {tgConfig.verifiedBotName || 'ScorePulse Bot'}{' '}
-                      <span className="text-[10px] text-slate-400 font-normal">
-                        ({tgConfig.verifiedBotUsername || '@bot'})
+                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-300">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-full bg-[#229ED9] flex items-center justify-center text-slate-950 font-black text-[10px]">
+                      TG
+                    </div>
+                    <div>
+                      <span className="font-bold text-sky-300 block">
+                        {tgConfig.verifiedBotName || 'ScorePulse Bot'}{' '}
+                        <span className="text-[10px] text-slate-400 font-normal">
+                          ({tgConfig.verifiedBotUsername || '@bot'})
+                        </span>
                       </span>
-                    </span>
-                    <span className="text-[9px] text-slate-400">
-                      ส่งเข้ากลุ่ม {tgConfig.chatId || '(ยังไม่ได้เลือกกลุ่ม)'} • {tgConfig.notifyTime || '06:30'} น.
-                    </span>
+                      <span className="text-[9px] text-slate-400">
+                        ส่งเข้ากลุ่ม {tgConfig.chatId || '(ยังไม่ได้เลือกกลุ่ม)'} • {tgConfig.notifyTime || '06:30'} น.
+                      </span>
+                    </div>
                   </div>
+                  {previewDayMode === 'next-day' && (
+                    <button
+                      onClick={() => handleTestTelegramSend('next-day')}
+                      disabled={isSendingNextDay || !tgConfig.botToken || !tgConfig.chatId}
+                      className="px-2.5 py-1.5 rounded-lg bg-violet-500 hover:bg-violet-400 disabled:opacity-40 text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>{isSendingNextDay ? 'กำลังส่ง...' : 'ส่งข้อมูลวันถัดไป'}</span>
+                    </button>
+                  )}
                 </div>
 
                 <div className="rounded-2xl rounded-tl-sm bg-[#182533] text-slate-100 border border-slate-700/60 p-3.5 shadow-lg text-[11px] leading-relaxed font-sans whitespace-pre-wrap break-words">
-                  {liveTelegramPreviewHtml
+                  {previewDayMode === 'next-day'
+                    ? isLoadingNextDayPreview
+                      ? 'กำลังดึงและวิเคราะห์ข้อมูลโปรแกรมบอลวันถัดไปจากตลาดสด...'
+                      : liveNextDayPreviewHtml
+                      ? stripTelegramHtmlTags(liveNextDayPreviewHtml)
+                      : 'กดโหลดตัวอย่างข้อมูลวันถัดไป'
+                    : liveTelegramPreviewHtml
                     ? stripTelegramHtmlTags(liveTelegramPreviewHtml)
                     : 'กำลังโหลดตัวอย่างข้อความโพยวันนี้...'}
                 </div>
