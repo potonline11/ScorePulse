@@ -30,6 +30,10 @@ import {
   runAutomatedTotoNotificationTick,
   runTotoPreCloseReminderTick,
   buildNextDayTotoSlate,
+  loadTotoHistory,
+  recordTotoHistoryFromDispatch,
+  updateTotoHistoryResults,
+  deleteTotoHistoryEntry,
 } from './totoEngine.js';
 import {
   handleTelegramWebhookUpdate,
@@ -940,11 +944,27 @@ export function createApiApp() {
         saveTelegramConfig({ ...current, chatId: sendRes.migratedChatId });
       }
 
+      // v3.1 Auto-save draft into TOTO History immediately after Telegram send for result tracking
+      const savedHistoryEntry = recordTotoHistoryFromDispatch({
+        source: 'MANUAL_TELEGRAM',
+        mode,
+        strategy,
+        matches: analyzed,
+        selections,
+        stakePerCombo,
+        drawNumber,
+        drawLabel: req.body?.drawLabel ? String(req.body.drawLabel) : undefined,
+        closesAtThai,
+        jackpotThb,
+        reducedPlan,
+      });
+
       res.json({
         success: true,
+        savedHistoryEntry,
         message: reducedPlan
-          ? `ส่งโพยลดรูป ${reducedPlan.setCount} ชุด (${modeCfg.shortTitle}${drawNumber ? ` งวด № ${drawNumber}` : ''}) เข้ากลุ่ม Telegram เรียบร้อยแล้ว!`
-          : `ส่งโพย ${modeCfg.shortTitle}${drawNumber ? ` งวด № ${drawNumber}` : ''} (${analyzed.length} คู่) เข้ากลุ่ม Telegram เรียบร้อยแล้ว!`,
+          ? `ส่งโพยลดรูป ${reducedPlan.setCount} ชุด (${modeCfg.shortTitle}${drawNumber ? ` งวด № ${drawNumber}` : ''}) เข้ากลุ่ม Telegram และบันทึกลงประวัติ (History) รอตรวจผลเรียบร้อยแล้ว!`
+          : `ส่งโพย ${modeCfg.shortTitle}${drawNumber ? ` งวด № ${drawNumber}` : ''} (${analyzed.length} คู่) เข้ากลุ่ม Telegram และบันทึกลงประวัติ (History) รอตรวจผลเรียบร้อยแล้ว!`,
       });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err?.message || 'ส่งโพย TOTO เข้า Telegram ไม่สำเร็จ' });
@@ -1016,18 +1036,71 @@ export function createApiApp() {
         saveTelegramConfig({ ...current, chatId: sendRes.migratedChatId });
       }
 
+      const savedHistoryEntry = recordTotoHistoryFromDispatch({
+        source: 'NEXT_DAY_TELEGRAM',
+        mode,
+        strategy,
+        matches: nextDay.slate.matches,
+        selections,
+        stakePerCombo: modeCfg.allowMultiCoverage ? stakePerCombo : 0,
+        drawLabel: `โพยล่วงหน้า ${nextDay.nextDayThaiLabel}`,
+        closesAtThai: `โปรแกรมวันถัดไป ${nextDay.nextDayThaiLabel}`,
+        reducedPlan,
+      });
+
       res.json({
         success: true,
         nextDayDateKey: nextDay.nextDayDateKey,
         nextDayThaiLabel: nextDay.nextDayThaiLabel,
         matchCount: nextDay.slate.matches.length,
-        message: `ส่งข้อมูลโพยวันถัดไป (${nextDay.nextDayThaiLabel} • ${nextDay.slate.matches.length} คู่${reducedPlan ? ` / ${reducedPlan.setCount} ชุดลดรูป` : ''}) เข้ากลุ่ม Telegram เรียบร้อยแล้ว!`,
+        savedHistoryEntry,
+        message: `ส่งข้อมูลโพยวันถัดไป (${nextDay.nextDayThaiLabel} • ${nextDay.slate.matches.length} คู่${reducedPlan ? ` / ${reducedPlan.setCount} ชุดลดรูป` : ''}) เข้ากลุ่ม Telegram และบันทึกลงประวัติ (History) เรียบร้อยแล้ว!`,
       });
     } catch (err: any) {
       res.status(500).json({
         success: false,
         error: err?.message || 'ส่งข้อมูลโพยวันถัดไปเข้า Telegram ไม่สำเร็จ',
       });
+    }
+  });
+
+  // 8c. TOTO Slip History & Result Tracking Endpoints (v3.1)
+  app.get('/api/toto/history', (_req: Request, res: Response) => {
+    try {
+      const entries = loadTotoHistory();
+      res.json({ success: true, entries });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err?.message || 'โหลดประวัติโพย TOTO ไม่สำเร็จ' });
+    }
+  });
+
+  app.patch('/api/toto/history/:id/results', (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      if (!id) {
+        return res.status(400).json({ success: false, error: 'ไม่พบรหัสประวัติโพย' });
+      }
+      const actualResults = req.body?.actualResults;
+      if (!actualResults || typeof actualResults !== 'object') {
+        return res.status(400).json({ success: false, error: 'รูปแบบข้อมูลผลแข่งขันไม่ถูกต้อง' });
+      }
+      const updated = updateTotoHistoryResults(id, actualResults);
+      if (!updated) {
+        return res.status(404).json({ success: false, error: 'ไม่พบโพยงวดนี้ในประวัติ' });
+      }
+      res.json({ success: true, entry: updated });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err?.message || 'บันทึกผลตรวจโพยไม่สำเร็จ' });
+    }
+  });
+
+  app.delete('/api/toto/history/:id', (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      const deleted = deleteTotoHistoryEntry(id);
+      res.json({ success: true, deleted });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err?.message || 'ลบประวัติโพยไม่สำเร็จ' });
     }
   });
 

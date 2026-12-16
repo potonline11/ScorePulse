@@ -14,12 +14,19 @@ import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
 import {
   TotoMode,
   TotoStrategy,
+  TotoOutcome,
+  TotoSelectionMap,
+  ReducedSystemPlan,
   TOTO_MODE_CONFIGS,
   TotoRawMatchInput,
   TotoAnalyzedMatch,
+  TotoHistoryEntry,
+  TotoHistoryMatchSnapshot,
+  TotoHistorySetSnapshot,
   analyzeTotoSlate,
   buildReducedSystemPlan,
   computeTicketDistribution,
+  evaluateTotoHistoryEntry,
   escapeTelegramHtml,
   optimizeTotoTicket,
   formatOutcomeCode,
@@ -1148,6 +1155,21 @@ export async function runAutomatedTotoNotificationTick(
       saveTelegramConfig({ ...tg, chatId: sendRes.migratedChatId });
     }
 
+    // v3.1 Auto-save sent draft to History for post-match result tracking
+    recordTotoHistoryFromDispatch({
+      source: 'SCHEDULED_TELEGRAM',
+      mode: cfg.mode,
+      strategy: cfg.strategy,
+      matches: slate.matches,
+      selections,
+      stakePerCombo: modeCfg.allowMultiCoverage ? cfg.stakePerCombo : 0,
+      drawNumber: slate.drawNumber,
+      drawLabel: slate.drawLabel,
+      closesAtThai: slate.closesAtThai,
+      jackpotThb: slate.jackpotThb,
+      reducedPlan,
+    });
+
     const successMsg = `ส่งโพย ${modeCfg.shortTitle}${slate.drawNumber ? ` งวด № ${slate.drawNumber}` : ''} (${slate.matches.length} คู่) เข้ากลุ่ม Telegram สำเร็จเวลา ${bkk.formattedTime} น.`;
     const saved = saveTotoScheduleConfig({
       ...cfg,
@@ -1823,5 +1845,207 @@ export async function buildNextDayTotoSlate(
     },
   };
 }
+
+// ============================================================================
+// Persistent TOTO Slip History & Post-Match Result Tracking Store (v3.1)
+// ============================================================================
+
+const TOTO_HISTORY_FILE = path.join(RUNTIME_DATA_DIR, '.toto-history.json');
+const MAX_TOTO_HISTORY_ENTRIES = 40;
+
+let inMemoryTotoHistory: TotoHistoryEntry[] | null = null;
+
+function writeTotoHistoryFile(entries: TotoHistoryEntry[]): void {
+  inMemoryTotoHistory = entries;
+  try {
+    fs.writeFileSync(TOTO_HISTORY_FILE, JSON.stringify(entries, null, 2), 'utf8');
+  } catch (err) {
+    console.warn('[TotoHistory] Failed writing .toto-history.json:', err);
+  }
+}
+
+export function loadTotoHistory(): TotoHistoryEntry[] {
+  if (inMemoryTotoHistory) {
+    return inMemoryTotoHistory.map((e) => evaluateTotoHistoryEntry(e));
+  }
+  try {
+    if (fs.existsSync(TOTO_HISTORY_FILE)) {
+      const raw = JSON.parse(fs.readFileSync(TOTO_HISTORY_FILE, 'utf8'));
+      if (Array.isArray(raw)) {
+        const evaluated = raw.map((e) => evaluateTotoHistoryEntry(e as TotoHistoryEntry));
+        inMemoryTotoHistory = evaluated;
+        return evaluated;
+      }
+    }
+  } catch (err) {
+    console.warn('[TotoHistory] Failed reading .toto-history.json:', err);
+  }
+  inMemoryTotoHistory = [];
+  return [];
+}
+
+export function recordTotoHistoryFromDispatch(params: {
+  source: 'MANUAL_TELEGRAM' | 'NEXT_DAY_TELEGRAM' | 'SCHEDULED_TELEGRAM';
+  mode: TotoMode;
+  strategy: TotoStrategy;
+  matches: TotoAnalyzedMatch[];
+  selections: TotoSelectionMap;
+  stakePerCombo: number;
+  drawNumber?: string;
+  drawLabel?: string;
+  closesAtThai?: string;
+  jackpotThb?: string;
+  reducedPlan?: ReducedSystemPlan;
+}): TotoHistoryEntry {
+  const {
+    source,
+    mode,
+    strategy,
+    matches,
+    selections,
+    stakePerCombo,
+    drawNumber,
+    drawLabel,
+    closesAtThai,
+    jackpotThb,
+    reducedPlan,
+  } = params;
+
+  const cfg = TOTO_MODE_CONFIGS[mode];
+  const dist = computeTicketDistribution(matches, selections, mode);
+  const now = new Date();
+  const bkk = getBangkokServerTime(now);
+
+  const matchSnapshots: TotoHistoryMatchSnapshot[] = matches.map((m) => ({
+    index: m.index,
+    id: m.id,
+    league: m.league,
+    homeTeam: m.homeTeam,
+    awayTeam: m.awayTeam,
+    homeTeamThai: m.homeTeamThai,
+    awayTeamThai: m.awayTeamThai,
+    kickoffThai: m.kickoffThai,
+    isDynamicBanker: m.isDynamicBanker,
+    isCoreMatch: m.isCoreMatch,
+    recommendedSingle: m.recommendedSingle,
+  }));
+
+  const setSnapshots: TotoHistorySetSnapshot[] = reducedPlan
+    ? reducedPlan.sets.map((s) => ({
+        setNumber: s.setNumber,
+        picks: [...s.picks],
+        codeString: s.codeString,
+        drawCount: s.drawCount,
+        coreAgreementPct: s.coreAgreementPct,
+        expectedHits: s.expectedHits,
+      }))
+    : [
+        (() => {
+          const singlePicks: TotoOutcome[] = matches.map((m) => {
+            const picked = sortOutcomesCanonical(selections[m.id] || [m.recommendedSingle]);
+            return picked[0] || m.recommendedSingle;
+          });
+          const coreMatches = matches.filter((m) => m.isCoreMatch);
+          const coreHits = coreMatches.filter((m, idx) => {
+            const pos = matches.findIndex((x) => x.id === m.id);
+            return pos >= 0 ? singlePicks[pos] === m.recommendedSingle : singlePicks[idx] === m.recommendedSingle;
+          }).length;
+          return {
+            setNumber: 1,
+            picks: singlePicks,
+            codeString: matches
+              .map((m) => formatOutcomeCode(sortOutcomesCanonical(selections[m.id] || [m.recommendedSingle])))
+              .join('-'),
+            drawCount: singlePicks.filter((p) => p === 'X').length,
+            coreAgreementPct:
+              coreMatches.length > 0 ? Number(((coreHits / coreMatches.length) * 100).toFixed(1)) : 100,
+            expectedHits: dist.expectedHits,
+          };
+        })(),
+      ];
+
+  const entry: TotoHistoryEntry = evaluateTotoHistoryEntry({
+    id: `toto-hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    createdAtIso: now.toISOString(),
+    createdAtThai: `${bkk.formattedDate} ${bkk.formattedTime} น.`,
+    source,
+    mode,
+    strategy,
+    drawNumber: drawNumber || undefined,
+    drawLabel: drawLabel || (drawNumber ? `${cfg.shortTitle} งวด № ${drawNumber}` : cfg.shortTitle),
+    closesAtThai: closesAtThai || undefined,
+    jackpotThb: jackpotThb || undefined,
+    matchCount: matches.length,
+    minPrizeHits: cfg.minPrizeHits,
+    setCount: setSnapshots.length,
+    stakePerSet: reducedPlan ? reducedPlan.stakePerSet : stakePerCombo,
+    totalCost: reducedPlan ? reducedPlan.totalCost : dist.combinations * stakePerCombo,
+    unionMinPrizeProbPct: reducedPlan ? reducedPlan.unionMinPrizeProbPct : dist.minPrizeProbPct,
+    unionMidTierProbPct: reducedPlan ? reducedPlan.unionMidTierProbPct : dist.midTierProbPct,
+    isHighRiskRound: reducedPlan ? reducedPlan.isHighRiskRound : dist.minPrizeProbPct < 45,
+    bankerIndices: reducedPlan
+      ? reducedPlan.bankerIndices
+      : matches.filter((m) => m.isDynamicBanker).map((m) => m.index),
+    coreIndices: reducedPlan
+      ? reducedPlan.coreIndices
+      : matches.filter((m) => m.isCoreMatch).map((m) => m.index),
+    matches: matchSnapshots,
+    sets: setSnapshots,
+    actualResults: {},
+    status: 'PENDING',
+    settledMatchCount: 0,
+    bestSetHits: 0,
+    bestSetNumber: null,
+    prizeWinningSets: 0,
+    telegramSent: true,
+  });
+
+  const existing = loadTotoHistory();
+  const updated = [entry, ...existing].slice(0, MAX_TOTO_HISTORY_ENTRIES);
+  writeTotoHistoryFile(updated);
+  return entry;
+}
+
+export function updateTotoHistoryResults(
+  entryId: string,
+  incomingResults: Record<number, TotoOutcome | null>
+): TotoHistoryEntry | null {
+  const existing = loadTotoHistory();
+  const idx = existing.findIndex((e) => e.id === entryId);
+  if (idx === -1) return null;
+
+  const cleaned: Record<number, TotoOutcome | null> = {};
+  for (const [k, v] of Object.entries(incomingResults || {})) {
+    const numKey = Number(k);
+    if (!Number.isInteger(numKey) || numKey < 1 || numKey > 20) continue;
+    if (v === '1' || v === 'X' || v === '2') {
+      cleaned[numKey] = v;
+    } else if (v === null) {
+      cleaned[numKey] = null;
+    }
+  }
+
+  const nextEntry = evaluateTotoHistoryEntry({
+    ...existing[idx],
+    actualResults: {
+      ...(existing[idx].actualResults || {}),
+      ...cleaned,
+    },
+  });
+
+  const updated = [...existing];
+  updated[idx] = nextEntry;
+  writeTotoHistoryFile(updated);
+  return nextEntry;
+}
+
+export function deleteTotoHistoryEntry(entryId: string): boolean {
+  const existing = loadTotoHistory();
+  const next = existing.filter((e) => e.id !== entryId);
+  if (next.length === existing.length) return false;
+  writeTotoHistoryFile(next);
+  return true;
+}
+
 
 

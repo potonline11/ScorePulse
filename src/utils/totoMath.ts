@@ -1,13 +1,13 @@
 /**
- * ScorePulse xG — 1xBet TOTO Quantitative Engine v3.0 (Core-Heavy Wheeling + Strict Banker Filter + Smart Skip)
+ * ScorePulse xG — 1xBet TOTO Quantitative Engine v3.1 (Market-Anchored ±7% + Core-Heavy Wheeling + Strict Banker + Quick-Tap + History)
  *
  * Institutional-grade pool-betting mathematics:
- *   1. Power-Law De-Vigging + Bayesian PPG & Recency-Weighted Form Blending
+ *   1. Market-Anchored Probability -> uses scanned 1 / X / 2 market percentages as base anchor, bounding xG / form / injury shifts strictly within ±7%
  *   2. Real 1xBet Pool Comparison -> Value Pick Detection (P_true > P_pool, Value Index = P_true / P_pool)
  *   3. Strict Banker Filter -> bans Hockey Periods (P1/P2/P3) & Cup matches from Bankers; selects Top-4 League Football Bankers only
  *   4. Core-Heavy Wheeling -> identifies Core 9 highest-probability matches and enforces >=75% Core primary consensus on every set
  *   5. Draw Quota Rule -> enforces 3–4 Draws (X) per ticket while honoring Strict Bankers and Core >=75%
- *   6. Exact Poisson-Binomial DP + 15,000-Trial Monte Carlo + Smart Skip Threshold (<45% warns high risk & recommends 1 set)
+ *   6. Exact Poisson-Binomial DP + 15,000-Trial Monte Carlo + Smart Skip Threshold (<45%) + Quick-Tap Telegram Slip Format
  */
 
 export type TotoMode = 'TOTO_15' | 'TOTO_FOOTBALL_14' | 'FREE_TOTO_12';
@@ -81,15 +81,21 @@ export interface TotoRawMatchInput {
   overUnder?: number;
   /** Exact 1xBet TOTO crowd pool % displayed above the 1 / X / 2 buttons (e.g. { '1': 51, X: 25, '2': 24 }) */
   poolPct1X2?: Record<TotoOutcome, number>;
+  /** Optional injury/availability impact score (-1..1; negative = key starters missing) */
+  homeInjuryImpact?: number;
+  awayInjuryImpact?: number;
   isLiveSynced?: boolean;
   confirmedOn1xBet?: boolean;
 }
 
 export interface TotoAnalyzedMatch extends TotoRawMatchInput {
-  probs: Record<TotoOutcome, number>; // True calibrated probabilities (0..1, sum = 1)
+  probs: Record<TotoOutcome, number>; // True calibrated probabilities (0..1, sum = 1), strictly within ±7% of marketAnchor
+  marketAnchor: Record<TotoOutcome, number>; // Base probability anchor (scanned 1/X/2 % when available, else de-vigged market odds)
+  adjustmentPct: Record<TotoOutcome, number>; // (probs - marketAnchor) * 100 in percentage points, guaranteed in [-7.0, +7.0]
+  anchorSource: 'SCANNED_POOL' | 'MARKET_ODDS';
   publicPool: Record<TotoOutcome, number>; // Real 1xBet crowd % if provided, else empirical estimate (sum = 1)
   isPoolExact: boolean; // true when publicPool comes directly from 1xBet's displayed %
-  valueIndex: Record<TotoOutcome, number>; // P_true / P_public (>1.08 = value edge)
+  valueIndex: Record<TotoOutcome, number>; // P_true / P_public (>1.07 = value edge)
   edgePct: Record<TotoOutcome, number>; // (P_true - P_public) * 100 in percentage points
   entropy: number; // Normalized Shannon Entropy 0..1 (lower = more predictable)
   confidenceScore: number; // Composite Banker confidence score for Dynamic Top-4 ranking
@@ -166,6 +172,115 @@ export interface ReducedSystemPlan {
   smartSkipWarningThai: string | null;
   smartSkipAdviceThai: string | null;
 }
+
+export interface TotoHistoryMatchSnapshot {
+  index: number;
+  id: string;
+  league: string;
+  homeTeam: string;
+  awayTeam: string;
+  homeTeamThai?: string;
+  awayTeamThai?: string;
+  kickoffThai?: string;
+  isDynamicBanker: boolean;
+  isCoreMatch: boolean;
+  recommendedSingle: TotoOutcome;
+}
+
+export interface TotoHistorySetSnapshot {
+  setNumber: number;
+  picks: TotoOutcome[];
+  codeString: string;
+  drawCount: number;
+  coreAgreementPct: number;
+  expectedHits: number;
+}
+
+export interface TotoHistoryEntry {
+  id: string;
+  createdAtIso: string;
+  createdAtThai: string;
+  source: 'MANUAL_TELEGRAM' | 'NEXT_DAY_TELEGRAM' | 'SCHEDULED_TELEGRAM';
+  mode: TotoMode;
+  strategy: TotoStrategy;
+  drawNumber?: string;
+  drawLabel?: string;
+  closesAtThai?: string;
+  jackpotThb?: string;
+  matchCount: number;
+  minPrizeHits: number;
+  setCount: number;
+  stakePerSet: number;
+  totalCost: number;
+  unionMinPrizeProbPct: number;
+  unionMidTierProbPct: number;
+  isHighRiskRound: boolean;
+  bankerIndices: number[];
+  coreIndices: number[];
+  matches: TotoHistoryMatchSnapshot[];
+  sets: TotoHistorySetSnapshot[];
+  actualResults: Record<number, TotoOutcome | null>; // 1-based match index -> '1' | 'X' | '2' | null
+  status: 'PENDING' | 'PARTIAL' | 'SETTLED';
+  settledMatchCount: number;
+  bestSetHits: number;
+  bestSetNumber: number | null;
+  prizeWinningSets: number;
+  telegramSent: boolean;
+}
+
+export function evaluateTotoHistoryEntry(entry: TotoHistoryEntry): TotoHistoryEntry {
+  const actualResults = entry.actualResults || {};
+  const totalMatches = entry.matches.length || entry.matchCount;
+  let settledMatchCount = 0;
+
+  for (const m of entry.matches) {
+    const res = actualResults[m.index];
+    if (res === '1' || res === 'X' || res === '2') {
+      settledMatchCount++;
+    }
+  }
+
+  let bestSetHits = 0;
+  let bestSetNumber: number | null = null;
+  let prizeWinningSets = 0;
+
+  for (const s of entry.sets) {
+    let hits = 0;
+    for (let i = 0; i < entry.matches.length; i++) {
+      const matchIdx = entry.matches[i].index;
+      const res = actualResults[matchIdx];
+      if (res && s.picks[i] === res) {
+        hits++;
+      }
+    }
+    if (hits > bestSetHits || bestSetNumber === null) {
+      bestSetHits = hits;
+      bestSetNumber = s.setNumber;
+    }
+    if (hits >= entry.minPrizeHits) {
+      prizeWinningSets++;
+    }
+  }
+
+  const status: 'PENDING' | 'PARTIAL' | 'SETTLED' =
+    settledMatchCount === 0
+      ? 'PENDING'
+      : settledMatchCount >= totalMatches
+      ? 'SETTLED'
+      : 'PARTIAL';
+
+  return {
+    ...entry,
+    actualResults,
+    status,
+    settledMatchCount,
+    bestSetHits: settledMatchCount > 0 ? bestSetHits : 0,
+    bestSetNumber: settledMatchCount > 0 ? bestSetNumber : null,
+    prizeWinningSets: settledMatchCount > 0 ? prizeWinningSets : 0,
+  };
+}
+
+export const MARKET_ANCHOR_MAX_DELTA = 0.07; // Strictly cap auxiliary adjustments at ±7.0% from scanned market base
 
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
@@ -283,14 +398,6 @@ function normalizeExactPool(poolPct1X2?: Record<TotoOutcome, number>): Record<To
   };
 }
 
-function debiasPoolToFairProbs(exactPool: Record<TotoOutcome, number>): Record<TotoOutcome, number> {
-  const r1 = Math.pow(exactPool['1'], 0.85);
-  const rX = Math.pow(exactPool.X, 0.9) * 1.12;
-  const r2 = Math.pow(exactPool['2'], 0.85);
-  const s = r1 + rX + r2;
-  return { '1': r1 / s, X: rX / s, '2': r2 / s };
-}
-
 export interface BankerEligibilityResult {
   eligible: boolean;
   isHockeyPeriod: boolean;
@@ -356,6 +463,53 @@ export function classifyTotoMatchBankerEligibility(raw: {
   };
 }
 
+/**
+ * Exact bounded simplex projection:
+ * Finds p = (p1, pX, p2) closest to `target` such that:
+ *   1. p1 + pX + p2 = 1.0
+ *   2. lo[o] <= p[o] <= hi[o]  (guaranteeing |p[o] - anchor[o]| <= 0.07 for EVERY outcome!)
+ */
+function projectBoundedSimplex(
+  target: Record<TotoOutcome, number>,
+  anchor: Record<TotoOutcome, number>,
+  maxDelta = MARKET_ANCHOR_MAX_DELTA
+): Record<TotoOutcome, number> {
+  const outcomes: TotoOutcome[] = ['1', 'X', '2'];
+  const lo: Record<TotoOutcome, number> = {
+    '1': Math.max(0.03, anchor['1'] - maxDelta),
+    X: Math.max(0.05, anchor.X - maxDelta),
+    '2': Math.max(0.03, anchor['2'] - maxDelta),
+  };
+  const hi: Record<TotoOutcome, number> = {
+    '1': Math.min(0.94, anchor['1'] + maxDelta),
+    X: Math.min(0.48, anchor.X + maxDelta),
+    '2': Math.min(0.94, anchor['2'] + maxDelta),
+  };
+
+  // Water-filling bisection for lambda such that sum_o clamp(target[o] + lambda, lo[o], hi[o]) === 1
+  let lamLo = -1.0;
+  let lamHi = 1.0;
+  for (let iter = 0; iter < 32; iter++) {
+    const mid = (lamLo + lamHi) / 2;
+    let sum = 0;
+    for (const o of outcomes) {
+      sum += clamp(target[o] + mid, lo[o], hi[o]);
+    }
+    if (sum < 1) lamLo = mid;
+    else lamHi = mid;
+  }
+  const lam = (lamLo + lamHi) / 2;
+  const p1 = clamp(target['1'] + lam, lo['1'], hi['1']);
+  const pX = clamp(target.X + lam, lo.X, hi.X);
+  const p2 = clamp(target['2'] + lam, lo['2'], hi['2']);
+  const sum = p1 + pX + p2;
+  return {
+    '1': p1 / sum,
+    X: pX / sum,
+    '2': p2 / sum,
+  };
+}
+
 export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
   const exactPool = normalizeExactPool(raw.poolPct1X2);
   const hasRealDecimalOdds =
@@ -366,41 +520,91 @@ export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
     Number.isFinite(raw.awayML) &&
     raw.awayML >= 1.05;
 
-  const devig = hasRealDecimalOdds
-    ? powerDevig1X2(raw.homeML, raw.drawML, raw.awayML)
-    : exactPool
-    ? debiasPoolToFairProbs(exactPool)
+  const devig = hasRealDecimalOdds ? powerDevig1X2(raw.homeML, raw.drawML, raw.awayML) : null;
+
+  // v3.1 Market-Anchored Base:
+  // 1) If scanned 1 / X / 2 percentages exist from screenshot/coupon -> use them directly as base anchor!
+  // 2) Otherwise fall back to sharp de-vigged decimal market odds (or neutral league prior).
+  const anchorSource: 'SCANNED_POOL' | 'MARKET_ODDS' = exactPool ? 'SCANNED_POOL' : 'MARKET_ODDS';
+  const marketAnchor: Record<TotoOutcome, number> = exactPool
+    ? { '1': exactPool['1'], X: exactPool.X, '2': exactPool['2'] }
+    : devig
+    ? { '1': devig['1'], X: devig.X, '2': devig['2'] }
     : powerDevig1X2(2.35, 3.25, 3.05);
 
-  const effectiveHomeML = hasRealDecimalOdds ? raw.homeML : Number((1 / Math.max(0.05, devig['1'])).toFixed(2));
-  const effectiveDrawML = hasRealDecimalOdds ? raw.drawML : Number((1 / Math.max(0.05, devig.X)).toFixed(2));
-  const effectiveAwayML = hasRealDecimalOdds ? raw.awayML : Number((1 / Math.max(0.05, devig['2'])).toFixed(2));
+  const effectiveHomeML = hasRealDecimalOdds
+    ? raw.homeML
+    : Number((1 / Math.max(0.05, marketAnchor['1'])).toFixed(2));
+  const effectiveDrawML = hasRealDecimalOdds
+    ? raw.drawML
+    : Number((1 / Math.max(0.05, marketAnchor.X)).toFixed(2));
+  const effectiveAwayML = hasRealDecimalOdds
+    ? raw.awayML
+    : Number((1 / Math.max(0.05, marketAnchor['2'])).toFixed(2));
 
-  // Conservative Bayesian refinement from standings PPG & recency-weighted form (capped at ±4.5%)
+  // Auxiliary adjustments from xG/Sharp Odds, Standings PPG, Recency Form & Injury Delta — STRICTLY CAPPED AT ±7%!
   const hRec = parseWdlPpg(raw.homeRecord);
   const aRec = parseWdlPpg(raw.awayRecord);
   const hForm = weightedFormScore(raw.homeFormRecentFirst);
   const aForm = weightedFormScore(raw.awayFormRecentFirst);
 
-  let shift = 0;
+  let delta1 = 0;
+  let deltaX = 0;
+  let delta2 = 0;
+
+  // Factor A: Sharp bookmaker / xG implied probability vs scanned pool (when both exist)
+  if (exactPool && devig) {
+    delta1 += clamp((devig['1'] - exactPool['1']) * 0.42, -0.045, 0.045);
+    deltaX += clamp((devig.X - exactPool.X) * 0.42, -0.035, 0.035);
+    delta2 += clamp((devig['2'] - exactPool['2']) * 0.42, -0.045, 0.045);
+  }
+
+  // Factor B: Season PPG + Recency-Weighted 5-Match Form
+  let teamStrengthShift = 0;
   if (hRec.games >= 4 && aRec.games >= 4) {
-    shift += clamp((hRec.ppg - aRec.ppg) * 0.018, -0.025, 0.025);
+    teamStrengthShift += clamp((hRec.ppg - aRec.ppg) * 0.018, -0.025, 0.025);
   }
   if (hForm.valid && aForm.valid) {
-    shift += clamp((hForm.score - aForm.score) * 0.04, -0.022, 0.022);
+    teamStrengthShift += clamp((hForm.score - aForm.score) * 0.04, -0.025, 0.025);
   }
 
-  let p1 = clamp(devig['1'] + shift, 0.03, 0.92);
-  let p2 = clamp(devig['2'] - shift, 0.03, 0.92);
-  const drawTilt =
-    raw.overUnder && raw.overUnder <= 2.25 ? 0.014 : raw.overUnder && raw.overUnder >= 3.25 ? -0.014 : 0;
-  let pX = clamp(devig.X + drawTilt, 0.05, 0.45);
-  const norm = p1 + pX + p2;
-  p1 /= norm;
-  pX /= norm;
-  p2 /= norm;
+  // Factor C: Injury / Squad Availability Delta (if provided, -1..+1)
+  const hInj = Number.isFinite(raw.homeInjuryImpact) ? clamp(Number(raw.homeInjuryImpact), -1, 1) : 0;
+  const aInj = Number.isFinite(raw.awayInjuryImpact) ? clamp(Number(raw.awayInjuryImpact), -1, 1) : 0;
+  if (hInj !== 0 || aInj !== 0) {
+    teamStrengthShift += clamp((hInj - aInj) * 0.02, -0.025, 0.025);
+  }
 
-  const probs: Record<TotoOutcome, number> = { '1': p1, X: pX, '2': p2 };
+  delta1 += teamStrengthShift;
+  delta2 -= teamStrengthShift;
+
+  // Factor D: Over/Under xG total draw expectation tilt
+  if (raw.overUnder && raw.overUnder <= 2.25) {
+    deltaX += 0.015;
+    delta1 -= 0.0075;
+    delta2 -= 0.0075;
+  } else if (raw.overUnder && raw.overUnder >= 3.25) {
+    deltaX -= 0.015;
+    delta1 += 0.0075;
+    delta2 += 0.0075;
+  }
+
+  const rawTarget: Record<TotoOutcome, number> = {
+    '1': marketAnchor['1'] + clamp(delta1, -MARKET_ANCHOR_MAX_DELTA, MARKET_ANCHOR_MAX_DELTA),
+    X: marketAnchor.X + clamp(deltaX, -MARKET_ANCHOR_MAX_DELTA, MARKET_ANCHOR_MAX_DELTA),
+    '2': marketAnchor['2'] + clamp(delta2, -MARKET_ANCHOR_MAX_DELTA, MARKET_ANCHOR_MAX_DELTA),
+  };
+
+  // Exact simplex projection guaranteeing |probs[o] - marketAnchor[o]| <= 0.07 (±7%) AND sum === 1!
+  const probs = projectBoundedSimplex(rawTarget, marketAnchor, MARKET_ANCHOR_MAX_DELTA);
+  const { '1': p1, X: pX, '2': p2 } = probs;
+
+  const adjustmentPct: Record<TotoOutcome, number> = {
+    '1': Number(((probs['1'] - marketAnchor['1']) * 100).toFixed(1)),
+    X: Number(((probs.X - marketAnchor.X) * 100).toFixed(1)),
+    '2': Number(((probs['2'] - marketAnchor['2']) * 100).toFixed(1)),
+  };
+
   const publicPool = exactPool ?? estimatePublicPoolDistribution(probs);
   const isPoolExact = Boolean(exactPool);
   const valueIndex: Record<TotoOutcome, number> = {
@@ -437,19 +641,19 @@ export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
     (probs[fav] + probMargin * 0.65 - entropy * 0.35 + (valueIndex[fav] >= 1.0 ? 0.025 : 0)).toFixed(4)
   );
 
-  // Contrarian & Value Pick detection (True % meaningfully exceeds 1xBet Pool %)
+  // Contrarian & Value Pick detection (True % meaningfully exceeds 1xBet Pool %, calibrated for ±7% Market-Anchored model)
   const viableContrarian = (['1', 'X', '2'] as TotoOutcome[])
     .filter((o) => probs[o] >= 0.2)
     .sort((a, b) => valueIndex[b] - valueIndex[a]);
   const contrarianOutcome = viableContrarian[0] || recommendedSingle;
 
   const valueCandidates = (['1', 'X', '2'] as TotoOutcome[])
-    .filter((o) => probs[o] >= 0.22 && (valueIndex[o] >= 1.08 || edgePct[o] >= 2.5))
+    .filter((o) => probs[o] >= 0.22 && (edgePct[o] >= 2.0 || valueIndex[o] >= 1.07))
     .sort((a, b) => edgePct[b] - edgePct[a] || valueIndex[b] - valueIndex[a]);
   const valuePickOutcome: TotoOutcome | null = valueCandidates[0] || null;
 
   const overbetTrapOutcome: TotoOutcome | null =
-    valueIndex[fav] <= 0.91 && probs[fav] < 0.62 ? fav : null;
+    valueIndex[fav] <= 0.92 && probs[fav] < 0.62 ? fav : null;
 
   // Expected goals projection
   const totalG = clamp(raw.overUnder || 2.55, 1.95, 3.55);
@@ -457,7 +661,7 @@ export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
   const homeXg = Number((totalG * homeStrengthShare).toFixed(2));
   const awayXg = Number((totalG * (1 - homeStrengthShare)).toFixed(2));
 
-  // Initial standalone role (refined across the full slate by applyDynamicBankerRanking)
+  // Initial standalone role (refined across the full slate by analyzeTotoSlate)
   let role: 'BANKER' | 'DOUBLE_ZONE' | 'CHAOS_TRAP';
   let roleLabelThai: string;
   if (probs[fav] >= 0.52 && entropy <= 0.86) {
@@ -477,7 +681,7 @@ export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
 
   let rationaleThai = '';
   if (role === 'BANKER') {
-    rationaleThai = `ค่าความมั่นใจสูง (Entropy ${entropy.toFixed(2)}) • ${favName} โอกาสแท้ ${topPct}% (xG ${homeXg}–${awayXg}) เหมาะเป็นตัวยืนหน้าเดียว [${fav}]`;
+    rationaleThai = `ฐานตลาด ±7% • ${favName} โอกาสแท้ ${topPct}% (xG ${homeXg}–${awayXg}) เหมาะเป็นตัวยืนหน้าเดียว [${fav}]`;
   } else if (role === 'DOUBLE_ZONE') {
     rationaleThai = `คู่สมดุล (Entropy ${entropy.toFixed(2)}) • กัน 2 หน้า [${formatOutcomeCode(recommendedDouble)}] คลุมโอกาส ${dblPct}%${valuePickOutcome ? ` | Value Pick หน้า [${valuePickOutcome}] (+${edgePct[valuePickOutcome]}%, VI ${valueIndex[valuePickOutcome].toFixed(2)}x)` : ''}`;
   } else {
@@ -492,6 +696,9 @@ export function analyzeTotoMatch(raw: TotoRawMatchInput): TotoAnalyzedMatch {
     drawML: effectiveDrawML,
     awayML: effectiveAwayML,
     probs,
+    marketAnchor,
+    adjustmentPct,
+    anchorSource,
     publicPool,
     isPoolExact,
     valueIndex,
@@ -1473,17 +1680,24 @@ export function formatTotoTicketText(params: {
       ? `🚫 ตัดออกจากตัวยืน (Strict Filter): ข้อ ${excludedBankers.map((m) => `${String(m.index).padStart(2, '0')}(${esc(m.isHockeyPeriod ? 'ฮอกกี้ P1–P3' : 'บอลถ้วย')})`).join(', ')}`
       : null;
 
-  // 6. Ready-to-bet Core-Heavy Reduced System Sets block
-  const reducedLines = reducedPlan
+  // 6. Quick-Tap Slip Format (สรุปรหัสกดโพยด่วน) at the VERY BOTTOM for fast mobile betting
+  const quickTapLines: string[] = reducedPlan
     ? [
-        ``,
-        `🎟️ ${b(`ชุดโพยลดรูปเกาะกลุ่มพร้อมกด (${reducedPlan.setCount} ชุด • Core ≥75% • โควตาเสมอ ${reducedPlan.drawQuotaEnforced ? '3–4X ทุกชุด' : 'อิสระ'})`)}`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `⚡ ${b(`สรุปรหัสกดโพยด่วน (${matches.length} คู่ • ${reducedPlan.setCount} ชุด • Core ≥75% • โควตาเสมอ ${reducedPlan.drawQuotaEnforced ? '3–4X' : 'อิสระ'}):`)}`,
         ...reducedPlan.sets.map(
-          (s) =>
-            `ชุด ${String(s.setNumber).padStart(2, '0')}: ${code(s.codeString)} (${s.drawCount}X • Core ${s.coreAgreementPct.toFixed(0)}%)`
+          (s) => `ชุด ${String(s.setNumber).padStart(2, '0')}: ${code(s.codeString)}`
         ),
       ]
-    : [];
+    : [
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `⚡ ${b(`สรุปรหัสกดโพยด่วน (${matches.length} คู่):`)}`,
+        `ชุด 01: ${code(
+          matches
+            .map((m) => formatOutcomeCode(sortOutcomesCanonical(selections[m.id] || [m.recommendedSingle])))
+            .join('-')
+        )}`,
+      ];
 
   const drawMetaParts: string[] = [];
   if (drawNumber) drawMetaParts.push(`งวด ${b(esc(`№ ${drawNumber}`))}`);
@@ -1499,10 +1713,10 @@ export function formatTotoTicketText(params: {
   return [
     ...smartSkipTopBlock,
     ...(reminderHeadline ? [`⏰ ${b(esc(reminderHeadline))}`, ``] : []),
-    `🎯 ${b(`[ScorePulse TOTO v3.0] ${esc(cfg.shortTitle)}`)}`,
+    `🎯 ${b(`[ScorePulse TOTO v3.1] ${esc(cfg.shortTitle)}`)}`,
     `━━━━━━━━━━━━━━━━━━━━`,
     ...(drawMetaParts.length > 0 ? [`📅 ${drawMetaParts.join(' • ')}`] : []),
-    `⚙️ สูตร: ${b(esc(stratLabel))} (Strict Banker + Core-Heavy)`,
+    `⚙️ สูตร: ${b(esc(stratLabel))} (Market-Anchored ±7% • Strict Banker • Core-Heavy)`,
     costLine,
     ``,
     ...mcBlock,
@@ -1520,8 +1734,7 @@ export function formatTotoTicketText(params: {
     ``,
     `📋 ${b(`สรุปครบทุกคู่ (${matches.length} คู่):`)}`,
     ...matchLines,
-    ...reducedLines,
-    `━━━━━━━━━━━━━━━━━━━━`,
-    `★ยืน = ตัวยืนฟุตบอลลีกล้วน | ◆Core = แกนหลัก 9 คู่ (≥75%) | X = โควตาเสมอ 3–4 คู่/ชุด`,
+    `★ยืน = ตัวยืนลีก | ◆Core = แกนหลัก 9 คู่ (≥75%) | แตะรหัสด้านล่างเพื่อคัดลอก`,
+    ...quickTapLines,
   ].join('\n');
 }

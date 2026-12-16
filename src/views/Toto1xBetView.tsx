@@ -20,6 +20,9 @@ import {
   Search,
   CalendarPlus,
   Download,
+  History,
+  Trash2,
+  Trophy,
 } from 'lucide-react';
 import {
   TotoMode,
@@ -27,10 +30,12 @@ import {
   TotoOutcome,
   TotoRawMatchInput,
   TotoSelectionMap,
+  TotoHistoryEntry,
   TOTO_MODE_CONFIGS,
   analyzeTotoSlate,
   buildReducedSystemPlan,
   computeTicketDistribution,
+  evaluateTotoHistoryEntry,
   optimizeTotoTicket,
   formatOutcomeCode,
   formatTotoTicketText,
@@ -42,6 +47,7 @@ const COMBO_PRESETS = [1, 4, 8, 16, 32, 64, 128];
 const REDUCED_SET_PRESETS = [1, 8, 12, 16];
 const TIME_PRESETS = ['06:30', '09:00', '10:00', '12:00', '15:00', '18:00'];
 const TOTO_SCHEDULE_STORAGE_KEY = 'scorepulse_toto_schedule_v1';
+const TOTO_HISTORY_STORAGE_KEY = 'scorepulse_toto_history_v1';
 
 interface TotoScheduleState {
   enabled: boolean;
@@ -174,6 +180,24 @@ export const Toto1xBetView: React.FC = () => {
   const [verifiedBotUsername, setVerifiedBotUsername] = useState<string>('');
   const [scheduleSaving, setScheduleSaving] = useState<boolean>(false);
   const [scheduleFeedback, setScheduleFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // v3.1 TOTO Slip History & Result Tracking State (auto-saved on Telegram send)
+  const [historyEntries, setHistoryEntries] = useState<TotoHistoryEntry[]>(() => {
+    try {
+      const raw = localStorage.getItem(TOTO_HISTORY_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed.map((e) => evaluateTotoHistoryEntry(e as TotoHistoryEntry));
+        }
+      }
+    } catch {
+      // ignore localStorage read errors
+    }
+    return [];
+  });
+  const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
+  const [copiedHistoryKey, setCopiedHistoryKey] = useState<string | null>(null);
 
   const cfg = TOTO_MODE_CONFIGS[mode];
 
@@ -359,6 +383,121 @@ export const Toto1xBetView: React.FC = () => {
       active = false;
     };
   }, []);
+
+  // Load saved TOTO slip history from server and merge with localStorage fallback
+  useEffect(() => {
+    let active = true;
+    const loadHistory = async () => {
+      try {
+        const res = await fetch('/api/toto/history');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!active || !data.success || !Array.isArray(data.entries)) return;
+        setHistoryEntries((prev) => {
+          const byId = new Map<string, TotoHistoryEntry>();
+          for (const item of data.entries as TotoHistoryEntry[]) {
+            byId.set(item.id, evaluateTotoHistoryEntry(item));
+          }
+          for (const localItem of prev) {
+            if (!byId.has(localItem.id)) {
+              byId.set(localItem.id, evaluateTotoHistoryEntry(localItem));
+            }
+          }
+          const merged = Array.from(byId.values())
+            .sort((a, b) => (b.createdAtIso || '').localeCompare(a.createdAtIso || ''))
+            .slice(0, 40);
+          try {
+            localStorage.setItem(TOTO_HISTORY_STORAGE_KEY, JSON.stringify(merged));
+          } catch {
+            // ignore storage quota errors
+          }
+          return merged;
+        });
+      } catch {
+        // ignore network errors
+      }
+    };
+    loadHistory();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistHistoryLocal = useCallback((entries: TotoHistoryEntry[]) => {
+    try {
+      localStorage.setItem(TOTO_HISTORY_STORAGE_KEY, JSON.stringify(entries.slice(0, 40)));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, []);
+
+  const prependHistoryEntry = useCallback(
+    (entry: TotoHistoryEntry | undefined) => {
+      if (!entry) return;
+      const evaluated = evaluateTotoHistoryEntry(entry);
+      setHistoryEntries((prev) => {
+        const next = [evaluated, ...prev.filter((item) => item.id !== evaluated.id)].slice(0, 40);
+        persistHistoryLocal(next);
+        return next;
+      });
+    },
+    [persistHistoryLocal]
+  );
+
+  const handleSetHistoryMatchResult = async (
+    entryId: string,
+    matchIndex: number,
+    outcome: TotoOutcome
+  ) => {
+    soundManager.playTap();
+    let nextResultsPayload: Record<number, TotoOutcome | null> = {};
+    setHistoryEntries((prev) => {
+      const next = prev.map((entry) => {
+        if (entry.id !== entryId) return entry;
+        const curr = entry.actualResults?.[matchIndex] ?? null;
+        const toggled: TotoOutcome | null = curr === outcome ? null : outcome;
+        nextResultsPayload = {
+          ...(entry.actualResults || {}),
+          [matchIndex]: toggled,
+        };
+        return evaluateTotoHistoryEntry({
+          ...entry,
+          actualResults: nextResultsPayload,
+        });
+      });
+      persistHistoryLocal(next);
+      return next;
+    });
+
+    try {
+      await fetch(`/api/toto/history/${encodeURIComponent(entryId)}/results`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ actualResults: nextResultsPayload }),
+      });
+    } catch {
+      // already persisted locally
+    }
+  };
+
+  const handleDeleteHistoryEntry = async (entryId: string) => {
+    soundManager.playTap();
+    setHistoryEntries((prev) => {
+      const next = prev.filter((e) => e.id !== entryId);
+      persistHistoryLocal(next);
+      return next;
+    });
+    if (expandedHistoryId === entryId) {
+      setExpandedHistoryId(null);
+    }
+    try {
+      await fetch(`/api/toto/history/${encodeURIComponent(entryId)}`, {
+        method: 'DELETE',
+      });
+    } catch {
+      // ignore
+    }
+  };
 
   const processScreenshotFiles = async (rawFiles: File[]) => {
     const files = rawFiles.filter((f) => f.type.startsWith('image/')).slice(0, 6);
@@ -691,6 +830,7 @@ export const Toto1xBetView: React.FC = () => {
           strategy,
           stakePerCombo,
           drawNumber: drawNumber || undefined,
+          drawLabel: drawLabel || undefined,
           closesAtThai: closesAtThai || undefined,
           jackpotThb: jackpotThb || undefined,
           matches: rawMatches,
@@ -702,6 +842,9 @@ export const Toto1xBetView: React.FC = () => {
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data?.error || 'ส่งโพยเข้า Telegram ไม่สำเร็จ');
+      }
+      if (data.savedHistoryEntry) {
+        prependHistoryEntry(data.savedHistoryEntry);
       }
       setStatusBanner({ ok: true, text: data.message });
     } catch (err: any) {
@@ -731,6 +874,9 @@ export const Toto1xBetView: React.FC = () => {
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data?.error || 'ส่งข้อมูลวันถัดไปเข้า Telegram ไม่สำเร็จ');
+      }
+      if (data.savedHistoryEntry) {
+        prependHistoryEntry(data.savedHistoryEntry);
       }
       setStatusBanner({ ok: true, text: data.message });
     } catch (err: any) {
@@ -2220,34 +2366,283 @@ export const Toto1xBetView: React.FC = () => {
         </section>
       )}
 
+      {/* v3.1 Auto-Saved TOTO Slip History & Post-Match Result Tracker */}
+      <section className="rounded-xl bg-[#0f172a] border border-slate-800 overflow-hidden">
+        <div className="px-4 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <History className="w-4 h-4 text-sky-400 shrink-0" />
+            <div>
+              <h2 className="text-sm font-bold text-white">
+                ประวัติโพยที่ส่งเข้า Telegram &amp; ตรวจผลหลังแข่ง (History — {historyEntries.length} งวด)
+              </h2>
+              <p className="text-xs text-slate-400">
+                บันทึกชุดโพยอัตโนมัติทันทีที่กดส่งเข้า Telegram เพื่อรอติ๊กตรวจผล 1 / X / 2 หลังจบการแข่งขัน
+              </p>
+            </div>
+          </div>
+          {historyEntries.length > 0 && (
+            <span className="text-[11px] font-mono text-slate-400">
+              คลิกที่งวดเพื่อเปิดตารางติ๊กผลแข่งและดูคะแนนแต่ละชุด
+            </span>
+          )}
+        </div>
+
+        {historyEntries.length === 0 ? (
+          <div className="px-4 py-6 text-center text-xs text-slate-400">
+            ยังไม่มีโพยในประวัติ — เมื่อกดปุ่ม <strong className="text-sky-300">&quot;ส่งโพยเข้า Telegram&quot;</strong> ระบบจะบันทึกชุดโพยของงวดนั้นเก็บไว้ที่นี่โดยอัตโนมัติครับ
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-800/80">
+            {historyEntries.map((entry) => {
+              const isOpen = expandedHistoryId === entry.id;
+              const statusLabel =
+                entry.status === 'SETTLED'
+                  ? `ตรวจครบ ${entry.matchCount}/${entry.matchCount}`
+                  : entry.status === 'PARTIAL'
+                  ? `ตรวจแล้ว ${entry.settledMatchCount}/${entry.matchCount}`
+                  : 'รอตรวจผล';
+              const statusTone =
+                entry.prizeWinningSets > 0
+                  ? 'text-emerald-300 bg-emerald-950/60 border-emerald-500/40'
+                  : entry.status === 'SETTLED'
+                  ? 'text-slate-300 bg-slate-800/80 border-slate-700'
+                  : 'text-amber-300 bg-amber-950/40 border-amber-500/35';
+
+              return (
+                <div key={entry.id} className="bg-[#0f172a]">
+                  <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-900/50 transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundManager.playTap();
+                        setExpandedHistoryId(isOpen ? null : entry.id);
+                      }}
+                      className="flex-1 text-left flex flex-wrap items-center gap-x-3 gap-y-1 cursor-pointer min-w-0"
+                    >
+                      <span className="text-xs font-bold text-white">
+                        {entry.drawLabel || TOTO_MODE_CONFIGS[entry.mode].shortTitle}
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-400">{entry.createdAtThai}</span>
+                      <span className="text-[11px] font-mono text-slate-300">
+                        {entry.setCount} ชุด ({entry.totalCost.toLocaleString()} ฿)
+                      </span>
+                      <span className="text-[11px] font-mono text-sky-300">
+                        MC &ge;{entry.minPrizeHits}: {entry.unionMinPrizeProbPct.toFixed(1)}%
+                      </span>
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${statusTone}`}>
+                        {statusLabel}
+                      </span>
+                      {entry.settledMatchCount > 0 && (
+                        <span className="text-[11px] font-mono font-bold text-emerald-400 inline-flex items-center gap-1">
+                          <Trophy className="w-3 h-3" />
+                          สูงสุด {entry.bestSetHits}/{entry.matchCount}
+                          {entry.prizeWinningSets > 0 ? ` (ติดรางวัล ${entry.prizeWinningSets} ชุด!)` : ''}
+                        </span>
+                      )}
+                    </button>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundManager.playTap();
+                          setExpandedHistoryId(isOpen ? null : entry.id);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                        <span>{isOpen ? 'ซ่อน' : 'ตรวจผล'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        title="ลบประวัติงวดนี้"
+                        onClick={() => handleDeleteHistoryEntry(entry.id)}
+                        className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-950/60 text-slate-400 hover:text-rose-300 border border-slate-800 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {isOpen && (
+                    <div className="px-4 pb-4 pt-2 border-t border-slate-800/80 bg-slate-950/40 space-y-4">
+                      {/* Interactive Match Result Entry */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-slate-200">
+                            1. ติ๊กผลแข่งขันจริง (1 / X / 2) เพื่อคำนวณคะแนนทุกชุดอัตโนมัติ
+                          </span>
+                          <span className="text-[11px] text-slate-400">
+                            กดซ้ำที่ปุ่มเดิมเพื่อล้างผลคู่นั้น
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+                          {entry.matches.map((m) => {
+                            const actual = entry.actualResults?.[m.index] ?? null;
+                            const pairLabel =
+                              m.homeTeamThai && m.awayTeamThai
+                                ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
+                                : `${m.homeTeam} vs ${m.awayTeam}`;
+                            return (
+                              <div
+                                key={`${entry.id}-m-${m.index}`}
+                                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800/90 text-xs"
+                              >
+                                <div className="min-w-0 flex items-center gap-2">
+                                  <span className="font-mono text-[11px] font-bold text-slate-500 w-5 shrink-0">
+                                    {String(m.index).padStart(2, '0')}
+                                  </span>
+                                  <span className="truncate text-slate-200" title={pairLabel}>
+                                    {pairLabel}
+                                  </span>
+                                  {m.isDynamicBanker && (
+                                    <span className="text-[10px] text-emerald-400 shrink-0">★</span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {(['1', 'X', '2'] as TotoOutcome[]).map((o) => {
+                                    const active = actual === o;
+                                    return (
+                                      <button
+                                        key={o}
+                                        type="button"
+                                        onClick={() => handleSetHistoryMatchResult(entry.id, m.index, o)}
+                                        className={`w-7 h-6 rounded text-[11px] font-mono font-bold cursor-pointer transition-colors ${
+                                          active
+                                            ? 'bg-emerald-500 text-slate-950'
+                                            : 'bg-slate-800 text-slate-400 hover:text-white'
+                                        }`}
+                                      >
+                                        {o}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Saved Quick-Tap Slip Sets Scorecard */}
+                      <div className="space-y-2">
+                        <div className="text-xs font-semibold text-slate-200">
+                          2. รหัสกดโพยด่วนที่บันทึกไว้ ({entry.sets.length} ชุด)
+                        </div>
+                        <div className="space-y-1.5">
+                          {entry.sets.map((s) => {
+                            let setHits = 0;
+                            for (let i = 0; i < entry.matches.length; i++) {
+                              const actual = entry.actualResults?.[entry.matches[i].index];
+                              if (actual && s.picks[i] === actual) setHits++;
+                            }
+                            const isWinner = entry.settledMatchCount > 0 && setHits >= entry.minPrizeHits;
+                            const copyKey = `${entry.id}-${s.setNumber}`;
+                            return (
+                              <div
+                                key={copyKey}
+                                className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border text-xs font-mono ${
+                                  isWinner
+                                    ? 'bg-emerald-950/35 border-emerald-500/50'
+                                    : 'bg-slate-900/60 border-slate-800/80'
+                                }`}
+                              >
+                                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                  <span className="font-bold text-slate-300">
+                                    ชุด {String(s.setNumber).padStart(2, '0')}:
+                                  </span>
+                                  <div className="flex flex-wrap items-center gap-0.5">
+                                    {s.picks.map((p, idx) => {
+                                      const actual = entry.actualResults?.[entry.matches[idx]?.index];
+                                      const hit = actual && p === actual;
+                                      const miss = actual && p !== actual;
+                                      return (
+                                        <span
+                                          key={idx}
+                                          className={`px-1 rounded text-[11px] font-bold ${
+                                            hit
+                                              ? 'bg-emerald-500/25 text-emerald-300'
+                                              : miss
+                                              ? 'bg-rose-500/20 text-rose-300 line-through'
+                                              : 'text-slate-200'
+                                          }`}
+                                        >
+                                          {p}
+                                        </span>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-2 shrink-0">
+                                  {entry.settledMatchCount > 0 && (
+                                    <span
+                                      className={`text-[11px] font-bold ${
+                                        isWinner ? 'text-emerald-300' : 'text-slate-300'
+                                      }`}
+                                    >
+                                      เข้า {setHits}/{entry.settledMatchCount}
+                                      {isWinner ? ' 🏆 ติดรางวัล!' : ''}
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                        navigator.clipboard.writeText(
+                                          `ชุด ${String(s.setNumber).padStart(2, '0')}: ${s.codeString}`
+                                        );
+                                        setCopiedHistoryKey(copyKey);
+                                        setTimeout(() => setCopiedHistoryKey(null), 1600);
+                                      }
+                                    }}
+                                    className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-sans cursor-pointer"
+                                  >
+                                    {copiedHistoryKey === copyKey ? 'คัดลอกแล้ว' : 'คัดลอก'}
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       {/* Concise Methodology Breakdown */}
       <section className="rounded-xl bg-[#0f172a] border border-slate-800 p-4 sm:p-5">
         <h3 className="text-xs font-bold text-slate-200 mb-3">
-          โครงสร้างคณิตศาสตร์ของระบบ TOTO 1xBet v3.0 (Core-Heavy &amp; Smart Skip)
+          โครงสร้างคณิตศาสตร์ของระบบ TOTO 1xBet v3.1 (Market-Anchored ±7% &amp; Core-Heavy)
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs text-slate-400 leading-relaxed">
           <div className="space-y-1">
-            <div className="font-semibold text-slate-200">1. Strict League Banker Filter</div>
+            <div className="font-semibold text-slate-200">1. Market-Anchored Probability (&plusmn;7%)</div>
             <p>
-              แบนคู่ฮอกกี้แยกพีเรียด (P1/P2/P3) และบอลถ้วยทุกประเภทออกจากตัวยืนหลัก 100% คัด Top-4 ตัวยืนจากฟุตบอลลีกที่มีความน่าจะเป็นสูงสุดเท่านั้น
+              ยึดเปอร์เซ็นต์ 1 / X / 2 จากภาพคูปองตลาดเป็นค่าตั้งต้น แล้วนำ xG, ฟอร์มล่าสุด และสภาพทีมมาปรับบวกลบได้ไม่เกิน &plusmn;7% ทำให้ Monte Carlo แม่นยำไม่ต่ำเกินจริง
             </p>
           </div>
           <div className="space-y-1">
-            <div className="font-semibold text-slate-200">2. Core-Heavy Wheeling (Core 9 &ge;75%)</div>
+            <div className="font-semibold text-slate-200">2. Strict League Banker &amp; Core 9 (&ge;75%)</div>
             <p>
-              คัดกลุ่มแกนหลัก 9 คู่ที่ชัวร์ที่สุดและบังคับให้ทุกชุดโพยเกาะหน้าหลักในกลุ่มนี้เหมือนกันอย่างน้อย 75% (7/9 คู่ขึ้นไป) พร้อมคัดชุดด้วย Greedy Monte Carlo
+              แบนคู่ฮอกกี้แยกพีเรียด (P1–P3) และบอลถ้วยออกจากตัวยืน 100% พร้อมบังคับทุกชุดโพยเกาะกลุ่มแกนหลัก Core 9 เหมือนกันอย่างน้อย 75% และคุมเสมอ 3–4 คู่/ชุด
             </p>
           </div>
           <div className="space-y-1">
-            <div className="font-semibold text-slate-200">3. Draw Quota (3–4 คู่/โพย)</div>
+            <div className="font-semibold text-slate-200">3. Smart Skip (&lt;45%) &amp; Quick-Tap Slip</div>
             <p>
-              บังคับให้ทุกชุดโพยมีหน้าเสมอ (X) ผสม 3–4 คู่ สอดคล้องกับค่าเฉลี่ยผลเสมอจริงของฟุตบอลลีก (~26–28%) โดยไม่ทำลายแกนหลักและตัวยืน
+              หาก Monte Carlo 9+ ต่ำกว่า 45% ระบบขึ้นเตือนงวดความเสี่ยงสูงด้านบนสุด พร้อมแนบสรุปรหัสกดโพยด่วน (1-1-1-X-...) ไว้ล่างสุดให้แตะคัดลอกแทงบนมือถือทันที
             </p>
           </div>
           <div className="space-y-1">
-            <div className="font-semibold text-slate-200">4. Smart Skip Guard (&lt;45%)</div>
+            <div className="font-semibold text-slate-200">4. Auto-Save History &amp; Result Tracking</div>
             <p>
-              หากจำลอง Monte Carlo ตามงบที่ตั้งไว้แล้วได้โอกาสติดรางวัล 9+ คู่ต่ำกว่า 45% ระบบจะขึ้นเตือนงวดความเสี่ยงสูงด้านบนสุดทั้งในเว็บและ Telegram พร้อมแนะลดงบเหลือ 1 ชุด
+              ทุกครั้งที่กดส่งโพยเข้า Telegram ระบบจะบันทึกชุดโพยงวดนั้นลงในประวัติ (History) อัตโนมัติ พร้อมหน้าติ๊กตรวจผล 1 / X / 2 เพื่อนับคะแนนทุกชุดหลังจบเกม
             </p>
           </div>
         </div>
