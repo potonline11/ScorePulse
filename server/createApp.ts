@@ -332,7 +332,12 @@ export function createApiApp() {
           ? (rawMode as TotoMode)
           : undefined;
 
-      const result = await runTotoPreCloseReminderTick(forceDispatch, targetMode);
+      const windowMinutes = Math.max(
+        60,
+        Math.min(1440, Number(req.query?.windowMinutes) || 720)
+      );
+
+      const result = await runTotoPreCloseReminderTick(forceDispatch, targetMode, windowMinutes);
       res.json({
         ...result,
         bangkokTime: getBangkokServerTime().formattedTime,

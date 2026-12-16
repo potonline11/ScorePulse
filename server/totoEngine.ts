@@ -1579,7 +1579,8 @@ let isReminderTickRunning = false;
  */
 export async function runTotoPreCloseReminderTick(
   forceDispatch = false,
-  targetMode?: TotoMode
+  targetMode?: TotoMode,
+  windowMinutes = 65
 ): Promise<TotoPreCloseReminderResult> {
   if (isReminderTickRunning && !forceDispatch) {
     return {
@@ -1633,12 +1634,12 @@ export async function runTotoPreCloseReminderTick(
         alreadyReminded,
       });
 
-      const isWithinOneHourWindow =
-        minutesRemaining !== null && minutesRemaining > 0 && minutesRemaining <= 65;
+      const isWithinReminderWindow =
+        minutesRemaining !== null && minutesRemaining > 0 && minutesRemaining <= windowMinutes;
 
       const shouldSend =
         (forceDispatch && (!targetMode || targetMode === m)) ||
-        (isWithinOneHourWindow && !alreadyReminded);
+        (isWithinReminderWindow && !alreadyReminded);
 
       if (!shouldSend) continue;
 
@@ -1702,7 +1703,7 @@ export async function runTotoPreCloseReminderTick(
       remindedDraws.length > 0
         ? `ส่งแจ้งเตือนก่อนปิดรับแทงสำเร็จ ${remindedDraws.length} งวด (${remindedDraws.map((d) => `${TOTO_MODE_CONFIGS[d.mode].shortTitle}${d.drawNumber ? ` № ${d.drawNumber}` : ''}`).join(', ')})`
         : checkedDraws.length > 0
-        ? `พบโพยที่บันทึกไว้ ${checkedDraws.length} งวด — ยังไม่ถึงช่วง 1 ชั่วโมงก่อนปิดรับแทง`
+        ? `พบโพยที่บันทึกไว้ ${checkedDraws.length} งวด — ยังไม่ถึงช่วงแจ้งเตือนก่อนปิดรับแทง (${Math.round(windowMinutes / 60)} ชม.)`
         : 'ยังไม่พบโพย TOTO ที่บันทึกไว้สำหรับแจ้งเตือนก่อนปิดรับแทง';
 
     return {

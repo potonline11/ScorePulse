@@ -1049,7 +1049,7 @@ export const Toto1xBetView: React.FC = () => {
               )}
             </div>
             <p className="text-[11px] text-slate-400">
-              แจ้งเตือนย้ำก่อนปิดรับแทง 1 ชั่วโมงอัตโนมัติ (Vercel Cron <span className="font-mono text-slate-300">/api/cron/toto-reminder</span>) เมื่อมีการบันทึกคูปองงวดล่าสุดไว้
+              แจ้งเตือนย้ำก่อนปิดรับแทงอัตโนมัติทุกวันเวลา 18:00 น. (Vercel Cron <span className="font-mono text-slate-300">/api/cron/toto-reminder</span>) สำหรับงวดที่ปิดรับในคืนนั้น
             </p>
 
             {scheduleFeedback && (
