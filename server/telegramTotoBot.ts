@@ -30,6 +30,7 @@ import {
 import {
   TOTO_MODE_CONFIGS,
   optimizeTotoTicket,
+  buildReducedSystemPlan,
   formatTotoTicketText,
 } from '../src/utils/totoMath.js';
 
@@ -251,7 +252,17 @@ async function handleTextCommand(botToken: string, chatId: string, text: string)
     const slate = await fetchLiveTotoSlate(sched.mode, true);
     const modeCfg = TOTO_MODE_CONFIGS[slate.mode];
     const effectiveMax = modeCfg.allowMultiCoverage ? sched.maxCombinations : 1;
-    const selections = optimizeTotoTicket(slate.matches, slate.mode, sched.strategy, effectiveMax);
+    const selections = optimizeTotoTicket(slate.matches, slate.mode, sched.strategy, effectiveMax, true);
+    const reducedPlan = modeCfg.allowMultiCoverage
+      ? buildReducedSystemPlan({
+          matches: slate.matches,
+          mode: slate.mode,
+          strategy: sched.strategy,
+          setCount: 8,
+          stakePerSet: sched.stakePerCombo,
+          enforceDrawQuota: true,
+        })
+      : undefined;
     const htmlMsg = formatTotoTicketText({
       mode: slate.mode,
       strategy: sched.strategy,
@@ -260,6 +271,8 @@ async function handleTextCommand(botToken: string, chatId: string, text: string)
       stakePerCombo: modeCfg.allowMultiCoverage ? sched.stakePerCombo : 0,
       drawNumber: slate.drawNumber,
       closesAtThai: slate.closesAtThai,
+      jackpotThb: slate.jackpotThb,
+      reducedPlan,
       html: true,
     });
     const missingCount = modeCfg.matchCount - slate.confirmedCount;

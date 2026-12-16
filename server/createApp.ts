@@ -27,6 +27,7 @@ import {
   loadTotoScheduleConfig,
   saveTotoScheduleConfig,
   runAutomatedTotoNotificationTick,
+  runTotoPreCloseReminderTick,
 } from './totoEngine.js';
 import {
   handleTelegramWebhookUpdate,
@@ -34,7 +35,8 @@ import {
 } from './telegramTotoBot.js';
 import {
   formatTotoTicketText,
-  analyzeTotoMatch,
+  analyzeTotoSlate,
+  buildReducedSystemPlan,
   TOTO_MODE_CONFIGS,
   type TotoMode,
   type TotoStrategy,
@@ -312,6 +314,35 @@ export function createApiApp() {
   };
   app.get('/api/cron/toto', handleTotoCronTick);
   app.post('/api/cron/toto', handleTotoCronTick);
+
+  // Vercel Cron Endpoint: 1-Hour Pre-Close TOTO Reminder (/api/cron/toto-reminder)
+  const handleTotoReminderCron = async (req: Request, res: Response) => {
+    try {
+      const cronSecret = process.env.CRON_SECRET;
+      if (cronSecret) {
+        const authHeader = String(req.headers.authorization || '');
+        if (authHeader !== `Bearer ${cronSecret}`) {
+          return res.status(401).json({ ok: false, error: 'Unauthorized Vercel Cron request' });
+        }
+      }
+      const forceDispatch = req.query?.force === '1' || req.query?.force === 'true';
+      const rawMode = String(req.query?.mode || '').toUpperCase();
+      const targetMode: TotoMode | undefined =
+        rawMode === 'TOTO_FOOTBALL_14' || rawMode === 'TOTO_15' || rawMode === 'FREE_TOTO_12'
+          ? (rawMode as TotoMode)
+          : undefined;
+
+      const result = await runTotoPreCloseReminderTick(forceDispatch, targetMode);
+      res.json({
+        ...result,
+        bangkokTime: getBangkokServerTime().formattedTime,
+      });
+    } catch (err: any) {
+      res.status(500).json({ ok: false, error: err?.message || 'TOTO pre-close reminder failed' });
+    }
+  };
+  app.get('/api/cron/toto-reminder', handleTotoReminderCron);
+  app.post('/api/cron/toto-reminder', handleTotoReminderCron);
 
   // 6. Telegram Group Bot Automation API Endpoints
   app.get('/api/telegram/config', (_req: Request, res: Response) => {
@@ -777,12 +808,29 @@ export function createApiApp() {
       const selections: TotoSelectionMap = req.body?.selections || {};
       const drawNumber = req.body?.drawNumber ? String(req.body.drawNumber) : undefined;
       const closesAtThai = req.body?.closesAtThai ? String(req.body.closesAtThai) : undefined;
+      const jackpotThb = req.body?.jackpotThb ? String(req.body.jackpotThb) : undefined;
 
       if (rawMatches.length === 0) {
         return res.status(400).json({ success: false, error: 'ไม่พบรายการคู่แข่งขันในโพย TOTO' });
       }
 
-      const analyzed = rawMatches.map((m, idx) => analyzeTotoMatch({ ...m, index: idx + 1 }));
+      const analyzed = analyzeTotoSlate(rawMatches, 4);
+      const reducedSetCount =
+        req.body?.reducedSetCount !== undefined ? Number(req.body.reducedSetCount) : 8;
+      const enforceDrawQuota = req.body?.enforceDrawQuota !== false;
+      const modeCfg = TOTO_MODE_CONFIGS[mode];
+      const reducedPlan =
+        reducedSetCount > 0 && modeCfg.allowMultiCoverage
+          ? buildReducedSystemPlan({
+              matches: analyzed,
+              mode,
+              strategy,
+              setCount: Math.max(4, Math.min(16, reducedSetCount)),
+              stakePerSet: stakePerCombo,
+              enforceDrawQuota,
+            })
+          : undefined;
+
       const htmlMsg = formatTotoTicketText({
         mode,
         strategy,
@@ -791,6 +839,8 @@ export function createApiApp() {
         stakePerCombo,
         drawNumber,
         closesAtThai,
+        jackpotThb,
+        reducedPlan,
         html: true,
       });
 
@@ -801,7 +851,9 @@ export function createApiApp() {
 
       res.json({
         success: true,
-        message: `ส่งโพย ${TOTO_MODE_CONFIGS[mode].shortTitle}${drawNumber ? ` งวด № ${drawNumber}` : ''} (${analyzed.length} คู่) เข้ากลุ่ม Telegram เรียบร้อยแล้ว!`,
+        message: reducedPlan
+          ? `ส่งโพยลดรูป ${reducedPlan.setCount} ชุด (${modeCfg.shortTitle}${drawNumber ? ` งวด № ${drawNumber}` : ''}) เข้ากลุ่ม Telegram เรียบร้อยแล้ว!`
+          : `ส่งโพย ${modeCfg.shortTitle}${drawNumber ? ` งวด № ${drawNumber}` : ''} (${analyzed.length} คู่) เข้ากลุ่ม Telegram เรียบร้อยแล้ว!`,
       });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err?.message || 'ส่งโพย TOTO เข้า Telegram ไม่สำเร็จ' });

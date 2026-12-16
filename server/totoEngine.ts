@@ -17,8 +17,10 @@ import {
   TOTO_MODE_CONFIGS,
   TotoRawMatchInput,
   TotoAnalyzedMatch,
-  analyzeTotoMatch,
+  analyzeTotoSlate,
+  buildReducedSystemPlan,
   computeTicketDistribution,
+  escapeTelegramHtml,
   optimizeTotoTicket,
   formatOutcomeCode,
   formatTotoTicketText,
@@ -59,6 +61,8 @@ const TOTO_LEAGUES: TotoLeagueSpec[] = [
   { slug: 'eng.3', name: 'EFL League One', priority: 5 },
   { slug: 'eng.4', name: 'EFL League Two', priority: 5 },
   { slug: 'esp.copa_del_rey', name: 'Copa del Rey', priority: 5 },
+  { slug: 'eng.league_cup', name: 'EFL Cup', priority: 5 },
+  { slug: 'uefa.wchampions', name: "UEFA Women's CL", priority: 5 },
   { slug: 'rsa.1', name: 'South Africa PSL', priority: 5 },
   { slug: 'jpn.1', name: 'J1 League', priority: 5 },
 ];
@@ -132,7 +136,9 @@ const THAI_TO_EN_CLUBS: Array<[string, string]> = [
   ['อลาเบส', 'alaves'],
   ['เอลเช่', 'elche'],
   ['เกตาเฟ่', 'getafe'],
+  ['เฆตาเฟ', 'getafe'],
   ['เลบันเต้', 'levante'],
+  ['เลบันเต', 'levante'],
   ['เรอัล มาดริด', 'real madrid'],
   ['แอธเลติก บิลเบา', 'athletic club'],
   ['บิลเบา', 'athletic club'],
@@ -148,6 +154,7 @@ const THAI_TO_EN_CLUBS: Array<[string, string]> = [
   ['ยูเวนตุส', 'juventus'],
   ['ฟิออเรนติน่า', 'fiorentina'],
   ['ฟิออเรนตินา', 'fiorentina'],
+  ['ฟีออเรนตีนา', 'fiorentina'],
   ['โบโลญญา', 'bologna'],
   ['โบโลญญ่า', 'bologna'],
   ['โตริโน่', 'torino'],
@@ -158,6 +165,7 @@ const THAI_TO_EN_CLUBS: Array<[string, string]> = [
   ['มอนซ่า', 'monza'],
   ['เจนัว', 'genoa'],
   ['อูดิเนเซ่', 'udinese'],
+  ['อูดีเนเซกัลโช', 'udinese'],
   ['อตาลันต้า', 'atalanta'],
   ['อตาลันตา', 'atalanta'],
   ['นาโปลี', 'napoli'],
@@ -187,6 +195,10 @@ const THAI_TO_EN_CLUBS: Array<[string, string]> = [
   ['พีเอสวี', 'psv'],
   ['อูเทร็คท์', 'utrecht'],
   ['ฮีเรนวีน', 'heerenveen'],
+  ['คัมบูร์', 'cambuur'],
+  ['โกรนิงเก้น', 'groningen'],
+  ['เซนต์ เมียร์เรน', 'st mirren'],
+  ['ฟัลเคิร์ก', 'falkirk'],
   ['เบนฟิก้า', 'benfica'],
   ['ปอร์โต้', 'porto'],
   ['สปอร์ติ้ง', 'sporting'],
@@ -474,11 +486,33 @@ export interface SavedTotoCoupon {
 type SavedCouponStore = Partial<Record<TotoMode, SavedTotoCoupon>>;
 
 /**
- * Verified Draw № 1170 matches #1–#6 directly from user's real 1xBet TOTO Football (0/14) app screenshots.
- * Pairs #7–#14 are auto-populated from matching Dec 19–20 balanced Top-5 weekend games and clearly tagged
- * so the user can upload screenshots of pairs #7–#14 or swap any slot in 1 click.
+ * Parses Thai/1xBet close date string such as "19.12.2026 (22:00)" or "17.12.2026 01:00"
+ * assuming Asia/Bangkok (UTC+7) into an exact ISO UTC timestamp for 1-hour pre-close reminders.
  */
-const DRAW_1170_VERIFIED_SIX: TotoRawMatchInput[] = [
+export function parseThaiCloseTimeToIsoUtc(closesAtThai?: string): string | null {
+  if (!closesAtThai) return null;
+  const s = String(closesAtThai).trim();
+  // Match DD.MM.YYYY (HH:MM) or DD/MM/YYYY HH:MM
+  const m = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})\D+(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  const day = parseInt(m[1], 10);
+  const month = parseInt(m[2], 10);
+  let year = parseInt(m[3], 10);
+  if (year > 2400) year -= 543; // Buddhist year conversion if ever supplied
+  const hour = parseInt(m[4], 10);
+  const minute = parseInt(m[5], 10);
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
+  // Convert Bangkok local (UTC+7) to UTC epoch
+  const utcMs = Date.UTC(year, month - 1, day, hour - 7, minute, 0);
+  if (Number.isNaN(utcMs)) return null;
+  return new Date(utcMs).toISOString();
+}
+
+/**
+ * ALL 14/14 Verified matches of 1xBet TOTO Football Draw № 1170 directly from user's real 1xBet screenshots!
+ * Automatically enriched with live ESPN/DraftKings 1X2 odds, W-D-L records & 5-match form on every load.
+ */
+const DRAW_1170_VERIFIED_ALL_14: TotoRawMatchInput[] = [
   {
     id: '1xbet-1170-1',
     index: 1,
@@ -569,6 +603,126 @@ const DRAW_1170_VERIFIED_SIX: TotoRawMatchInput[] = [
     poolPct1X2: { '1': 33, X: 24, '2': 43 },
     confirmedOn1xBet: true,
   },
+  {
+    id: '1xbet-1170-7',
+    index: 7,
+    league: 'La Liga',
+    kickoffThai: '21 ธ.ค. • 00:30',
+    homeTeam: 'Getafe',
+    awayTeam: 'Levante',
+    homeTeamThai: 'เฆตาเฟ',
+    awayTeamThai: 'เลบันเต อูเด',
+    homeML: 2.1,
+    drawML: 3.25,
+    awayML: 3.65,
+    poolPct1X2: { '1': 46, X: 26, '2': 28 },
+    confirmedOn1xBet: true,
+  },
+  {
+    id: '1xbet-1170-8',
+    index: 8,
+    league: 'Serie A',
+    kickoffThai: '20 ธ.ค. • 00:00',
+    homeTeam: 'AC Milan',
+    awayTeam: 'Como',
+    homeTeamThai: 'มิลาน',
+    awayTeamThai: 'โคโม',
+    homeML: 2.45,
+    drawML: 3.4,
+    awayML: 2.85,
+    poolPct1X2: { '1': 38, X: 24, '2': 38 },
+    confirmedOn1xBet: true,
+  },
+  {
+    id: '1xbet-1170-9',
+    index: 9,
+    league: 'Serie A',
+    kickoffThai: '20 ธ.ค. • 18:30',
+    homeTeam: 'Fiorentina',
+    awayTeam: 'Bologna',
+    homeTeamThai: 'ฟีออเรนตีนา',
+    awayTeamThai: 'โบโลญญา 1909',
+    homeML: 2.25,
+    drawML: 3.3,
+    awayML: 3.25,
+    poolPct1X2: { '1': 44, X: 27, '2': 29 },
+    confirmedOn1xBet: true,
+  },
+  {
+    id: '1xbet-1170-10',
+    index: 10,
+    league: 'Serie A',
+    kickoffThai: '20 ธ.ค. • 21:00',
+    homeTeam: 'Venezia',
+    awayTeam: 'Monza',
+    homeTeamThai: 'เวเนเซีย',
+    awayTeamThai: 'มอนซ่า 1912',
+    homeML: 2.2,
+    drawML: 3.35,
+    awayML: 3.2,
+    poolPct1X2: { '1': 45, X: 24, '2': 31 },
+    confirmedOn1xBet: true,
+  },
+  {
+    id: '1xbet-1170-11',
+    index: 11,
+    league: 'Serie A',
+    kickoffThai: '21 ธ.ค. • 00:00',
+    homeTeam: 'Genoa',
+    awayTeam: 'Udinese',
+    homeTeamThai: 'เจนัว',
+    awayTeamThai: 'อูดีเนเซกัลโช',
+    homeML: 2.15,
+    drawML: 3.3,
+    awayML: 3.45,
+    poolPct1X2: { '1': 48, X: 26, '2': 26 },
+    confirmedOn1xBet: true,
+  },
+  {
+    id: '1xbet-1170-12',
+    index: 12,
+    league: 'Serie A',
+    kickoffThai: '21 ธ.ค. • 02:45',
+    homeTeam: 'Atalanta',
+    awayTeam: 'Napoli',
+    homeTeamThai: 'อตาลันต้า',
+    awayTeamThai: 'นาโปลี',
+    homeML: 3.05,
+    drawML: 3.55,
+    awayML: 2.15,
+    poolPct1X2: { '1': 32, X: 20, '2': 48 },
+    confirmedOn1xBet: true,
+  },
+  {
+    id: '1xbet-1170-13',
+    index: 13,
+    league: 'Eredivisie',
+    kickoffThai: '20 ธ.ค. • 20:30',
+    homeTeam: 'SC Cambuur',
+    awayTeam: 'FC Groningen',
+    homeTeamThai: 'คัมบูร์',
+    awayTeamThai: 'โกรนิงเก้น',
+    homeML: 2.95,
+    drawML: 3.5,
+    awayML: 2.25,
+    poolPct1X2: { '1': 33, X: 21, '2': 46 },
+    confirmedOn1xBet: true,
+  },
+  {
+    id: '1xbet-1170-14',
+    index: 14,
+    league: 'Scottish Premiership',
+    kickoffThai: '19 ธ.ค. • 22:00',
+    homeTeam: 'St Mirren',
+    awayTeam: 'Falkirk',
+    homeTeamThai: 'เซนต์ เมียร์เรน',
+    awayTeamThai: 'ฟัลเคิร์ก',
+    homeML: 2.75,
+    drawML: 3.4,
+    awayML: 2.45,
+    poolPct1X2: { '1': 36, X: 22, '2': 42 },
+    confirmedOn1xBet: true,
+  },
 ];
 
 function readCouponStore(): SavedCouponStore {
@@ -584,8 +738,11 @@ function readCouponStore(): SavedCouponStore {
 
 export function saveActiveTotoCoupon(coupon: SavedTotoCoupon): SavedTotoCoupon {
   const store = readCouponStore();
+  const resolvedCloseUtc =
+    coupon.closesAtIsoUtc || parseThaiCloseTimeToIsoUtc(coupon.closesAtThai) || undefined;
   const next: SavedTotoCoupon = {
     ...coupon,
+    closesAtIsoUtc: resolvedCloseUtc,
     updatedAt: new Date().toISOString(),
   };
   store[coupon.mode] = next;
@@ -613,17 +770,18 @@ export function loadActiveTotoCoupon(mode: TotoMode): SavedTotoCoupon | null {
   const store = readCouponStore();
   const saved = store[mode];
   if (saved && Array.isArray(saved.matches) && saved.matches.length > 0) {
+    const closeUtc = saved.closesAtIsoUtc || parseThaiCloseTimeToIsoUtc(saved.closesAtThai) || undefined;
     // Check expiration if closesAtIsoUtc is set (keep until 24h after close so user can review results)
-    if (saved.closesAtIsoUtc) {
-      const expMs = Date.parse(saved.closesAtIsoUtc) + 24 * 3600 * 1000;
+    if (closeUtc) {
+      const expMs = Date.parse(closeUtc) + 24 * 3600 * 1000;
       if (!Number.isNaN(expMs) && Date.now() > expMs) {
         return null;
       }
     }
-    return saved;
+    return { ...saved, closesAtIsoUtc: closeUtc };
   }
 
-  // Auto-seed real 1xBet TOTO Football Draw № 1170 until its close (19 Dec 2026 22:00 ICT = 15:00 UTC)
+  // Auto-seed ALL 14/14 verified matches of real 1xBet TOTO Football Draw № 1170 until its close (19 Dec 2026 22:00 ICT)
   if (mode === 'TOTO_FOOTBALL_14') {
     const draw1170CloseUtc = '2026-12-19T15:00:00Z';
     if (Date.now() < Date.parse(draw1170CloseUtc) + 24 * 3600 * 1000) {
@@ -632,8 +790,8 @@ export function loadActiveTotoCoupon(mode: TotoMode): SavedTotoCoupon | null {
         drawNumber: '1170',
         closesAtThai: '19.12.2026 (22:00)',
         closesAtIsoUtc: draw1170CloseUtc,
-        jackpotThb: '8,206,796 ฿',
-        matches: DRAW_1170_VERIFIED_SIX,
+        jackpotThb: '8,227,139 ฿',
+        matches: DRAW_1170_VERIFIED_ALL_14,
         updatedAt: new Date().toISOString(),
       };
     }
@@ -757,7 +915,7 @@ export async function fetchLiveTotoSlate(
     }));
   }
 
-  const analyzed = assembledRaw.map((m) => analyzeTotoMatch(m));
+  const analyzed = analyzeTotoSlate(assembledRaw, 4);
   const confirmedCount = analyzed.filter((m) => m.confirmedOn1xBet).length;
 
   const nowBkk = new Date(Date.now() + 7 * 60 * 60 * 1000);
@@ -954,7 +1112,17 @@ export async function runAutomatedTotoNotificationTick(
 
     const modeCfg = TOTO_MODE_CONFIGS[cfg.mode];
     const effectiveMax = modeCfg.allowMultiCoverage ? cfg.maxCombinations : 1;
-    const selections = optimizeTotoTicket(slate.matches, cfg.mode, cfg.strategy, effectiveMax);
+    const selections = optimizeTotoTicket(slate.matches, cfg.mode, cfg.strategy, effectiveMax, true);
+    const reducedPlan = modeCfg.allowMultiCoverage
+      ? buildReducedSystemPlan({
+          matches: slate.matches,
+          mode: cfg.mode,
+          strategy: cfg.strategy,
+          setCount: 8,
+          stakePerSet: cfg.stakePerCombo,
+          enforceDrawQuota: true,
+        })
+      : undefined;
     const htmlMsg = formatTotoTicketText({
       mode: cfg.mode,
       strategy: cfg.strategy,
@@ -963,6 +1131,8 @@ export async function runAutomatedTotoNotificationTick(
       stakePerCombo: modeCfg.allowMultiCoverage ? cfg.stakePerCombo : 0,
       drawNumber: slate.drawNumber,
       closesAtThai: slate.closesAtThai,
+      jackpotThb: slate.jackpotThb,
+      reducedPlan,
       html: true,
     });
 
@@ -1284,11 +1454,21 @@ export function formatTelegramTotoScanReply(result: ScanTotoScreenshotsResult): 
   const sched = loadTotoScheduleConfig();
   const modeCfg = TOTO_MODE_CONFIGS[slate.mode];
   const effectiveMax = modeCfg.allowMultiCoverage ? sched.maxCombinations : 1;
-  const selections = optimizeTotoTicket(slate.matches, slate.mode, sched.strategy, effectiveMax);
-  const esc = (s: string) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const selections = optimizeTotoTicket(slate.matches, slate.mode, sched.strategy, effectiveMax, true);
+  const esc = escapeTelegramHtml;
 
-  // If ALL matches in the draw are confirmed (e.g. 14/14), output the complete ready-to-bet optimized coupon!
+  // If ALL matches in the draw are confirmed (e.g. 14/14 or 15/15), output the complete ready-to-bet Reduced System coupon!
   if (result.isComplete) {
+    const reducedPlan = modeCfg.allowMultiCoverage
+      ? buildReducedSystemPlan({
+          matches: slate.matches,
+          mode: slate.mode,
+          strategy: sched.strategy,
+          setCount: 8,
+          stakePerSet: sched.stakePerCombo,
+          enforceDrawQuota: true,
+        })
+      : undefined;
     const baseTicket = formatTotoTicketText({
       mode: slate.mode,
       strategy: sched.strategy,
@@ -1297,33 +1477,17 @@ export function formatTelegramTotoScanReply(result: ScanTotoScreenshotsResult): 
       stakePerCombo: modeCfg.allowMultiCoverage ? sched.stakePerCombo : 0,
       drawNumber: slate.drawNumber,
       closesAtThai: slate.closesAtThai,
+      jackpotThb: slate.jackpotThb,
+      reducedPlan,
       html: true,
     });
-
-    // Highlight top 2 contrarian/value traps discovered against real 1xBet crowd pool %
-    const topValueAlerts = slate.matches
-      .filter((m) => m.isPoolExact && m.overbetTrapOutcome)
-      .sort(
-        (a, b) =>
-          b.valueIndex[b.contrarianOutcome] - a.valueIndex[a.contrarianOutcome]
-      )
-      .slice(0, 2)
-      .map((m) => {
-        const pair = m.homeTeamThai && m.awayTeamThai ? `${m.homeTeamThai} vs ${m.awayTeamThai}` : `${m.homeTeam} vs ${m.awayTeam}`;
-        const trap = m.overbetTrapOutcome!;
-        const gem = m.contrarianOutcome;
-        return `• ข้อ ${m.index} ${esc(pair)}: พูลแห่แทง [${trap}] ${(m.publicPool[trap] * 100).toFixed(0)}% (แท้ ${(m.probs[trap] * 100).toFixed(0)}%) → หน้าคุ้มพูลคือ <code>${gem}</code> (VI ${m.valueIndex[gem].toFixed(2)}x)`;
-      });
 
     return [
       `✅ <b>สแกนคูปอง 1xBet ครบ ${modeCfg.matchCount}/${modeCfg.matchCount} คู่แล้ว!</b>`,
       ``,
       baseTicket,
-      ...(topValueAlerts.length > 0
-        ? [``, `💡 <b>จุดกับดักพูล 1xBet (Value Gems):</b>`, ...topValueAlerts]
-        : []),
       ``,
-      `⏰ บันทึกงวดนี้ไว้แล้ว ระบบจะอัปเดตราคาตลาดสดส่งตอน <b>${esc(sched.notifyTime)} น.</b> ให้อัตโนมัติ (พิมพ์ <code>/toto</code> ดูโพยล่าสุดได้ทุกเวลา)`,
+      `⏰ บันทึกงวดนี้ไว้แล้ว ระบบจะอัปเดตราคาตลาดสดส่งตอน <b>${esc(sched.notifyTime)} น.</b> และแจ้งเตือนซ้ำก่อนปิดรับแทง 1 ชั่วโมง (พิมพ์ <code>/toto</code> ดูโพยล่าสุดได้ทุกเวลา)`,
     ].join('\n');
   }
 
@@ -1341,11 +1505,10 @@ export function formatTelegramTotoScanReply(result: ScanTotoScreenshotsResult): 
         ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
         : `${m.homeTeam} vs ${m.awayTeam}`;
     const isNew = result.extractedIndices.includes(m.index) ? ' 🆕' : '';
-    const trapNote =
-      m.isPoolExact && m.overbetTrapOutcome
-        ? ` | คุ้มพูล [${m.contrarianOutcome}] ${m.valueIndex[m.contrarianOutcome].toFixed(2)}x`
-        : '';
-    return `${String(m.index).padStart(2, '0')}. ${esc(pair)} → <code>${pickStr}</code> (${covPct}%)${trapNote}${isNew}`;
+    const vpNote = m.valuePickOutcome
+      ? ` | +VP:${m.valuePickOutcome}`
+      : '';
+    return `${String(m.index).padStart(2, '0')}. ${esc(pair)} → <code>${pickStr}</code> (${covPct}%)${vpNote}${isNew}`;
   });
 
   return [
@@ -1359,5 +1522,198 @@ export function formatTelegramTotoScanReply(result: ScanTotoScreenshotsResult): 
     `⏳ <b>ยังขาดคู่ที่: ${result.missingIndices.join(', ')}</b>`,
     `โยนรูปแคปหน้าจอคู่ที่เหลือเข้ากลุ่มนี้ต่อได้เลย บอทจะรวมครบ ${modeCfg.matchCount} คู่แล้วสรุปโพยเต็มให้อัตโนมัติครับ!`,
   ].join('\n');
+}
+
+// ============================================================================
+// 1-Hour Pre-Close TOTO Reminder Engine (Vercel Cron /api/cron/toto-reminder + Node Ticker)
+// ============================================================================
+
+const TOTO_REMINDER_STATE_FILE = path.join(RUNTIME_DATA_DIR, '.toto-reminder-state.json');
+
+interface TotoReminderState {
+  remindedDrawKeys: Record<string, string>; // key -> ISO sentAt
+}
+
+function loadReminderState(): TotoReminderState {
+  try {
+    if (fs.existsSync(TOTO_REMINDER_STATE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(TOTO_REMINDER_STATE_FILE, 'utf-8'));
+      if (parsed && typeof parsed.remindedDrawKeys === 'object') {
+        return { remindedDrawKeys: parsed.remindedDrawKeys };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { remindedDrawKeys: {} };
+}
+
+function saveReminderState(state: TotoReminderState): void {
+  try {
+    fs.writeFileSync(TOTO_REMINDER_STATE_FILE, JSON.stringify(state, null, 2), 'utf-8');
+  } catch (err) {
+    console.warn('[TotoReminder] Failed saving .toto-reminder-state.json:', err);
+  }
+}
+
+export interface TotoPreCloseReminderResult {
+  ok: boolean;
+  dispatched: boolean;
+  remindedDraws: Array<{ mode: TotoMode; drawNumber?: string; minutesRemaining: number }>;
+  checkedDraws: Array<{
+    mode: TotoMode;
+    drawNumber?: string;
+    closesAtThai?: string;
+    closesAtIsoUtc?: string;
+    minutesRemaining: number | null;
+    alreadyReminded: boolean;
+  }>;
+  message: string;
+}
+
+let isReminderTickRunning = false;
+
+/**
+ * Checks all saved active TOTO draws and sends a 1-hour pre-close Telegram HTML alert
+ * (when 0 < minutesUntilClose <= 65, or immediately when forceDispatch=true).
+ */
+export async function runTotoPreCloseReminderTick(
+  forceDispatch = false,
+  targetMode?: TotoMode
+): Promise<TotoPreCloseReminderResult> {
+  if (isReminderTickRunning && !forceDispatch) {
+    return {
+      ok: true,
+      dispatched: false,
+      remindedDraws: [],
+      checkedDraws: [],
+      message: 'กำลังตรวจสอบรอบแจ้งเตือนก่อนปิดรับแทงอยู่',
+    };
+  }
+
+  const tg = loadTelegramConfig();
+  if (!tg.botToken || !tg.chatId) {
+    return {
+      ok: false,
+      dispatched: false,
+      remindedDraws: [],
+      checkedDraws: [],
+      message: 'ยังไม่ได้ตั้งค่า Telegram Bot Token หรือ Chat ID กลุ่ม',
+    };
+  }
+
+  isReminderTickRunning = true;
+  try {
+    const reminderState = loadReminderState();
+    const sched = loadTotoScheduleConfig();
+    const modesToCheck: TotoMode[] = targetMode
+      ? [targetMode]
+      : ['TOTO_FOOTBALL_14', 'TOTO_15', 'FREE_TOTO_12'];
+
+    const checkedDraws: TotoPreCloseReminderResult['checkedDraws'] = [];
+    const remindedDraws: TotoPreCloseReminderResult['remindedDraws'] = [];
+    const nowMs = Date.now();
+
+    for (const m of modesToCheck) {
+      const coupon = loadActiveTotoCoupon(m);
+      if (!coupon || !coupon.matches || coupon.matches.length === 0) continue;
+
+      const closeIso = coupon.closesAtIsoUtc || parseThaiCloseTimeToIsoUtc(coupon.closesAtThai);
+      const closeMs = closeIso ? Date.parse(closeIso) : NaN;
+      const minutesRemaining = !Number.isNaN(closeMs) ? Math.round((closeMs - nowMs) / 60000) : null;
+      const drawKey = `${m}:${coupon.drawNumber || closeIso || 'active'}`;
+      const alreadyReminded = Boolean(reminderState.remindedDrawKeys[drawKey]);
+
+      checkedDraws.push({
+        mode: m,
+        drawNumber: coupon.drawNumber,
+        closesAtThai: coupon.closesAtThai,
+        closesAtIsoUtc: closeIso || undefined,
+        minutesRemaining,
+        alreadyReminded,
+      });
+
+      const isWithinOneHourWindow =
+        minutesRemaining !== null && minutesRemaining > 0 && minutesRemaining <= 65;
+
+      const shouldSend =
+        (forceDispatch && (!targetMode || targetMode === m)) ||
+        (isWithinOneHourWindow && !alreadyReminded);
+
+      if (!shouldSend) continue;
+
+      const slate = await fetchLiveTotoSlate(m, true);
+      const modeCfg = TOTO_MODE_CONFIGS[m];
+      const effectiveMax = modeCfg.allowMultiCoverage ? sched.maxCombinations : 1;
+      const selections = optimizeTotoTicket(slate.matches, m, sched.strategy, effectiveMax, true);
+      const reducedPlan = modeCfg.allowMultiCoverage
+        ? buildReducedSystemPlan({
+            matches: slate.matches,
+            mode: m,
+            strategy: sched.strategy,
+            setCount: 8,
+            stakePerSet: sched.stakePerCombo,
+            enforceDrawQuota: true,
+          })
+        : undefined;
+
+      const countdownLabel =
+        minutesRemaining !== null && minutesRemaining > 0
+          ? minutesRemaining >= 120
+            ? `เหลือเวลา ${Math.floor(minutesRemaining / 60)} ชม. ${minutesRemaining % 60} นาที`
+            : `เหลือเวลาอีก ~${minutesRemaining} นาที ก่อนปิดรับแทง!`
+          : 'แจ้งเตือนตรวจโพยก่อนปิดรับแทง 1xBet!';
+
+      const htmlMsg = formatTotoTicketText({
+        mode: m,
+        strategy: sched.strategy,
+        matches: slate.matches,
+        selections,
+        stakePerCombo: modeCfg.allowMultiCoverage ? sched.stakePerCombo : 0,
+        drawNumber: slate.drawNumber,
+        closesAtThai: slate.closesAtThai,
+        jackpotThb: slate.jackpotThb,
+        reducedPlan,
+        reminderHeadline: `ย้ำเตือน TOTO 1xBet (${countdownLabel})`,
+        html: true,
+      });
+
+      const sendRes = await sendTelegramMessage(tg.botToken, tg.chatId, htmlMsg);
+      if (sendRes.migratedChatId) {
+        saveTelegramConfig({ ...tg, chatId: sendRes.migratedChatId });
+      }
+
+      if (!forceDispatch) {
+        reminderState.remindedDrawKeys[drawKey] = new Date().toISOString();
+        saveReminderState(reminderState);
+      }
+
+      remindedDraws.push({
+        mode: m,
+        drawNumber: slate.drawNumber,
+        minutesRemaining: minutesRemaining ?? 0,
+      });
+
+      // On manual force without targetMode, send only the primary active draw to avoid double spam
+      if (forceDispatch && !targetMode) break;
+    }
+
+    const message =
+      remindedDraws.length > 0
+        ? `ส่งแจ้งเตือนก่อนปิดรับแทงสำเร็จ ${remindedDraws.length} งวด (${remindedDraws.map((d) => `${TOTO_MODE_CONFIGS[d.mode].shortTitle}${d.drawNumber ? ` № ${d.drawNumber}` : ''}`).join(', ')})`
+        : checkedDraws.length > 0
+        ? `พบโพยที่บันทึกไว้ ${checkedDraws.length} งวด — ยังไม่ถึงช่วง 1 ชั่วโมงก่อนปิดรับแทง`
+        : 'ยังไม่พบโพย TOTO ที่บันทึกไว้สำหรับแจ้งเตือนก่อนปิดรับแทง';
+
+    return {
+      ok: true,
+      dispatched: remindedDraws.length > 0,
+      remindedDraws,
+      checkedDraws,
+      message,
+    };
+  } finally {
+    isReminderTickRunning = false;
+  }
 }
 
