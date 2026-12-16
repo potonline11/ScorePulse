@@ -34,6 +34,7 @@ import {
   recordTotoHistoryFromDispatch,
   updateTotoHistoryResults,
   deleteTotoHistoryEntry,
+  runAutoCheckTotoResults,
 } from './totoEngine.js';
 import {
   handleTelegramWebhookUpdate,
@@ -356,6 +357,50 @@ export function createApiApp() {
   };
   app.get('/api/cron/toto-reminder', handleTotoReminderCron);
   app.post('/api/cron/toto-reminder', handleTotoReminderCron);
+
+  // Vercel Cron Endpoint: Daily Auto-Result Checker (/api/cron/check-results — 01:00 UTC / 08:00 ICT)
+  const handleCheckResultsCron = async (req: Request, res: Response) => {
+    try {
+      const cronSecret = process.env.CRON_SECRET;
+      const isManualUiTrigger = req.headers['x-scorepulse-manual-check'] === '1';
+      if (cronSecret && !isManualUiTrigger) {
+        const authHeader = String(req.headers.authorization || '');
+        if (authHeader !== `Bearer ${cronSecret}`) {
+          return res.status(401).json({ ok: false, error: 'Unauthorized Vercel Cron request' });
+        }
+      }
+
+      const entryIdRaw = req.query?.entryId ?? req.body?.entryId;
+      const entryId = entryIdRaw ? String(entryIdRaw).trim() : undefined;
+      const dryRun =
+        req.query?.dryRun === '1' ||
+        req.query?.dryRun === 'true' ||
+        req.body?.dryRun === true;
+      const forceResend =
+        req.query?.forceResend === '1' ||
+        req.query?.forceResend === 'true' ||
+        req.body?.forceResend === true;
+
+      const summary = await runAutoCheckTotoResults({
+        entryId,
+        dryRun,
+        forceResend,
+      });
+
+      res.json({
+        ...summary,
+        entries: loadTotoHistory(),
+        bangkokTime: getBangkokServerTime().formattedTime,
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        ok: false,
+        error: err?.message || 'ตรวจผลบอลอัตโนมัติไม่สำเร็จ',
+      });
+    }
+  };
+  app.get('/api/cron/check-results', handleCheckResultsCron);
+  app.post('/api/cron/check-results', handleCheckResultsCron);
 
   // 6. Telegram Group Bot Automation API Endpoints
   app.get('/api/telegram/config', (_req: Request, res: Response) => {

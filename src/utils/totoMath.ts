@@ -220,12 +220,18 @@ export interface TotoHistoryEntry {
   matches: TotoHistoryMatchSnapshot[];
   sets: TotoHistorySetSnapshot[];
   actualResults: Record<number, TotoOutcome | null>; // 1-based match index -> '1' | 'X' | '2' | null
+  actualScores?: Record<number, string>; // 1-based match index -> 90-min FT score e.g. "2-1"
   status: 'PENDING' | 'PARTIAL' | 'SETTLED';
   settledMatchCount: number;
   bestSetHits: number;
   bestSetNumber: number | null;
+  coreSetHits: number; // Exact hit count of Set 01 (ชุดแกนหลัก)
   prizeWinningSets: number;
   telegramSent: boolean;
+  resultCheckedAtIso?: string;
+  resultTelegramSent?: boolean;
+  resultTelegramSentAtIso?: string;
+  resultSources?: Array<{ url: string; title?: string }>;
 }
 
 export function evaluateTotoHistoryEntry(entry: TotoHistoryEntry): TotoHistoryEntry {
@@ -242,6 +248,7 @@ export function evaluateTotoHistoryEntry(entry: TotoHistoryEntry): TotoHistoryEn
 
   let bestSetHits = 0;
   let bestSetNumber: number | null = null;
+  let coreSetHits = 0;
   let prizeWinningSets = 0;
 
   for (const s of entry.sets) {
@@ -252,6 +259,9 @@ export function evaluateTotoHistoryEntry(entry: TotoHistoryEntry): TotoHistoryEn
       if (res && s.picks[i] === res) {
         hits++;
       }
+    }
+    if (s.setNumber === 1) {
+      coreSetHits = hits;
     }
     if (hits > bestSetHits || bestSetNumber === null) {
       bestSetHits = hits;
@@ -272,10 +282,12 @@ export function evaluateTotoHistoryEntry(entry: TotoHistoryEntry): TotoHistoryEn
   return {
     ...entry,
     actualResults,
+    actualScores: entry.actualScores || {},
     status,
     settledMatchCount,
     bestSetHits: settledMatchCount > 0 ? bestSetHits : 0,
     bestSetNumber: settledMatchCount > 0 ? bestSetNumber : null,
+    coreSetHits: settledMatchCount > 0 ? coreSetHits : 0,
     prizeWinningSets: settledMatchCount > 0 ? prizeWinningSets : 0,
   };
 }
@@ -1738,3 +1750,75 @@ export function formatTotoTicketText(params: {
     ...quickTapLines,
   ].join('\n');
 }
+
+/**
+ * Formats an official Auto-Result Checker grading report for Telegram (parse_mode: "HTML")
+ * once all 12/14/15 matches in a saved TOTO draw have completed (90-min full-time results).
+ */
+export function formatTotoResultReportText(entry: TotoHistoryEntry, html = true): string {
+  const evaluated = evaluateTotoHistoryEntry(entry);
+  const cfg = TOTO_MODE_CONFIGS[evaluated.mode] || TOTO_MODE_CONFIGS.TOTO_FOOTBALL_14;
+  const b = (s: string) => (html ? `<b>${s}</b>` : s);
+  const code = (s: string) => (html ? `<code>${s}</code>` : `[${s}]`);
+  const esc = (s: string) => (html ? escapeTelegramHtml(s) : String(s ?? ''));
+
+  const coreSet = evaluated.sets.find((s) => s.setNumber === 1) || evaluated.sets[0];
+  const totalMatches = evaluated.matches.length || evaluated.matchCount;
+  const officialCode = evaluated.matches
+    .map((m) => evaluated.actualResults[m.index] || '?')
+    .join('-');
+
+  const outcomeLines = evaluated.matches.map((m, idx) => {
+    const res = evaluated.actualResults[m.index];
+    const score = evaluated.actualScores?.[m.index];
+    const corePick = coreSet?.picks[idx];
+    const coreHit = Boolean(res && corePick && res === corePick);
+    const pairLabel =
+      m.homeTeamThai && m.awayTeamThai
+        ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
+        : `${m.homeTeam} vs ${m.awayTeam}`;
+    const scoreBadge = score ? `${esc(score)} ` : '';
+    const bankerTag = m.isDynamicBanker ? ' ★' : '';
+    const mark = res ? (coreHit ? '✅' : '❌') : '⏳';
+    return `${String(m.index).padStart(2, '0')}. ${esc(pairLabel)}${bankerTag} → ${scoreBadge}${code(res || '?')} ${mark}`;
+  });
+
+  // Grade every set and sort display in set order
+  const setLines = evaluated.sets.map((s) => {
+    let hits = 0;
+    for (let i = 0; i < evaluated.matches.length; i++) {
+      const actual = evaluated.actualResults[evaluated.matches[i].index];
+      if (actual && s.picks[i] === actual) hits++;
+    }
+    const isPrize = hits >= evaluated.minPrizeHits;
+    const isBest = evaluated.bestSetNumber === s.setNumber && hits === evaluated.bestSetHits;
+    const badge = isPrize ? ' 🏆 ติดรางวัล!' : isBest ? ' ⭐ สูงสุด' : '';
+    const coreTag = s.setNumber === 1 ? ' (แกนหลัก)' : '';
+    return `  • ชุด ${String(s.setNumber).padStart(2, '0')}${coreTag}: ${b(`${hits}/${totalMatches}`)} คู่${badge}`;
+  });
+
+  const prizeHeadline =
+    evaluated.prizeWinningSets > 0
+      ? `🎉 ${b(`ยินดีด้วย! ติดรางวัลรวม ${evaluated.prizeWinningSets}/${evaluated.setCount} ชุด (เกณฑ์ ≥${evaluated.minPrizeHits} คู่)`)}`
+      : `📊 ${b(`สรุปผลงวดนี้: สูงสุด ${evaluated.bestSetHits}/${totalMatches} คู่ (เกณฑ์รางวัล ≥${evaluated.minPrizeHits} คู่)`)}`;
+
+  return [
+    `🏁 ${b(`[ScorePulse TOTO] ตรวจผลอัตโนมัติครบ ${totalMatches}/${totalMatches} คู่`)}`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `📅 งวด: ${b(esc(evaluated.drawLabel || cfg.shortTitle))}${evaluated.drawNumber ? ` (${esc(`№ ${evaluated.drawNumber}`)})` : ''}`,
+    `🎯 รหัสผลจริง (90 นาที): ${code(officialCode)}`,
+    ``,
+    prizeHeadline,
+    `🏆 ทายถูกสูงสุด: ${b(`${evaluated.bestSetHits}/${totalMatches} คู่`)} ${evaluated.bestSetNumber ? `(ชุดที่ ${String(evaluated.bestSetNumber).padStart(2, '0')})` : ''}`,
+    `🔒 ชุดแกนหลัก (ชุดที่ 01): ${b(`เข้า ${evaluated.coreSetHits}/${totalMatches} คู่`)}`,
+    ``,
+    `📋 ${b('ผลสกอร์ 90 นาทีครบทุกคู่ (✅/❌ เทียบชุดแกนหลัก 01):')}`,
+    ...outcomeLines,
+    ``,
+    `🎟️ ${b(`คะแนนแยกตามชุดโพย (${evaluated.setCount} ชุด):`)}`,
+    ...setLines,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `🤖 ตรวจผลอัตโนมัติ (90-Min FT) โดย ScorePulse Auto-Result Checker`,
+  ].join('\n');
+}
+

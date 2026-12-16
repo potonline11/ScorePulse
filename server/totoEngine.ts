@@ -31,6 +31,7 @@ import {
   optimizeTotoTicket,
   formatOutcomeCode,
   formatTotoTicketText,
+  formatTotoResultReportText,
   sortOutcomesCanonical,
 } from '../src/utils/totoMath.js';
 import {
@@ -1992,12 +1993,15 @@ export function recordTotoHistoryFromDispatch(params: {
     matches: matchSnapshots,
     sets: setSnapshots,
     actualResults: {},
+    actualScores: {},
     status: 'PENDING',
     settledMatchCount: 0,
     bestSetHits: 0,
     bestSetNumber: null,
+    coreSetHits: 0,
     prizeWinningSets: 0,
     telegramSent: true,
+    resultTelegramSent: false,
   });
 
   const existing = loadTotoHistory();
@@ -2008,7 +2012,14 @@ export function recordTotoHistoryFromDispatch(params: {
 
 export function updateTotoHistoryResults(
   entryId: string,
-  incomingResults: Record<number, TotoOutcome | null>
+  incomingResults: Record<number, TotoOutcome | null>,
+  extra?: {
+    actualScores?: Record<number, string>;
+    resultCheckedAtIso?: string;
+    resultTelegramSent?: boolean;
+    resultTelegramSentAtIso?: string;
+    resultSources?: Array<{ url: string; title?: string }>;
+  }
 ): TotoHistoryEntry | null {
   const existing = loadTotoHistory();
   const idx = existing.findIndex((e) => e.id === entryId);
@@ -2025,12 +2036,31 @@ export function updateTotoHistoryResults(
     }
   }
 
+  const cleanedScores: Record<number, string> = { ...(existing[idx].actualScores || {}) };
+  if (extra?.actualScores) {
+    for (const [k, v] of Object.entries(extra.actualScores)) {
+      const numKey = Number(k);
+      if (Number.isInteger(numKey) && typeof v === 'string' && v.trim()) {
+        cleanedScores[numKey] = v.trim();
+      }
+    }
+  }
+
   const nextEntry = evaluateTotoHistoryEntry({
     ...existing[idx],
     actualResults: {
       ...(existing[idx].actualResults || {}),
       ...cleaned,
     },
+    actualScores: cleanedScores,
+    ...(extra?.resultCheckedAtIso ? { resultCheckedAtIso: extra.resultCheckedAtIso } : {}),
+    ...(extra?.resultTelegramSent !== undefined ? { resultTelegramSent: extra.resultTelegramSent } : {}),
+    ...(extra?.resultTelegramSentAtIso
+      ? { resultTelegramSentAtIso: extra.resultTelegramSentAtIso }
+      : {}),
+    ...(extra?.resultSources && extra.resultSources.length > 0
+      ? { resultSources: extra.resultSources }
+      : {}),
   });
 
   const updated = [...existing];
@@ -2046,6 +2076,540 @@ export function deleteTotoHistoryEntry(entryId: string): boolean {
   writeTotoHistoryFile(next);
   return true;
 }
+
+// ============================================================================
+// Auto-Result Checker Engine (Vercel Cron /api/cron/check-results — 01:00 UTC)
+// Dual-Source: 1) ESPN Football API 90-Min FT Scores -> 2) Gemini Google Search
+// ============================================================================
+
+interface EspnCompletedFixture {
+  id: string;
+  league: string;
+  kickoffIsoUtc: string;
+  homeTeam: string;
+  awayTeam: string;
+  homeScore90: number;
+  awayScore90: number;
+  scoreLabel: string;
+  outcome: TotoOutcome;
+}
+
+function getRecentPastDateStringsBkk(daysBack = 5): string[] {
+  const now = new Date();
+  const out: string[] = [];
+  // Include today + past N days in Asia/Bangkok timezone (YYYYMMDD)
+  for (let offset = 0; offset <= daysBack; offset++) {
+    const d = new Date(now.getTime() - offset * 24 * 3600 * 1000);
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Bangkok',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+    out.push(fmt.replace(/-/g, ''));
+  }
+  return out;
+}
+
+function extractExtraDatesFromKickoffLabels(matches: TotoHistoryMatchSnapshot[]): string[] {
+  const dates = new Set<string>();
+  for (const m of matches) {
+    const label = String(m.kickoffThai || '');
+    // Match DD.MM.YYYY or DD/MM/YYYY
+    const dm = label.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+    if (dm) {
+      const dd = dm[1].padStart(2, '0');
+      const mm = dm[2].padStart(2, '0');
+      let yyyy = parseInt(dm[3], 10);
+      if (yyyy > 2400) yyyy -= 543; // Buddhist Era -> Gregorian
+      if (yyyy >= 2024 && yyyy <= 2030) {
+        dates.add(`${yyyy}${mm}${dd}`);
+      }
+    }
+  }
+  return Array.from(dates);
+}
+
+/**
+ * Fetches officially completed 90-minute football match scores from ESPN public scoreboards
+ * across all major European & international leagues.
+ */
+async function fetchEspnCompletedMatchScores(
+  targetMatches: TotoHistoryMatchSnapshot[]
+): Promise<EspnCompletedFixture[]> {
+  const dateSet = new Set<string>([
+    ...getRecentPastDateStringsBkk(4),
+    ...extractExtraDatesFromKickoffLabels(targetMatches),
+  ]);
+  const dates = Array.from(dateSet).slice(0, 7);
+  const seenIds = new Set<string>();
+  const completedFixtures: EspnCompletedFixture[] = [];
+
+  const tasks: Array<Promise<{ lg: TotoLeagueSpec; events: any[] }>> = [];
+  for (const yyyymmdd of dates) {
+    for (const lg of TOTO_LEAGUES) {
+      tasks.push(fetchLeagueEvents(lg.slug, yyyymmdd).then((events) => ({ lg, events })));
+    }
+  }
+
+  const results = await Promise.all(tasks);
+  for (const { lg, events } of results) {
+    for (const ev of events) {
+      const evId = String(ev?.id || '');
+      if (!evId || seenIds.has(evId)) continue;
+
+      const comp = ev?.competitions?.[0];
+      if (!comp) continue;
+
+      const statusType = comp?.status?.type || {};
+      const state = String(statusType.state || '').toLowerCase();
+      const statusName = String(statusType.name || '').toUpperCase();
+      const shortDetail = String(statusType.shortDetail || '').toUpperCase();
+      const isCompleted = Boolean(statusType.completed) && state === 'post';
+
+      if (!isCompleted) continue;
+      if (
+        statusName.includes('POSTPONED') ||
+        statusName.includes('CANCELED') ||
+        statusName.includes('CANCELLED') ||
+        statusName.includes('ABANDONED')
+      ) {
+        continue;
+      }
+
+      const competitors: any[] = Array.isArray(comp.competitors) ? comp.competitors : [];
+      const home = competitors.find((c) => c.homeAway === 'home');
+      const away = competitors.find((c) => c.homeAway === 'away');
+      if (!home?.team?.displayName || !away?.team?.displayName) continue;
+
+      const rawHomeScore = Number(home.score);
+      const rawAwayScore = Number(away.score);
+      if (!Number.isFinite(rawHomeScore) || !Number.isFinite(rawAwayScore)) continue;
+
+      // TOTO 1X2 rules ALWAYS grade on 90-minute regular time!
+      // If match went to Extra Time (AET) or Penalties (PEN/PK), 90-min regular time ended in a Draw (X).
+      const wentPast90 =
+        statusName.includes('AET') ||
+        statusName.includes('PEN') ||
+        statusName.includes('SHOOTOUT') ||
+        shortDetail.includes('AET') ||
+        shortDetail.includes('PEN') ||
+        shortDetail.includes('PK');
+
+      let homeScore90 = Math.round(rawHomeScore);
+      let awayScore90 = Math.round(rawAwayScore);
+      let outcome: TotoOutcome;
+      let scoreLabel: string;
+
+      if (wentPast90) {
+        // In extra time / penalty shootout, 90-minute regular time was level (Draw = X)
+        const minGoals = Math.min(homeScore90, awayScore90);
+        homeScore90 = minGoals;
+        awayScore90 = minGoals;
+        outcome = 'X';
+        scoreLabel = `${minGoals}-${minGoals} (90m)`;
+      } else {
+        outcome = homeScore90 > awayScore90 ? '1' : homeScore90 < awayScore90 ? '2' : 'X';
+        scoreLabel = `${homeScore90}-${awayScore90}`;
+      }
+
+      seenIds.add(evId);
+      completedFixtures.push({
+        id: evId,
+        league: lg.name,
+        kickoffIsoUtc: String(ev?.date || comp?.date || ''),
+        homeTeam: String(home.team.displayName),
+        awayTeam: String(away.team.displayName),
+        homeScore90,
+        awayScore90,
+        scoreLabel,
+        outcome,
+      });
+    }
+  }
+
+  return completedFixtures;
+}
+
+function matchCompletedFixtureFromEspn(
+  m: TotoHistoryMatchSnapshot,
+  pool: EspnCompletedFixture[]
+): EspnCompletedFixture | null {
+  const homeQuery = `${m.homeTeam} ${m.homeTeamThai || ''}`;
+  const awayQuery = `${m.awayTeam} ${m.awayTeamThai || ''}`;
+  let best: EspnCompletedFixture | null = null;
+  let bestScore = 0;
+
+  for (const cand of pool) {
+    const hs = teamSimilarityScore(homeQuery, cand.homeTeam);
+    const as = teamSimilarityScore(awayQuery, cand.awayTeam);
+    if (hs >= 0.6 && as >= 0.6) {
+      const combined = (hs + as) / 2;
+      if (combined > bestScore) {
+        bestScore = combined;
+        best = cand;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Uses Gemini Interactions API (`gemini-4-hydrogen`) with Google Search Grounding
+ * to look up official 90-minute full-time results for any matches not yet resolved by ESPN.
+ * Strictly refuses to guess scores for upcoming, live, or postponed fixtures.
+ */
+async function lookupUnresolvedMatchesWithGeminiSearch(
+  unresolved: TotoHistoryMatchSnapshot[],
+  drawContext: string
+): Promise<{
+  resolved: Record<number, { outcome: TotoOutcome; scoreLabel: string }>;
+  sources: Array<{ url: string; title?: string }>;
+}> {
+  const resolved: Record<number, { outcome: TotoOutcome; scoreLabel: string }> = {};
+  const sources: Array<{ url: string; title?: string }> = [];
+  if (unresolved.length === 0) return { resolved, sources };
+
+  const ai = getServerGeminiClient();
+  if (!ai) {
+    return { resolved, sources };
+  }
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const matchListText = unresolved
+    .map((m) => {
+      const thaiNote =
+        m.homeTeamThai && m.awayTeamThai ? ` (Thai: ${m.homeTeamThai} vs ${m.awayTeamThai})` : '';
+      return `#${m.index} | League: ${m.league} | Kickoff: ${m.kickoffThai || 'recent'} | ${m.homeTeam} vs ${m.awayTeam}${thaiNote}`;
+    })
+    .join('\n');
+
+  const prompt = `Today's date is ${todayIso}. Context: ${drawContext}.
+Search Google for the official FINAL 90-MINUTE REGULAR TIME football score (NOT including extra time or penalty shootouts) for each of the following matches:
+
+${matchListText}
+
+STRICT RULES:
+1. Only set "finished": true when you have verified the official FULL-TIME 90-minute final score from reliable sports results.
+2. If a match has NOT been played yet, is currently live, was postponed/abandoned, or you cannot verify the final score with certainty, MUST set "finished": false, "homeScore90": null, "awayScore90": null, "outcome": null. NEVER guess or fabricate a score!
+3. For finished matches, compute 90-minute outcome: "1" if homeScore90 > awayScore90, "X" if homeScore90 == awayScore90, "2" if homeScore90 < awayScore90.
+4. Reply ONLY with a valid JSON object matching this exact structure:
+{
+  "results": [
+    { "index": 1, "finished": true, "homeScore90": 2, "awayScore90": 1, "outcome": "1" },
+    { "index": 2, "finished": false, "homeScore90": null, "awayScore90": null, "outcome": null }
+  ]
+}`;
+
+  try {
+    const interaction = await ai.interactions.create({
+      model: 'gemini-4-hydrogen',
+      input: prompt,
+      tools: [{ type: 'google_search' }],
+      generation_config: { thinking_level: 'low' },
+      store: false,
+    });
+
+    // Extract grounded web citation URLs from interaction.steps
+    const seenUrls = new Set<string>();
+    for (const step of interaction.steps ?? []) {
+      if (step.type === 'model_output') {
+        for (const block of step.content ?? []) {
+          if (block.type === 'text') {
+            for (const ann of block.annotations ?? []) {
+              if (ann.type === 'url_citation' && ann.url && !seenUrls.has(ann.url)) {
+                seenUrls.add(ann.url);
+                sources.push({ url: ann.url, title: ann.title });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    const rawText = String(interaction.output_text || '').trim();
+    if (!rawText) return { resolved, sources };
+
+    // Extract JSON block cleanly (supports raw JSON or ```json ... ``` fenced output)
+    const fenced = rawText.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const jsonCandidate = fenced ? fenced[1].trim() : rawText;
+    const firstBrace = jsonCandidate.indexOf('{');
+    const lastBrace = jsonCandidate.lastIndexOf('}');
+    if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+      return { resolved, sources };
+    }
+
+    const parsed = JSON.parse(jsonCandidate.slice(firstBrace, lastBrace + 1));
+    const items: any[] = Array.isArray(parsed?.results) ? parsed.results : [];
+    const allowedIndices = new Set(unresolved.map((u) => u.index));
+
+    for (const item of items) {
+      const idx = Number(item?.index);
+      if (!allowedIndices.has(idx) || item?.finished !== true) continue;
+
+      const hs = Number(item?.homeScore90);
+      const as = Number(item?.awayScore90);
+      if (!Number.isInteger(hs) || !Number.isInteger(as) || hs < 0 || as < 0 || hs > 20 || as > 20) {
+        continue;
+      }
+
+      // Compute authoritative 1 / X / 2 directly from verified 90-minute goals
+      const computedOutcome: TotoOutcome = hs > as ? '1' : hs < as ? '2' : 'X';
+      resolved[idx] = {
+        outcome: computedOutcome,
+        scoreLabel: `${hs}-${as}`,
+      };
+    }
+  } catch (err) {
+    console.warn('[AutoResultChecker] Gemini Search grounding lookup failed:', err);
+  }
+
+  return { resolved, sources: sources.slice(0, 8) };
+}
+
+export interface AutoCheckSingleDrawReport {
+  entryId: string;
+  drawLabel: string;
+  drawNumber?: string;
+  matchCount: number;
+  settledMatchCount: number;
+  pendingIndices: number[];
+  status: 'PENDING' | 'PARTIAL' | 'SETTLED';
+  bestSetHits: number;
+  bestSetNumber: number | null;
+  coreSetHits: number;
+  prizeWinningSets: number;
+  resolvedViaEspn: number;
+  resolvedViaGeminiSearch: number;
+  telegramReportSent: boolean;
+  skippedReason?: string;
+  sourcesCount: number;
+}
+
+export interface AutoCheckTotoResultsSummary {
+  ok: boolean;
+  checkedCount: number;
+  completedCount: number;
+  skippedIncompleteCount: number;
+  telegramReportsSent: number;
+  results: AutoCheckSingleDrawReport[];
+  message: string;
+}
+
+let isAutoResultCheckRunning = false;
+
+/**
+ * Automatic Result Checker for Vercel Cron (/api/cron/check-results — daily 01:00 UTC / 08:00 ICT)
+ * and manual on-demand UI triggers:
+ *   1. Inspects all saved TOTO History draws whose Telegram grading report has not been sent yet
+ *   2. Resolves 90-min full-time scores via ESPN Football API first, then Gemini Google Search Grounding
+ *   3. Grades every ticket set (Best Set Hits + Set 01 Core Hits + Prize-Winning Sets)
+ *   4. Sends Telegram HTML grading report ONLY when ALL matches in the draw have finished;
+ *      if any match is still unfinished, saves partial progress and skips to the next cron cycle.
+ */
+export async function runAutoCheckTotoResults(options?: {
+  entryId?: string;
+  dryRun?: boolean;
+  forceResend?: boolean;
+  skipExternalLookup?: boolean;
+}): Promise<AutoCheckTotoResultsSummary> {
+  if (isAutoResultCheckRunning) {
+    return {
+      ok: true,
+      checkedCount: 0,
+      completedCount: 0,
+      skippedIncompleteCount: 0,
+      telegramReportsSent: 0,
+      results: [],
+      message: 'ระบบกำลังตรวจผลโพย TOTO อยู่ในขณะนี้',
+    };
+  }
+
+  isAutoResultCheckRunning = true;
+  try {
+    const allHistory = loadTotoHistory();
+    const candidates = options?.entryId
+      ? allHistory.filter((e) => e.id === options.entryId)
+      : allHistory.filter((e) => options?.forceResend || !e.resultTelegramSent);
+
+    if (candidates.length === 0) {
+      return {
+        ok: true,
+        checkedCount: 0,
+        completedCount: 0,
+        skippedIncompleteCount: 0,
+        telegramReportsSent: 0,
+        results: [],
+        message: 'ไม่มีโพย TOTO ค้างรอตรวจผลในประวัติ (History) แล้วครับ',
+      };
+    }
+
+    const tg = loadTelegramConfig();
+    const nowIso = new Date().toISOString();
+
+    // Fetch ESPN completed scores once across all candidate matches
+    const allUnresolvedMatches = candidates.flatMap((e) =>
+      e.matches.filter((m) => !e.actualResults?.[m.index])
+    );
+    const espnCompletedPool =
+      !options?.skipExternalLookup && allUnresolvedMatches.length > 0
+        ? await fetchEspnCompletedMatchScores(allUnresolvedMatches)
+        : [];
+
+    const reports: AutoCheckSingleDrawReport[] = [];
+    let completedCount = 0;
+    let skippedIncompleteCount = 0;
+    let telegramReportsSent = 0;
+
+    for (const entry of candidates) {
+      const mergedResults: Record<number, TotoOutcome | null> = { ...(entry.actualResults || {}) };
+      const mergedScores: Record<number, string> = { ...(entry.actualScores || {}) };
+      let resolvedViaEspn = 0;
+      let resolvedViaGeminiSearch = 0;
+      const drawSources: Array<{ url: string; title?: string }> = [...(entry.resultSources || [])];
+
+      // Step A: Resolve via ESPN Completed Scores API first
+      if (!options?.skipExternalLookup) {
+        for (const m of entry.matches) {
+          if (mergedResults[m.index]) continue;
+          const espnHit = matchCompletedFixtureFromEspn(m, espnCompletedPool);
+          if (espnHit) {
+            mergedResults[m.index] = espnHit.outcome;
+            mergedScores[m.index] = espnHit.scoreLabel;
+            resolvedViaEspn++;
+          }
+        }
+
+        // Step B: Resolve remaining unfinished/non-ESPN matches via Gemini Google Search Grounding
+        const stillUnresolved = entry.matches.filter((m) => !mergedResults[m.index]);
+        if (stillUnresolved.length > 0) {
+          const geminiRes = await lookupUnresolvedMatchesWithGeminiSearch(
+            stillUnresolved,
+            `${entry.drawLabel || entry.mode}${entry.drawNumber ? ` Draw № ${entry.drawNumber}` : ''}`
+          );
+          for (const [idxStr, val] of Object.entries(geminiRes.resolved)) {
+            const idxNum = Number(idxStr);
+            if (!mergedResults[idxNum]) {
+              mergedResults[idxNum] = val.outcome;
+              mergedScores[idxNum] = val.scoreLabel;
+              resolvedViaGeminiSearch++;
+            }
+          }
+          const existingUrls = new Set(drawSources.map((s) => s.url));
+          for (const src of geminiRes.sources) {
+            if (!existingUrls.has(src.url)) {
+              existingUrls.add(src.url);
+              drawSources.push(src);
+            }
+          }
+        }
+      }
+
+      // Persist latest checked results & grade all sets
+      const graded =
+        updateTotoHistoryResults(entry.id, mergedResults, {
+          actualScores: mergedScores,
+          resultCheckedAtIso: nowIso,
+          resultSources: drawSources.slice(0, 8),
+        }) || evaluateTotoHistoryEntry({ ...entry, actualResults: mergedResults, actualScores: mergedScores });
+
+      const pendingIndices = graded.matches
+        .filter((m) => !graded.actualResults?.[m.index])
+        .map((m) => m.index);
+
+      // Step C: Only send Telegram grading report when ALL matches in the draw have completed!
+      if (pendingIndices.length > 0) {
+        skippedIncompleteCount++;
+        reports.push({
+          entryId: graded.id,
+          drawLabel: graded.drawLabel || graded.mode,
+          drawNumber: graded.drawNumber,
+          matchCount: graded.matchCount,
+          settledMatchCount: graded.settledMatchCount,
+          pendingIndices,
+          status: graded.status,
+          bestSetHits: graded.bestSetHits,
+          bestSetNumber: graded.bestSetNumber,
+          coreSetHits: graded.coreSetHits,
+          prizeWinningSets: graded.prizeWinningSets,
+          resolvedViaEspn,
+          resolvedViaGeminiSearch,
+          telegramReportSent: false,
+          skippedReason: `ยังมี ${pendingIndices.length} คู่ที่ยังไม่แข่งจบ (ข้อ ${pendingIndices.join(', ')}) — ข้ามไปตรวจใหม่ในรอบถัดไป`,
+          sourcesCount: drawSources.length,
+        });
+        continue;
+      }
+
+      // All 12/14/15 matches are SETTLED!
+      completedCount++;
+      let sentNow = false;
+      let skippedReason: string | undefined;
+
+      if (graded.resultTelegramSent && !options?.forceResend) {
+        skippedReason = 'ส่งสรุปผลงวดนี้เข้า Telegram ไปแล้ว';
+      } else if (options?.dryRun) {
+        skippedReason = 'โหมดทดสอบ (dryRun) — ตรวจครบทุกคู่แต่ยังไม่ส่งเข้า Telegram';
+      } else if (!tg.botToken || !tg.chatId) {
+        skippedReason = 'ยังไม่ได้ตั้งค่า Telegram Bot Token หรือ Chat ID';
+      } else {
+        const htmlReport = formatTotoResultReportText(graded, true);
+        const sendRes = await sendTelegramMessage(tg.botToken, tg.chatId, htmlReport);
+        if (sendRes.migratedChatId) {
+          saveTelegramConfig({ ...tg, chatId: sendRes.migratedChatId });
+        }
+        sentNow = true;
+        telegramReportsSent++;
+        updateTotoHistoryResults(graded.id, mergedResults, {
+          actualScores: mergedScores,
+          resultCheckedAtIso: nowIso,
+          resultTelegramSent: true,
+          resultTelegramSentAtIso: new Date().toISOString(),
+          resultSources: drawSources.slice(0, 8),
+        });
+      }
+
+      reports.push({
+        entryId: graded.id,
+        drawLabel: graded.drawLabel || graded.mode,
+        drawNumber: graded.drawNumber,
+        matchCount: graded.matchCount,
+        settledMatchCount: graded.settledMatchCount,
+        pendingIndices: [],
+        status: 'SETTLED',
+        bestSetHits: graded.bestSetHits,
+        bestSetNumber: graded.bestSetNumber,
+        coreSetHits: graded.coreSetHits,
+        prizeWinningSets: graded.prizeWinningSets,
+        resolvedViaEspn,
+        resolvedViaGeminiSearch,
+        telegramReportSent: sentNow,
+        skippedReason,
+        sourcesCount: drawSources.length,
+      });
+    }
+
+    const message =
+      telegramReportsSent > 0
+        ? `ตรวจผลครบและส่งสรุปเข้า Telegram แล้ว ${telegramReportsSent} งวด${skippedIncompleteCount > 0 ? ` (ข้าม ${skippedIncompleteCount} งวดที่ยังแข่งไม่ครบ)` : ''}`
+        : completedCount > 0
+        ? `ตรวจผลครบแล้ว ${completedCount} งวด${options?.dryRun ? ' (โหมดทดสอบ dryRun)' : ''}`
+        : `ตรวจแล้ว ${reports.length} งวด — ยังมีคู่ที่ยังไม่แข่งจบ ข้ามไปตรวจใหม่ในรอบถัดไป`;
+
+    return {
+      ok: true,
+      checkedCount: reports.length,
+      completedCount,
+      skippedIncompleteCount,
+      telegramReportsSent,
+      results: reports,
+      message,
+    };
+  } finally {
+    isAutoResultCheckRunning = false;
+  }
+}
+
 
 
 
