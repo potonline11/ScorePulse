@@ -40,6 +40,10 @@ import {
   handleTelegramWebhookUpdate,
   getTelegramBotInboxStatus,
   buildTotoTelegramKeyboard,
+  getTelegramWebhookInfo,
+  setupTelegramWebhook,
+  deleteTelegramWebhook,
+  verifyTelegramWebhookSecret,
 } from './telegramTotoBot.js';
 import {
   formatTotoTicketText,
@@ -913,10 +917,98 @@ export function createApiApp() {
     res.json({ success: true, ...getTelegramBotInboxStatus() });
   });
 
+  const resolveRequestPublicOrigin = (req: Request): string => {
+    const envAppUrl = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
+    if (envAppUrl.startsWith('https://')) return envAppUrl;
+    const vercelUrl = String(process.env.VERCEL_URL || '').trim();
+    if (vercelUrl) return `https://${vercelUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
+    const fwdProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
+      .split(',')[0]
+      .trim();
+    const fwdHost = String(req.headers['x-forwarded-host'] || req.get('host') || '')
+      .split(',')[0]
+      .trim();
+    if (fwdHost) return `${fwdProto}://${fwdHost}`;
+    return '';
+  };
+
+  app.get('/api/telegram/webhook/status', async (req: Request, res: Response) => {
+    try {
+      const expectedOrigin =
+        typeof req.query?.baseUrl === 'string' && req.query.baseUrl.trim()
+          ? req.query.baseUrl.trim()
+          : resolveRequestPublicOrigin(req);
+      const status = await getTelegramWebhookInfo(undefined, expectedOrigin);
+      res.json({ success: status.ok, ...status });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        ok: false,
+        configured: false,
+        connected: false,
+        webhookUrl: '',
+        pendingUpdateCount: 0,
+        hasSecretToken: false,
+        error: err?.message || 'ไม่สามารถตรวจสอบสถานะ Webhook ได้',
+      });
+    }
+  });
+
+  app.post('/api/telegram/webhook/setup', async (req: Request, res: Response) => {
+    try {
+      const current = loadTelegramConfig();
+      const rawToken = req.body?.botToken ? sanitizeTelegramToken(req.body.botToken) : current.botToken;
+      if (!rawToken) {
+        return res.status(400).json({
+          success: false,
+          ok: false,
+          message: 'กรุณากรอก Telegram Bot Token ก่อนเชื่อมต่อ Webhook ครับ',
+        });
+      }
+      // Persist token if user entered it in modal right before clicking connect
+      if (rawToken !== current.botToken) {
+        saveTelegramConfig({ ...current, botToken: rawToken });
+      }
+      const baseUrl = String(req.body?.baseUrl || '').trim() || resolveRequestPublicOrigin(req);
+      const result = await setupTelegramWebhook({
+        botToken: rawToken,
+        baseUrl,
+        dropPendingUpdates: Boolean(req.body?.dropPendingUpdates),
+      });
+      res.status(result.ok ? 200 : 400).json({ success: result.ok, ...result });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        ok: false,
+        message: err?.message || 'เชื่อมต่อ Webhook ไม่สำเร็จ',
+      });
+    }
+  });
+
+  app.delete('/api/telegram/webhook', async (req: Request, res: Response) => {
+    try {
+      const expectedOrigin = resolveRequestPublicOrigin(req);
+      const result = await deleteTelegramWebhook(undefined, expectedOrigin);
+      res.status(result.ok ? 200 : 400).json({ success: result.ok, ...result });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        ok: false,
+        message: err?.message || 'ยกเลิก Webhook ไม่สำเร็จ',
+      });
+    }
+  });
+
   app.post('/api/telegram/webhook', async (req: Request, res: Response) => {
     try {
-      await handleTelegramWebhookUpdate(req.body);
-      res.json({ ok: true });
+      const secretCheck = verifyTelegramWebhookSecret(req.headers['x-telegram-bot-api-secret-token']);
+      if (!secretCheck.ok) {
+        return res.status(401).json({ ok: false, error: secretCheck.reason || 'Unauthorized' });
+      }
+      const result = await handleTelegramWebhookUpdate(req.body, {
+        waitForCompletion: IS_SERVERLESS,
+      });
+      res.status(200).json({ ok: true, handled: result.handled, action: result.action });
     } catch (err: any) {
       console.error('[Telegram Webhook Error]:', err);
       res.status(200).json({ ok: true });

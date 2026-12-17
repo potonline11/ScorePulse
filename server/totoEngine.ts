@@ -1175,8 +1175,9 @@ export async function runAutomatedTotoNotificationTick(
       inline_keyboard: [
         [
           { text: '📥 โหลดข้อมูลรอบต่อไป', callback_data: `toto_next:${cfg.mode}` },
-          { text: '🔄 อัปเดตราคาสดรอบนี้', callback_data: `toto_now:${cfg.mode}` },
+          { text: '🏁 ตรวจผลงวดล่าสุด', callback_data: `toto_check:${cfg.mode}` },
         ],
+        [{ text: '🔄 อัปเดตราคาสดรอบนี้', callback_data: `toto_now:${cfg.mode}` }],
       ],
     });
     if (sendRes.migratedChatId) {
@@ -1745,8 +1746,9 @@ export async function runTotoPreCloseReminderTick(
         inline_keyboard: [
           [
             { text: '📥 โหลดข้อมูลรอบต่อไป', callback_data: `toto_next:${m}` },
-            { text: '🔄 อัปเดตราคาสดรอบนี้', callback_data: `toto_now:${m}` },
+            { text: '🏁 ตรวจผลงวดล่าสุด', callback_data: `toto_check:${m}` },
           ],
+          [{ text: '🔄 อัปเดตราคาสดรอบนี้', callback_data: `toto_now:${m}` }],
         ],
       });
       if (sendRes.migratedChatId) {
