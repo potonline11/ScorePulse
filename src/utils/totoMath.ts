@@ -2009,23 +2009,26 @@ export function formatTotoTicketText(params: {
         ? `🚫 ตัดออกจากตัวยืน (Strict Filter): ข้อ ${excludedBankers.map((m) => `${String(m.index).padStart(2, '0')}(${esc(m.isHockeyPeriod ? 'ฮอกกี้ P1–P3' : 'บอลถ้วย')})`).join(', ')}`
         : null;
 
-    // 6. Quick-Tap Slip Format (สรุปรหัสกดโพยด่วน) at the VERY BOTTOM for fast mobile betting
+    // 6. Quick-Tap Slip Format (สรุปรหัสกดโพยด่วน) — placed at the VERY TOP (right after risk banner) for instant mobile copy-tap
+    const drawNumTag = drawNumber ? ` งวด ${esc(`№ ${drawNumber}`)}` : '';
     const quickTapLines: string[] = reducedPlan
       ? [
-          `━━━━━━━━━━━━━━━━━━━━`,
-          `⚡ ${b(`สรุปรหัสกดโพยด่วน (${matches.length} คู่ • ${reducedPlan.setCount} ชุด • Core ≥75% • โควตาเสมอ ${reducedPlan.drawQuotaEnforced ? '3–4X' : 'อิสระ'}):`)}`,
+          `⚡ ${b(`สรุปรหัสกดโพยด่วน${drawNumTag} (${matches.length} คู่ • ${reducedPlan.setCount} ชุด • Core ≥75% • โควตาเสมอ ${reducedPlan.drawQuotaEnforced ? '3–4X' : 'อิสระ'}):`)}`,
           ...reducedPlan.sets.map(
             (s) => `ชุด ${String(s.setNumber).padStart(2, '0')}: ${code(s.codeString)}`
           ),
+          `👆 แตะที่รหัสด้านบนเพื่อคัดลอกกดแทงทันที`,
+          `━━━━━━━━━━━━━━━━━━━━`,
         ]
       : [
-          `━━━━━━━━━━━━━━━━━━━━`,
-          `⚡ ${b(`สรุปรหัสกดโพยด่วน (${matches.length} คู่):`)}`,
+          `⚡ ${b(`สรุปรหัสกดโพยด่วน${drawNumTag} (${matches.length} คู่):`)}`,
           `ชุด 01: ${code(
             matches
               .map((m) => formatOutcomeCode(sortOutcomesCanonical(selections[m.id] || [m.recommendedSingle])))
               .join('-')
           )}`,
+          `👆 แตะที่รหัสด้านบนเพื่อคัดลอกกดแทงทันที`,
+          `━━━━━━━━━━━━━━━━━━━━`,
         ];
 
     const drawMetaParts: string[] = [];
@@ -2041,9 +2044,9 @@ export function formatTotoTicketText(params: {
 
     return [
       ...smartSkipTopBlock,
+      ...quickTapLines,
       ...(reminderHeadline ? [`⏰ ${b(esc(reminderHeadline))}`, ``] : []),
       `🎯 ${b(`[ScorePulse TOTO v3.1] ${esc(cfg.shortTitle)}`)}`,
-      `━━━━━━━━━━━━━━━━━━━━`,
       ...(drawMetaParts.length > 0 ? [`📅 ${drawMetaParts.join(' • ')}`] : []),
       `⚙️ สูตร: ${b(esc(stratLabel))} (Market-Anchored ±7% • Strict Banker • Core-Heavy)`,
       costLine,
@@ -2065,8 +2068,7 @@ export function formatTotoTicketText(params: {
       ``,
       `📋 ${b(`สรุปครบทุกคู่ (${matches.length} คู่):`)}`,
       ...matchLines,
-      `★ยืน = ตัวยืนลีก | ◆Core = แกนหลัก 9 คู่ (≥75%) | แตะรหัสด้านล่างเพื่อคัดลอก`,
-      ...quickTapLines,
+      `★ยืน = ตัวยืนลีก | ◆Core = แกนหลัก 9 คู่ (≥75%)`,
     ].join('\n');
   };
 

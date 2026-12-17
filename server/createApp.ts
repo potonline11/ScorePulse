@@ -44,6 +44,7 @@ import {
   setupTelegramWebhook,
   deleteTelegramWebhook,
   verifyTelegramWebhookSecret,
+  answerTelegramCallbackQuery,
 } from './telegramTotoBot.js';
 import {
   formatTotoTicketText,
@@ -887,6 +888,18 @@ export function createApiApp() {
         mergeExisting,
       });
 
+      if (result.mixedDraws) {
+        return res.status(400).json({
+          success: false,
+          mixedDraws: true,
+          detectedDrawNumbers: result.detectedDrawNumbers,
+          detectedTotalMatchCounts: result.detectedTotalMatchCounts,
+          error: result.mixedDrawReason
+            ? `${result.message} (${result.mixedDrawReason})`
+            : result.message,
+        });
+      }
+
       if (!result.isTotoScreenshot || !result.slate) {
         return res.status(400).json({
           success: false,
@@ -1008,9 +1021,21 @@ export function createApiApp() {
       const result = await handleTelegramWebhookUpdate(req.body, {
         waitForCompletion: IS_SERVERLESS,
       });
-      res.status(200).json({ ok: true, handled: result.handled, action: result.action });
+      res.status(200).json({
+        ok: true,
+        handled: result.handled,
+        action: result.action,
+        ...(typeof result.callbackAnswered === 'boolean' ? { callbackAnswered: result.callbackAnswered } : {}),
+      });
     } catch (err: any) {
       console.error('[Telegram Webhook Error]:', err);
+      const fallbackCallbackId = req.body?.callback_query?.id ? String(req.body.callback_query.id) : '';
+      if (fallbackCallbackId) {
+        const tg = loadTelegramConfig();
+        if (tg.botToken) {
+          await answerTelegramCallbackQuery(tg.botToken, fallbackCallbackId, 'เกิดข้อผิดพลาดชั่วคราว กรุณาลองใหม่อีกครั้ง');
+        }
+      }
       res.status(200).json({ ok: true });
     }
   });

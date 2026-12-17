@@ -35,6 +35,7 @@ import {
   recordTotoHistoryFromDispatch,
   loadTotoHistory,
   runAutoCheckTotoResults,
+  MIXED_DRAW_WARNING_TEXT,
   type TotoScreenshotInput,
 } from './totoEngine.js';
 import {
@@ -554,18 +555,152 @@ interface PendingPhotoBatch {
 }
 
 const pendingBatches = new Map<string, PendingPhotoBatch>();
-const processedUpdateIds = new Set<number>();
 
-function markUpdateProcessed(updateId: unknown): boolean {
+// ============================================================================
+// Persistent + In-Memory Webhook Deduplication (update_id, message_id, media_group_id)
+// Prevents Telegram webhook retries from sending duplicate slips or double acknowledgements.
+// ============================================================================
+
+const DEDUP_STATE_FILE = path.join(RUNTIME_DATA_DIR, '.telegram-dedup-state.json');
+const DEDUP_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const MAX_DEDUP_ENTRIES = 500;
+
+type MediaGroupDedupStatus = 'COLLECTING' | 'PROCESSING' | 'DONE';
+
+interface TelegramDedupState {
+  updateIds: Record<string, number>;
+  messageKeys: Record<string, number>;
+  mediaGroups: Record<string, { status: MediaGroupDedupStatus; updatedAt: number }>;
+}
+
+let dedupMemoryCache: TelegramDedupState | null = null;
+
+function pruneDedupState(state: TelegramDedupState, now = Date.now()): TelegramDedupState {
+  const cutoff = now - DEDUP_TTL_MS;
+
+  const pruneTimestampMap = (map: Record<string, number>, maxCount: number): Record<string, number> => {
+    const entries = Object.entries(map).filter(([, ts]) => Number.isFinite(ts) && ts >= cutoff);
+    if (entries.length > maxCount) {
+      entries.sort((a, b) => b[1] - a[1]);
+      entries.length = maxCount;
+    }
+    return Object.fromEntries(entries);
+  };
+
+  const mgEntries = Object.entries(state.mediaGroups).filter(
+    ([, v]) => v && Number.isFinite(v.updatedAt) && v.updatedAt >= cutoff
+  );
+  if (mgEntries.length > 250) {
+    mgEntries.sort((a, b) => b[1].updatedAt - a[1].updatedAt);
+    mgEntries.length = 250;
+  }
+
+  return {
+    updateIds: pruneTimestampMap(state.updateIds || {}, MAX_DEDUP_ENTRIES),
+    messageKeys: pruneTimestampMap(state.messageKeys || {}, MAX_DEDUP_ENTRIES),
+    mediaGroups: Object.fromEntries(mgEntries),
+  };
+}
+
+function loadDedupState(): TelegramDedupState {
+  const base: TelegramDedupState = dedupMemoryCache
+    ? {
+        updateIds: { ...dedupMemoryCache.updateIds },
+        messageKeys: { ...dedupMemoryCache.messageKeys },
+        mediaGroups: { ...dedupMemoryCache.mediaGroups },
+      }
+    : { updateIds: {}, messageKeys: {}, mediaGroups: {} };
+
+  try {
+    if (fs.existsSync(DEDUP_STATE_FILE)) {
+      const disk = JSON.parse(fs.readFileSync(DEDUP_STATE_FILE, 'utf-8'));
+      if (disk && typeof disk === 'object') {
+        Object.assign(base.updateIds, disk.updateIds || {});
+        Object.assign(base.messageKeys, disk.messageKeys || {});
+        Object.assign(base.mediaGroups, disk.mediaGroups || {});
+      }
+    }
+  } catch {
+    // ignore corrupt disk dedup file
+  }
+
+  const pruned = pruneDedupState(base);
+  dedupMemoryCache = pruned;
+  return pruned;
+}
+
+function saveDedupState(state: TelegramDedupState): void {
+  const pruned = pruneDedupState(state);
+  dedupMemoryCache = pruned;
+  try {
+    fs.writeFileSync(DEDUP_STATE_FILE, JSON.stringify(pruned, null, 2), 'utf-8');
+  } catch {
+    // non-fatal on read-only fs; in-memory cache still protects the warm process
+  }
+}
+
+function isAndMarkUpdateProcessed(updateId: unknown, persist = true): boolean {
   const uid = Number(updateId);
   if (!Number.isFinite(uid) || uid <= 0) return false;
-  if (processedUpdateIds.has(uid)) return true;
-  processedUpdateIds.add(uid);
-  if (processedUpdateIds.size > 300) {
-    const oldest = processedUpdateIds.values().next().value;
-    if (oldest !== undefined) processedUpdateIds.delete(oldest);
+  const key = String(uid);
+  const state = loadDedupState();
+  if (state.updateIds[key]) return true;
+  state.updateIds[key] = Date.now();
+  if (persist) {
+    saveDedupState(state);
+  } else {
+    dedupMemoryCache = state;
   }
   return false;
+}
+
+function isAndMarkMessageProcessed(chatId: string, messageId: unknown, persist = true): boolean {
+  const mid = Number(messageId);
+  if (!chatId || !Number.isFinite(mid) || mid <= 0) return false;
+  const key = `${chatId}:${mid}`;
+  const state = loadDedupState();
+  if (state.messageKeys[key]) return true;
+  state.messageKeys[key] = Date.now();
+  if (persist) {
+    saveDedupState(state);
+  } else {
+    dedupMemoryCache = state;
+  }
+  return false;
+}
+
+export function getMediaGroupDedupStatus(chatId: string, mediaGroupId: string): MediaGroupDedupStatus | null {
+  if (!chatId || !mediaGroupId) return null;
+  const state = loadDedupState();
+  return state.mediaGroups[`${chatId}:${mediaGroupId}`]?.status || null;
+}
+
+export function setMediaGroupDedupStatus(
+  chatId: string,
+  mediaGroupId: string,
+  status: MediaGroupDedupStatus,
+  persist = true
+): void {
+  if (!chatId || !mediaGroupId) return;
+  const state = loadDedupState();
+  state.mediaGroups[`${chatId}:${mediaGroupId}`] = { status, updatedAt: Date.now() };
+  if (persist) {
+    saveDedupState(state);
+  } else {
+    dedupMemoryCache = state;
+  }
+}
+
+export function clearDedupEntriesForTest(opts: {
+  updateIds?: number[];
+  messageKeys?: string[];
+  mediaGroupKeys?: string[];
+}): void {
+  const state = loadDedupState();
+  for (const id of opts.updateIds || []) delete state.updateIds[String(id)];
+  for (const mk of opts.messageKeys || []) delete state.messageKeys[mk];
+  for (const mg of opts.mediaGroupKeys || []) delete state.mediaGroups[mg];
+  saveDedupState(state);
 }
 
 async function flushPhotoBatch(batchKey: string): Promise<void> {
@@ -573,10 +708,20 @@ async function flushPhotoBatch(batchKey: string): Promise<void> {
   if (!batch) return;
   pendingBatches.delete(batchKey);
 
-  const { chatId, botToken, items, ackMessageId, resolveCompletion } = batch;
+  const { chatId, botToken, mediaGroupId, items, ackMessageId, resolveCompletion } = batch;
   if (items.length === 0) {
     resolveCompletion();
     return;
+  }
+
+  // Lock this media_group_id immediately BEFORE async work so webhook retries can NEVER double-reply
+  if (mediaGroupId) {
+    const existingStatus = getMediaGroupDedupStatus(chatId, mediaGroupId);
+    if (existingStatus === 'PROCESSING' || existingStatus === 'DONE') {
+      resolveCompletion();
+      return;
+    }
+    setMediaGroupDedupStatus(chatId, mediaGroupId, 'PROCESSING', true);
   }
 
   try {
@@ -613,6 +758,27 @@ async function flushPhotoBatch(batchKey: string): Promise<void> {
     // Silently remove the temporary ack message for non-1xBet photos (memes, personal pics) so zero group spam!
     if (!scanRes.isTotoScreenshot) {
       if (ackMessageId) await deleteTelegramMessageSilent(botToken, chatId, ackMessageId);
+      resolveCompletion();
+      return;
+    }
+
+    // Mixed Draw Guard: abort calculation & immediately warn the user in Telegram!
+    if (scanRes.mixedDraws) {
+      if (ackMessageId) await deleteTelegramMessageSilent(botToken, chatId, ackMessageId);
+      const detailLine = scanRes.mixedDrawReason
+        ? `\n<i>(${escapeTelegramHtml(scanRes.mixedDrawReason)})</i>`
+        : '';
+      await sendTelegramMessage(
+        botToken,
+        chatId,
+        `${MIXED_DRAW_WARNING_TEXT}${detailLine}`
+      );
+      const st = loadInboxState();
+      saveInboxState({
+        ...st,
+        lastScanAt: new Date().toISOString(),
+        lastStatus: `${MIXED_DRAW_WARNING_TEXT}${scanRes.mixedDrawReason ? ` (${scanRes.mixedDrawReason})` : ''}`,
+      });
       resolveCompletion();
       return;
     }
@@ -704,6 +870,9 @@ async function flushPhotoBatch(batchKey: string): Promise<void> {
       // ignore reply error
     }
   } finally {
+    if (mediaGroupId) {
+      setMediaGroupDedupStatus(chatId, mediaGroupId, 'DONE', true);
+    }
     resolveCompletion();
   }
 }
@@ -716,9 +885,22 @@ function enqueuePhotoForChat(params: {
   caption?: string;
   mediaGroupId?: string;
   skipInstantAck?: boolean;
-}): { batchKey: string; isLeader: boolean; completionPromise: Promise<void> } {
+}): { batchKey: string; isLeader: boolean; duplicated: boolean; completionPromise: Promise<void> } {
   const { botToken, chatId, fileId, mimeType, caption, mediaGroupId, skipInstantAck } = params;
   const batchKey = mediaGroupId ? `${chatId}:mg:${mediaGroupId}` : `${chatId}:single`;
+
+  // Deduplication lock: if this media_group_id is already PROCESSING or DONE, drop duplicate retries immediately!
+  if (mediaGroupId) {
+    const mgStatus = getMediaGroupDedupStatus(chatId, mediaGroupId);
+    if (mgStatus === 'PROCESSING' || mgStatus === 'DONE') {
+      return {
+        batchKey,
+        isLeader: false,
+        duplicated: true,
+        completionPromise: Promise.resolve(),
+      };
+    }
+  }
 
   const existing = pendingBatches.get(batchKey);
   if (existing) {
@@ -729,13 +911,17 @@ function enqueuePhotoForChat(params: {
     existing.timer = setTimeout(() => {
       flushPhotoBatch(batchKey).catch((err) => console.error('[TelegramTotoBot] Flush error:', err));
     }, ALBUM_DEBOUNCE_MS);
-    return { batchKey, isLeader: false, completionPromise: existing.completionPromise };
+    return { batchKey, isLeader: false, duplicated: false, completionPromise: existing.completionPromise };
   }
 
   let resolveCompletion!: () => void;
   const completionPromise = new Promise<void>((resolve) => {
     resolveCompletion = resolve;
   });
+
+  if (mediaGroupId) {
+    setMediaGroupDedupStatus(chatId, mediaGroupId, 'COLLECTING', !skipInstantAck);
+  }
 
   const timer = setTimeout(() => {
     flushPhotoBatch(batchKey).catch((err) => console.error('[TelegramTotoBot] Flush error:', err));
@@ -768,7 +954,7 @@ function enqueuePhotoForChat(params: {
     sendTelegramChatAction(botToken, chatId, 'typing').catch(() => {});
   }
 
-  return { batchKey, isLeader: true, completionPromise };
+  return { batchKey, isLeader: true, duplicated: false, completionPromise };
 }
 
 /**
@@ -905,16 +1091,31 @@ async function checkLatestTotoResultToChat(botToken: string, chatId: string, mod
   await sendTelegramMessage(botToken, chatId, summaryLines, buildTotoTelegramKeyboard(refreshed.mode));
 }
 
-async function answerTelegramCallbackQuery(botToken: string, callbackQueryId: string, text: string): Promise<void> {
+export async function answerTelegramCallbackQuery(
+  botToken: string,
+  callbackQueryId: string,
+  text?: string
+): Promise<boolean> {
+  if (!botToken || !callbackQueryId) return false;
   try {
-    await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
+    const payload: Record<string, string> = { callback_query_id: callbackQueryId };
+    const trimmed = typeof text === 'string' ? text.trim() : '';
+    if (trimmed) payload.text = trimmed.slice(0, 180);
+
+    const resp = await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ callback_query_id: callbackQueryId, text }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(5000),
     });
-  } catch {
-    // non-fatal
+    if (!resp.ok) {
+      console.warn(`[TelegramTotoBot] answerCallbackQuery returned HTTP ${resp.status}`);
+      return false;
+    }
+    return true;
+  } catch (err: any) {
+    console.warn('[TelegramTotoBot] answerCallbackQuery failed:', err?.message || err);
+    return false;
   }
 }
 
@@ -952,12 +1153,15 @@ export interface HandleWebhookOptions {
   waitForCompletion?: boolean;
   /** Test-only flag to skip outbound Telegram HTTP calls when verifying batching logic */
   dryRun?: boolean;
+  /** Optional test hook invoked whenever answerCallbackQuery is triggered */
+  onAnswerCallbackQuery?: (callbackQueryId: string, text?: string) => Promise<boolean> | boolean;
 }
 
 export interface HandleWebhookResult {
   handled: boolean;
   action: 'duplicate' | 'callback_query' | 'photo' | 'command' | 'ignored';
   batchKey?: string;
+  callbackAnswered?: boolean;
 }
 
 /**
@@ -971,11 +1175,26 @@ export async function handleTelegramWebhookUpdate(
     return { handled: false, action: 'ignored' };
   }
 
-  if (markUpdateProcessed(update.update_id)) {
-    return { handled: false, action: 'duplicate' };
+  const tg = loadTelegramConfig();
+  const dispatchAnswerCallback = async (callbackQueryId: string, text?: string): Promise<boolean> => {
+    if (!callbackQueryId) return false;
+    if (options?.onAnswerCallbackQuery) {
+      return Boolean(await options.onAnswerCallbackQuery(callbackQueryId, text));
+    }
+    if (options?.dryRun) {
+      return true;
+    }
+    if (!tg.botToken) return false;
+    return answerTelegramCallbackQuery(tg.botToken, callbackQueryId, text);
+  };
+
+  if (isAndMarkUpdateProcessed(update.update_id, !options?.dryRun)) {
+    // Even if Telegram retried a callback_query update_id, still dismiss its button loading spinner without re-running the action
+    const dupCallbackId = update?.callback_query?.id ? String(update.callback_query.id) : '';
+    const callbackAnswered = dupCallbackId ? await dispatchAnswerCallback(dupCallbackId) : false;
+    return { handled: false, action: 'duplicate', ...(dupCallbackId ? { callbackAnswered } : {}) };
   }
 
-  const tg = loadTelegramConfig();
   if (!tg.botToken) {
     return { handled: false, action: 'ignored' };
   }
@@ -985,45 +1204,63 @@ export async function handleTelegramWebhookUpdate(
   // 1. Handle Inline Keyboard button taps ("📥 โหลดข้อมูลรอบต่อไป" / "🏁 ตรวจผลงวดล่าสุด" / "🔄 อัปเดตราคาสดรอบนี้")
   if (update?.callback_query) {
     const cq = update.callback_query;
+    const callbackId = cq?.id ? String(cq.id) : '';
     const cbChatId = String(cq?.message?.chat?.id || '');
     const cbData = String(cq?.data || '');
-    if (cbChatId && cbData) {
-      const [action, rawMode] = cbData.split(':');
-      const parsedMode: TotoMode | undefined =
-        rawMode === 'TOTO_FOOTBALL_14' || rawMode === 'TOTO_15' || rawMode === 'FREE_TOTO_12'
-          ? (rawMode as TotoMode)
-          : undefined;
+    const [action, rawMode] = cbData.split(':');
+    const parsedMode: TotoMode | undefined =
+      rawMode === 'TOTO_FOOTBALL_14' || rawMode === 'TOTO_15' || rawMode === 'FREE_TOTO_12'
+        ? (rawMode as TotoMode)
+        : undefined;
 
-      if (options?.dryRun) {
-        return { handled: true, action: 'callback_query' };
-      }
+    const toastText =
+      action === 'toto_next'
+        ? 'กำลังโหลดโพยรอบต่อไป...'
+        : action === 'toto_check'
+        ? 'กำลังตรวจผลบอล 90 นาทีงวดล่าสุด...'
+        : action === 'toto_now'
+        ? 'กำลังอัปเดตราคาสดรอบนี้...'
+        : 'รับคำสั่งเรียบร้อยแล้ว';
 
-      if (action === 'toto_next') {
-        await answerTelegramCallbackQuery(tg.botToken, String(cq.id), 'กำลังโหลดโพยรอบต่อไป...');
-        const task = sendNextDayTotoSlateToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
-          console.error('[TelegramTotoBot] Callback next error:', err?.message || err)
-        );
-        if (shouldAwait) await task;
-        return { handled: true, action: 'callback_query' };
-      }
-      if (action === 'toto_check') {
-        await answerTelegramCallbackQuery(tg.botToken, String(cq.id), 'กำลังตรวจผลบอล 90 นาทีงวดล่าสุด...');
-        const task = checkLatestTotoResultToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
-          console.error('[TelegramTotoBot] Callback check error:', err?.message || err)
-        );
-        if (shouldAwait) await task;
-        return { handled: true, action: 'callback_query' };
-      }
-      if (action === 'toto_now') {
-        await answerTelegramCallbackQuery(tg.botToken, String(cq.id), 'กำลังอัปเดตราคาสดรอบนี้...');
-        const task = sendCurrentTotoSlateToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
-          console.error('[TelegramTotoBot] Callback refresh error:', err?.message || err)
-        );
-        if (shouldAwait) await task;
-        return { handled: true, action: 'callback_query' };
-      }
+    // ALWAYS call answerCallbackQuery immediately on EVERY inline button tap so Telegram's top loading bar clears right away
+    const callbackAnswered = await dispatchAnswerCallback(callbackId, toastText);
+
+    if (!cbChatId || !cbData) {
+      return { handled: false, action: 'ignored', callbackAnswered };
     }
-    return { handled: false, action: 'ignored' };
+
+    if (options?.dryRun) {
+      const isKnownAction = action === 'toto_next' || action === 'toto_check' || action === 'toto_now';
+      return {
+        handled: isKnownAction,
+        action: isKnownAction ? 'callback_query' : 'ignored',
+        callbackAnswered,
+      };
+    }
+
+    if (action === 'toto_next') {
+      const task = sendNextDayTotoSlateToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
+        console.error('[TelegramTotoBot] Callback next error:', err?.message || err)
+      );
+      if (shouldAwait) await task;
+      return { handled: true, action: 'callback_query', callbackAnswered };
+    }
+    if (action === 'toto_check') {
+      const task = checkLatestTotoResultToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
+        console.error('[TelegramTotoBot] Callback check error:', err?.message || err)
+      );
+      if (shouldAwait) await task;
+      return { handled: true, action: 'callback_query', callbackAnswered };
+    }
+    if (action === 'toto_now') {
+      const task = sendCurrentTotoSlateToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
+        console.error('[TelegramTotoBot] Callback refresh error:', err?.message || err)
+      );
+      if (shouldAwait) await task;
+      return { handled: true, action: 'callback_query', callbackAnswered };
+    }
+
+    return { handled: false, action: 'ignored', callbackAnswered };
   }
 
   const msg = update?.message || update?.channel_post;
@@ -1037,6 +1274,11 @@ export async function handleTelegramWebhookUpdate(
   // Only process messages from the configured group OR a direct private DM to the bot
   if (!isPrivateChat && configuredChatId && incomingChatId !== configuredChatId) {
     return { handled: false, action: 'ignored' };
+  }
+
+  // Secondary message_id deduplication guard (protects against retried deliveries of the exact same message)
+  if (msg.message_id && isAndMarkMessageProcessed(incomingChatId, msg.message_id, !options?.dryRun)) {
+    return { handled: false, action: 'duplicate' };
   }
 
   const mediaGroupId = msg.media_group_id ? String(msg.media_group_id) : undefined;
@@ -1054,6 +1296,9 @@ export async function handleTelegramWebhookUpdate(
         mediaGroupId,
         skipInstantAck: options?.dryRun,
       });
+      if (enqueued.duplicated) {
+        return { handled: false, action: 'duplicate', batchKey: enqueued.batchKey };
+      }
       if (shouldAwait && enqueued.isLeader && !options?.dryRun) {
         await enqueued.completionPromise;
       }
@@ -1072,6 +1317,9 @@ export async function handleTelegramWebhookUpdate(
       mediaGroupId,
       skipInstantAck: options?.dryRun,
     });
+    if (enqueued.duplicated) {
+      return { handled: false, action: 'duplicate', batchKey: enqueued.batchKey };
+    }
     if (shouldAwait && enqueued.isLeader && !options?.dryRun) {
       await enqueued.completionPromise;
     }

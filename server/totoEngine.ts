@@ -1233,8 +1233,15 @@ export interface TotoScreenshotInput {
   data: string; // raw base64 or DataURL
 }
 
+export const MIXED_DRAW_WARNING_TEXT =
+  '⚠️ พบภาพจากคนละงวดปนกัน กรุณาส่งรูปแยกทีละงวดครับ';
+
 export interface ScanTotoScreenshotsResult {
   isTotoScreenshot: boolean;
+  mixedDraws?: boolean;
+  detectedDrawNumbers?: string[];
+  detectedTotalMatchCounts?: number[];
+  mixedDrawReason?: string;
   extractedCount: number;
   extractedIndices: number[];
   matchedEspnCount: number;
@@ -1242,6 +1249,112 @@ export interface ScanTotoScreenshotsResult {
   isComplete: boolean;
   message: string;
   slate?: LiveTotoSlateResponse;
+}
+
+/**
+ * Deterministic Mixed Draw Guard:
+ * Checks whether an OCR scan payload contains screenshots from MORE THAN ONE draw:
+ *   1. AI explicitly flagged `hasMixedDraws: true`
+ *   2. Multiple distinct Draw Numbers `№` appear across images (e.g. № 1170 and № 1171)
+ *   3. Multiple distinct total-match formats appear (e.g. 0/14 mixed with 0/15 or 0/12)
+ *   4. The same match index appears twice with completely conflicting teams
+ */
+export function detectMixedDrawsFromScanPayload(parsed: any): {
+  isMixed: boolean;
+  detectedDrawNumbers: string[];
+  detectedTotalMatchCounts: number[];
+  reason?: string;
+} {
+  const drawNumSet = new Set<string>();
+  const totalCountSet = new Set<number>();
+
+  const pushDrawNum = (raw: unknown) => {
+    const clean = String(raw || '').replace(/[^\d]/g, '').trim();
+    if (clean.length >= 2) drawNumSet.add(clean);
+  };
+  const pushTotalCount = (raw: unknown) => {
+    const n = Number(raw);
+    if (n === 12 || n === 14 || n === 15) totalCountSet.add(n);
+  };
+
+  pushDrawNum(parsed?.drawNumber);
+  pushTotalCount(parsed?.totalMatches);
+
+  if (Array.isArray(parsed?.detectedDrawNumbers)) {
+    for (const d of parsed.detectedDrawNumbers) pushDrawNum(d);
+  }
+  if (Array.isArray(parsed?.detectedTotalMatchCounts)) {
+    for (const c of parsed.detectedTotalMatchCounts) pushTotalCount(c);
+  }
+  if (Array.isArray(parsed?.perImageMeta)) {
+    for (const meta of parsed.perImageMeta) {
+      pushDrawNum(meta?.drawNumber);
+      pushTotalCount(meta?.totalMatches);
+    }
+  }
+
+  const detectedDrawNumbers = Array.from(drawNumSet);
+  const detectedTotalMatchCounts = Array.from(totalCountSet).sort((a, b) => a - b);
+
+  if (detectedDrawNumbers.length > 1) {
+    return {
+      isMixed: true,
+      detectedDrawNumbers,
+      detectedTotalMatchCounts,
+      reason: `พบเลขงวดไม่ตรงกัน (№ ${detectedDrawNumbers.join(' vs № ')})`,
+    };
+  }
+
+  if (detectedTotalMatchCounts.length > 1) {
+    return {
+      isMixed: true,
+      detectedDrawNumbers,
+      detectedTotalMatchCounts,
+      reason: `พบจำนวนคู่คนละประเภทปนกัน (${detectedTotalMatchCounts.map((c) => `0/${c}`).join(' vs ')})`,
+    };
+  }
+
+  // Check if the same match index appears multiple times with completely different teams
+  if (Array.isArray(parsed?.matches)) {
+    const seenByIdx = new Map<number, { home: string; away: string }>();
+    for (const item of parsed.matches) {
+      const idx = Number(item?.index);
+      if (!Number.isFinite(idx) || idx < 1 || idx > 15) continue;
+      const home = String(item?.homeTeamEn || item?.homeTeamThai || item?.homeTeam || '').trim();
+      const away = String(item?.awayTeamEn || item?.awayTeamThai || item?.awayTeam || '').trim();
+      if (!home || !away) continue;
+      const prev = seenByIdx.get(idx);
+      if (prev) {
+        const hs = teamSimilarityScore(prev.home, home);
+        const as = teamSimilarityScore(prev.away, away);
+        if (hs < 0.45 && as < 0.45) {
+          return {
+            isMixed: true,
+            detectedDrawNumbers,
+            detectedTotalMatchCounts,
+            reason: `พบคู่หมายเลข ${idx} มีชื่อทีมไม่ตรงกันในภาพชุดเดียวกัน`,
+          };
+        }
+      } else {
+        seenByIdx.set(idx, { home, away });
+      }
+    }
+  }
+
+  if (parsed?.hasMixedDraws === true) {
+    return {
+      isMixed: true,
+      detectedDrawNumbers,
+      detectedTotalMatchCounts,
+      reason: String(parsed?.mixedDrawReason || '').trim() || 'ตรวจพบภาพจากคนละงวดปนกันในอัลบั้ม',
+    };
+  }
+
+  return {
+    isMixed: false,
+    detectedDrawNumbers,
+    detectedTotalMatchCounts,
+  };
 }
 
 function getServerGeminiClient(): GoogleGenAI | null {
@@ -1292,7 +1405,19 @@ export async function scanAndSaveTotoScreenshots(params: {
   const promptText = `You are inspecting image(s) sent by a user to detect and extract a 1xBet TOTO coupon screen (Football 0/14, TOTO-15 0/15, or 1xTOTO Free 0/12, in Thai or English).
 First determine:
 - is1xBetTotoScreenshot: TRUE only if at least one image clearly shows a 1xBet TOTO coupon list with numbered match cards (1..15) and 1 / X / 2 percentage buttons or football fixtures in a TOTO pool. Set FALSE for random photos, memes, chat screenshots, bank slips, or regular single-match betting slips.
-If is1xBetTotoScreenshot is TRUE, extract EVERY visible match card from ALL attached images cleanly:
+CRITICAL MIXED-DRAW CHECK (inspect EVERY attached image individually before merging):
+- perImageMeta: for EACH attached image (1-indexed), record { imageIndex, drawNumber (digits after "№" if visible on that image, else ""), totalMatches (14 if "0/14", 15 if "0/15", 12 if "0/12", else 0) }.
+- detectedDrawNumbers: array of ALL distinct draw numbers ("№") visible across all attached images (e.g. ["1170"] if all same, or ["1170", "1171"] if mixed!).
+- detectedTotalMatchCounts: array of ALL distinct total match formats (12, 14, or 15) visible across all attached images (e.g. [14] if all 0/14, or [14, 15] if 0/14 and 0/15 are mixed!).
+- hasMixedDraws: set TRUE if images come from DIFFERENT draws — specifically if:
+  (a) 2 or more different draw numbers ("№") appear across images, OR
+  (b) 2 or more different total-match formats appear (e.g. 0/14 mixed with 0/15 or 0/12), OR
+  (c) the same match number (e.g. #1 or #4) shows completely different teams in different images, OR
+  (d) one image is Football TOTO and another image is a completely different draw/date/jackpot.
+  Otherwise set FALSE.
+- mixedDrawReason: short explanation in Thai if hasMixedDraws is TRUE, else empty string.
+
+If is1xBetTotoScreenshot is TRUE (and hasMixedDraws is FALSE), extract EVERY visible match card from ALL attached images cleanly:
 - drawNumber: the draw number after "№" (e.g. "1170"), or empty string if not visible.
 - closesAtThai: the betting close date/time (e.g. "19.12.2026 (22:00)"), or empty string if not visible.
 - jackpotThb: jackpot amount string if visible (e.g. "8,206,796 ฿"), else empty string.
@@ -1308,12 +1433,33 @@ If is1xBetTotoScreenshot is TRUE, extract EVERY visible match card from ALL atta
   - poolPct1: integer percentage under "1" (e.g. 51).
   - poolPctX: integer percentage under "X" (e.g. 25).
   - poolPct2: integer percentage under "2" (e.g. 24).
-Deduplicate if the same match index appears across two overlapping screenshots.`;
+Deduplicate ONLY if the exact same match (same index AND same teams) appears across two overlapping screenshots.`;
 
   const responseSchema = {
     type: Type.OBJECT,
     properties: {
       is1xBetTotoScreenshot: { type: Type.BOOLEAN },
+      hasMixedDraws: { type: Type.BOOLEAN },
+      mixedDrawReason: { type: Type.STRING },
+      detectedDrawNumbers: {
+        type: Type.ARRAY,
+        items: { type: Type.STRING },
+      },
+      detectedTotalMatchCounts: {
+        type: Type.ARRAY,
+        items: { type: Type.INTEGER },
+      },
+      perImageMeta: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            imageIndex: { type: Type.INTEGER },
+            drawNumber: { type: Type.STRING },
+            totalMatches: { type: Type.INTEGER },
+          },
+        },
+      },
       drawNumber: { type: Type.STRING },
       closesAtThai: { type: Type.STRING },
       jackpotThb: { type: Type.STRING },
@@ -1380,7 +1526,37 @@ Deduplicate if the same match index appears across two overlapping screenshots.`
   const parsed = JSON.parse(response.text || '{}');
   const extractedList: any[] = Array.isArray(parsed?.matches) ? parsed.matches : [];
 
-  if (!parsed?.is1xBetTotoScreenshot || extractedList.length === 0) {
+  if (!parsed?.is1xBetTotoScreenshot) {
+    return {
+      isTotoScreenshot: false,
+      extractedCount: 0,
+      extractedIndices: [],
+      matchedEspnCount: 0,
+      missingIndices: [],
+      isComplete: false,
+      message: 'ไม่พบรายการคูปอง TOTO 1xBet ในภาพนี้',
+    };
+  }
+
+  // Mixed Draw Guard: abort calculation & saving BEFORE touching active coupon if images come from different draws!
+  const mixedCheck = detectMixedDrawsFromScanPayload(parsed);
+  if (mixedCheck.isMixed) {
+    return {
+      isTotoScreenshot: true,
+      mixedDraws: true,
+      detectedDrawNumbers: mixedCheck.detectedDrawNumbers,
+      detectedTotalMatchCounts: mixedCheck.detectedTotalMatchCounts,
+      mixedDrawReason: mixedCheck.reason,
+      extractedCount: 0,
+      extractedIndices: [],
+      matchedEspnCount: 0,
+      missingIndices: [],
+      isComplete: false,
+      message: MIXED_DRAW_WARNING_TEXT,
+    };
+  }
+
+  if (extractedList.length === 0) {
     return {
       isTotoScreenshot: false,
       extractedCount: 0,

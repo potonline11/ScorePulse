@@ -2725,7 +2725,7 @@ export const Toto1xBetView: React.FC = () => {
           <div className="space-y-1">
             <div className="font-semibold text-slate-200">3. Smart Skip (&lt;45%) &amp; Quick-Tap Slip</div>
             <p>
-              หาก Monte Carlo 9+ ต่ำกว่า 45% ระบบขึ้นเตือนงวดความเสี่ยงสูงด้านบนสุด พร้อมแนบสรุปรหัสกดโพยด่วน (1-1-1-X-...) ไว้ล่างสุดให้แตะคัดลอกแทงบนมือถือทันที
+              หาก Monte Carlo 9+ ต่ำกว่า 45% ระบบขึ้นเตือนงวดความเสี่ยงสูงด้านบนสุด พร้อมวางสรุปรหัสกดโพยด่วน (1-1-1-X-...) ไว้ด้านบนสุดต่อจากป้ายเตือนให้แตะคัดลอกแทงบนมือถือทันที
             </p>
           </div>
           <div className="space-y-1">
