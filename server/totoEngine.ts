@@ -1376,6 +1376,7 @@ export async function scanAndSaveTotoScreenshots(params: {
   images: TotoScreenshotInput[];
   defaultMode?: TotoMode;
   mergeExisting?: boolean;
+  forceTotoMode?: boolean;
 }): Promise<ScanTotoScreenshotsResult> {
   const ai = getServerGeminiClient();
   if (!ai) {
@@ -1384,6 +1385,7 @@ export async function scanAndSaveTotoScreenshots(params: {
 
   const defaultMode: TotoMode = params.defaultMode || 'TOTO_FOOTBALL_14';
   const mergeExisting = params.mergeExisting !== false;
+  const forceTotoMode = Boolean(params.forceTotoMode);
 
   const imageParts = (params.images || [])
     .slice(0, 6)
@@ -1403,8 +1405,9 @@ export async function scanAndSaveTotoScreenshots(params: {
   }
 
   const promptText = `You are inspecting image(s) sent by a user to detect and extract a 1xBet TOTO coupon screen (Football 0/14, TOTO-15 0/15, or 1xTOTO Free 0/12, in Thai or English).
+${forceTotoMode ? 'IMPORTANT USER OVERRIDE: The user explicitly tagged this image with "toto" / "/toto". Treat any visible football match list / 1X2 pool cards as a 1xBet TOTO coupon (set is1xBetTotoScreenshot: true if football fixtures are visible, even if the top TOTO header is cropped out).' : ''}
 First determine:
-- is1xBetTotoScreenshot: TRUE only if at least one image clearly shows a 1xBet TOTO coupon list with numbered match cards (1..15) and 1 / X / 2 percentage buttons or football fixtures in a TOTO pool. Set FALSE for random photos, memes, chat screenshots, bank slips, or regular single-match betting slips.
+- is1xBetTotoScreenshot: TRUE if at least one image shows a 1xBet TOTO coupon list with numbered match cards (1..15), "TOTO" header, "0/14" / "0/15" / "0/12" counter, draw number "№", or 1 / X / 2 percentage pool buttons${forceTotoMode ? ' (or football fixtures explicitly tagged with toto by the user)' : ''}. Set FALSE for random photos, memes, chat screenshots, bank slips, or regular Asian Handicap / Over-Under betting tables.
 CRITICAL MIXED-DRAW CHECK (inspect EVERY attached image individually before merging):
 - perImageMeta: for EACH attached image (1-indexed), record { imageIndex, drawNumber (digits after "№" if visible on that image, else ""), totalMatches (14 if "0/14", 15 if "0/15", 12 if "0/12", else 0) }.
 - detectedDrawNumbers: array of ALL distinct draw numbers ("№") visible across all attached images (e.g. ["1170"] if all same, or ["1170", "1171"] if mixed!).
@@ -1526,7 +1529,7 @@ Deduplicate ONLY if the exact same match (same index AND same teams) appears acr
   const parsed = JSON.parse(response.text || '{}');
   const extractedList: any[] = Array.isArray(parsed?.matches) ? parsed.matches : [];
 
-  if (!parsed?.is1xBetTotoScreenshot) {
+  if (!parsed?.is1xBetTotoScreenshot && !(forceTotoMode && extractedList.length > 0)) {
     return {
       isTotoScreenshot: false,
       extractedCount: 0,
@@ -1761,6 +1764,580 @@ export function formatTelegramTotoScanReply(result: ScanTotoScreenshotsResult): 
     `⏳ <b>ยังขาดคู่ที่: ${result.missingIndices.join(', ')}</b>`,
     `โยนรูปแคปหน้าจอคู่ที่เหลือเข้ากลุ่มนี้ต่อได้เลย บอทจะรวมครบ ${modeCfg.matchCount} คู่แล้วสรุปโพยเต็มให้อัตโนมัติครับ!`,
   ].join('\n');
+}
+
+// ============================================================================
+// Dual-Mode Photo Router: ScorePulse TOTO v3.1 vs ThaiPulse Step/Single Odds
+//   1. Caption Override: "toto" or "/toto" forces ScorePulse TOTO v3.1 immediately
+//   2. Auto-Detect TOTO Screenshot: TOTO keyword, 0/14 or 0/15 counter, № draw badge, or 1/X/2 pool grid -> TOTO v3.1
+//   3. Step/Single Mode Fallback: Asian Handicap / Over-Under odds table -> ThaiPulse 2-Strategy Analysis
+// ============================================================================
+
+export type TelegramImageRouteMode = 'TOTO' | 'STEP_SINGLE' | 'OTHER';
+
+export interface TelegramImageClassification {
+  detectedMode: TelegramImageRouteMode;
+  hasTotoKeyword: boolean;
+  hasMatchCounter: boolean;
+  hasDrawNumberSymbol: boolean;
+  hasPool1X2Grid: boolean;
+  hasHandicapOrOverUnder: boolean;
+  detectedTextSnippets?: string[];
+  confidence: number;
+  reasonThai: string;
+}
+
+export interface TelegramImageRouteDecision {
+  mode: TelegramImageRouteMode;
+  overrideApplied: boolean;
+  reason: string;
+}
+
+/**
+ * Checks whether a caption or message explicitly forces ScorePulse TOTO v3.1 mode.
+ * Matches: "toto", "/toto", "TOTO", "toto 14", "toto 15", "โตโต้", "โทโท", "ทายผล 14/15".
+ */
+export function hasTotoCaptionOverride(caption?: string): boolean {
+  const text = String(caption || '').trim();
+  if (!text) return false;
+  return /(?:^|[\s,.;:!?()[\]])\/?toto(?:\b|[\d_-])|โตโต้|โทโท|ทายผล\s*1[245]/i.test(text);
+}
+
+/**
+ * Checks whether a caption or message explicitly forces 2-Strategy Step/Single mode.
+ * Matches: "step", "/step", "สเต็ป", "บอลสเต็ป", "บอลเต็ง", "2 กลยุทธ์", "thaipulse".
+ */
+export function hasStepCaptionOverride(caption?: string): boolean {
+  const text = String(caption || '').trim();
+  if (!text) return false;
+  return /(?:^|[\s,.;:!?()[\]])\/?step(?:\b|[\d_-])|สเต็ป|บอลเต็ง|2\s*กลยุทธ์|thaipulse/i.test(text);
+}
+
+/**
+ * Deterministic text-pattern detector for 1xBet TOTO coupons (Thai & English):
+ *   - TOTO / 1xTOTO / TOTO-15 / แจ็คพอต / แจ็กพอต / พูลจาก / เลขงวด № / เลือกแล้ว: 0/14 / 0/15 / 0/12
+ *   - 3 percentage values on 1 X 2 pool buttons (e.g. "51% 25% 24%") without Asian Handicap/O-U
+ */
+export function detectTotoTextPatternSignals(snippets: string[] = []): {
+  matchedHeaderOrCounter: boolean;
+  matchedThreePctPattern: boolean;
+  matchedLabels: string[];
+} {
+  const combined = snippets.filter(Boolean).join(' | ');
+  if (!combined.trim()) {
+    return { matchedHeaderOrCounter: false, matchedThreePctPattern: false, matchedLabels: [] };
+  }
+
+  const labels: string[] = [];
+  if (/\btoto\b|1xtoto|โตโต้/i.test(combined)) labels.push('คำว่า TOTO');
+  if (/แจ็[คก]พอต|jackpot/i.test(combined)) labels.push('คำว่า แจ็คพอต');
+  if (/พูลจาก|pool\s*from|พูลรวม/i.test(combined)) labels.push('คำว่า พูลจาก');
+  if (/№\s*\d{2,}|เลขงวด/i.test(combined)) labels.push('เลขงวด №');
+  if (
+    /(?:เลือกแล้ว|selected)\s*[:：]?\s*\d{1,2}\s*\/\s*(12|14|15)|(?<![\d.])0\s*\/\s*(12|14|15)(?!\d)|(?<![\d.])(?:[1-9]|1[0-5])\s*\/\s*(14|15)(?!\d)/i.test(
+      combined
+    )
+  ) {
+    labels.push('ตัวนับ เลือกแล้ว: 0/14 หรือ 0/15');
+  }
+
+  // Detect 3 percentage values in sequence (e.g. "51% 25% 24%") typical of TOTO 1 X 2 pool cards
+  const pctMatches = combined.match(/\b\d{1,2}\s*%/g) || [];
+  const matchedThreePctPattern = pctMatches.length >= 3;
+  if (matchedThreePctPattern) {
+    labels.push('ตัวเลขเปอร์เซ็นต์ 3 ค่าบนปุ่ม 1 X 2');
+  }
+
+  return {
+    matchedHeaderOrCounter: labels.some((l) => l !== 'ตัวเลขเปอร์เซ็นต์ 3 ค่าบนปุ่ม 1 X 2'),
+    matchedThreePctPattern,
+    matchedLabels: labels,
+  };
+}
+
+/**
+ * Deterministic 2-Mode Router combining Caption Override + Visual & Text Pattern TOTO Detection:
+ *   1. Caption Override: "toto" / "/toto" -> ScorePulse TOTO v3.1; "step" / "/step" -> 2-Strategy Step/Single
+ *   2. TOTO Visual & Text Pattern Check BEFORE 2-Strategy:
+ *      - Any TOTO header/counter marker (TOTO, แจ็คพอต, พูลจาก, เลขงวด №, เลือกแล้ว: 0/14 / 0/15) -> TOTO v3.1
+ *      - OR 1 X 2 buttons with 3 percentages (e.g. 51% 25% 24%) AND NO Asian Handicap / Over-Under -> TOTO v3.1
+ *   3. Otherwise if Asian Handicap / Over-Under odds table -> 2-Strategy Step/Single
+ *   4. Otherwise -> OTHER
+ */
+export function resolveImageRouteDecision(params: {
+  caption?: string;
+  classification?: Partial<TelegramImageClassification> | null;
+}): TelegramImageRouteDecision {
+  // 1A. Explicit TOTO Caption Override ("toto" / "/toto")
+  if (hasTotoCaptionOverride(params.caption)) {
+    return {
+      mode: 'TOTO',
+      overrideApplied: true,
+      reason: 'บังคับโหมด ScorePulse TOTO v3.1 จากคำสั่ง Caption (toto / /toto)',
+    };
+  }
+
+  // 1B. Explicit Step/2-Strategy Caption Override ("step" / "/step")
+  if (hasStepCaptionOverride(params.caption)) {
+    return {
+      mode: 'STEP_SINGLE',
+      overrideApplied: true,
+      reason: 'บังคับโหมดวิเคราะห์ 2 กลยุทธ์ (บอลเต็ง/สเต็ป) จากคำสั่ง Caption (step)',
+    };
+  }
+
+  const cls = params.classification;
+  if (!cls) {
+    return {
+      mode: 'OTHER',
+      overrideApplied: false,
+      reason: 'ไม่สามารถจำแนกประเภทภาพได้',
+    };
+  }
+
+  // Only scan verbatim text snippets from the image (never cls.reasonThai, which may say "ไม่ใช่โพย TOTO")
+  const textScan = detectTotoTextPatternSignals(
+    Array.isArray(cls.detectedTextSnippets) ? cls.detectedTextSnippets : []
+  );
+
+  // 2A. Strong TOTO Header / Counter / Draw Markers (TOTO, แจ็คพอต, พูลจาก, เลขงวด №, เลือกแล้ว: 0/14 / 0/15)
+  const strongTotoSignals: string[] = [];
+  if (cls.hasTotoKeyword) strongTotoSignals.push('พบคำว่า TOTO / แจ็คพอต / พูลจาก');
+  if (cls.hasMatchCounter) strongTotoSignals.push('พบตัวนับ เลือกแล้ว: 0/14 หรือ 0/15');
+  if (cls.hasDrawNumberSymbol) strongTotoSignals.push('พบเลขงวด №');
+  if (textScan.matchedHeaderOrCounter) {
+    for (const lbl of textScan.matchedLabels) {
+      if (lbl !== 'ตัวเลขเปอร์เซ็นต์ 3 ค่าบนปุ่ม 1 X 2' && !strongTotoSignals.includes(lbl)) {
+        strongTotoSignals.push(lbl);
+      }
+    }
+  }
+
+  if (strongTotoSignals.length > 0) {
+    return {
+      mode: 'TOTO',
+      overrideApplied: false,
+      reason: `ตรวจพบโครงสร้างโพย TOTO (${strongTotoSignals.join(', ')})`,
+    };
+  }
+
+  // 2B. 1 X 2 Pool Buttons with 3 percentages (e.g. 51% 25% 24%) WITHOUT Asian Handicap / Over-Under odds
+  const hasThreePct1X2Pool = Boolean(cls.hasPool1X2Grid || textScan.matchedThreePctPattern);
+  const hasHdpOrOu = Boolean(cls.hasHandicapOrOverUnder);
+  if ((hasThreePct1X2Pool && !hasHdpOrOu) || cls.detectedMode === 'TOTO') {
+    return {
+      mode: 'TOTO',
+      overrideApplied: false,
+      reason:
+        hasThreePct1X2Pool && !hasHdpOrOu
+          ? 'ตรวจพบปุ่มตัวเลือก 1 X 2 ที่มีตัวเลขเปอร์เซ็นต์ 3 ค่าโดยไม่มีราคาแฮนดิแคป/สูงต่ำ (โหมด TOTO v3.1)'
+          : cls.reasonThai || 'ตรวจพบคูปอง TOTO',
+    };
+  }
+
+  // 3. Regular Asian Handicap / Over-Under Odds Table -> 2-Strategy Step/Single
+  if (cls.detectedMode === 'STEP_SINGLE' || hasHdpOrOu) {
+    return {
+      mode: 'STEP_SINGLE',
+      overrideApplied: false,
+      reason: cls.reasonThai || 'ตรวจพบตารางราคาต่อรองแฮนดิแคป/สูงต่ำ (โหมดวิเคราะห์ 2 กลยุทธ์)',
+    };
+  }
+
+  return {
+    mode: 'OTHER',
+    overrideApplied: false,
+    reason: cls.reasonThai || 'ไม่ใช่ภาพคูปอง TOTO หรือตารางราคาบอล',
+  };
+}
+
+/**
+ * Fast multimodal classifier using Gemini Interactions API (gemini-4-hydrogen) to distinguish:
+ *   - TOTO (1xBet TOTO 12/14/15 pool coupon)
+ *   - STEP_SINGLE (regular Asian Handicap / Over-Under odds table -> 2-Strategy mode)
+ *   - OTHER (random images, memes, slips, non-sports)
+ */
+export async function classifyTelegramFootballImages(
+  images: TotoScreenshotInput[]
+): Promise<TelegramImageClassification> {
+  const ai = getServerGeminiClient();
+  if (!ai) {
+    return {
+      detectedMode: 'TOTO',
+      hasTotoKeyword: false,
+      hasMatchCounter: false,
+      hasDrawNumberSymbol: false,
+      hasPool1X2Grid: false,
+      hasHandicapOrOverUnder: false,
+      detectedTextSnippets: [],
+      confidence: 0,
+      reasonThai: 'ไม่พบคีย์ AI สำหรับจำแนกภาพ',
+    };
+  }
+
+  const mediaInputs = (images || [])
+    .slice(0, 6)
+    .filter((img) => img && typeof img.data === 'string' && img.data.length > 100)
+    .map((img) => ({
+      type: 'image' as const,
+      mime_type: (img.mimeType || 'image/jpeg') as any,
+      data: img.data.includes(',') ? img.data.split(',')[1] : img.data,
+    }));
+
+  if (mediaInputs.length === 0) {
+    return {
+      detectedMode: 'OTHER',
+      hasTotoKeyword: false,
+      hasMatchCounter: false,
+      hasDrawNumberSymbol: false,
+      hasPool1X2Grid: false,
+      hasHandicapOrOverUnder: false,
+      detectedTextSnippets: [],
+      confidence: 100,
+      reasonThai: 'ไม่พบไฟล์ภาพที่ใช้งานได้',
+    };
+  }
+
+  const classifierPrompt = `Inspect ALL attached screenshot(s) carefully and classify the exact table structure & text patterns:
+
+1. "TOTO" (ScorePulse TOTO v3.1 — 12/14/15 pool coupon):
+   Set detectedMode = "TOTO" if ANY image matches EITHER condition:
+   - Condition A (Header / Counter / Pool Text): Contains "TOTO", "1xTOTO", "TOTO-15", "แจ็คพอต", "แจ็กพอต", "Jackpot", "พูลจาก", "พูล", draw number "№" (e.g. "№ 1170"), or match counter "เลือกแล้ว: 0/14", "0/14", "0/15", "0/12", "14/14", "15/15".
+   - Condition B (Pool Button Structure): Shows numbered fixture cards with "1", "X", "2" buttons labeled with 3 percentage values (e.g. "51%", "25%", "24%") and NO Asian Handicap or Over/Under lines.
+   CRITICAL: If Condition A or Condition B is true, ALWAYS set detectedMode = "TOTO" (NEVER "STEP_SINGLE").
+
+2. "STEP_SINGLE" (ThaiPulse 2-Strategy Single/Step odds table):
+   Set detectedMode = "STEP_SINGLE" ONLY when NO TOTO pattern exists AND the screenshot shows a regular football betting odds table with Asian Handicap lines (-0.5, -0.5/1, -1, +0.25, ต่อ/รอง, HDP) or Over/Under goal lines (O/U 2.5, 2.5/3, สูง/ต่ำ, 2.75) or standard bookmaker decimal odds (e.g. 1.85, 2.10, 3.40) WITHOUT 1 X 2 pool percentages.
+
+3. "OTHER": Non-betting photos, memes, receipts, bank transfer slips, unrelated chat screenshots.
+
+In detectedTextSnippets, list up to 8 exact short text tokens spotted on screen that prove your classification (e.g. ["TOTO", "แจ็คพอต", "พูลจาก", "№ 1170", "เลือกแล้ว: 0/14", "51% 25% 24%"] or ["HDP -0.75", "O/U 2.5"]).
+Return valid JSON strictly matching the schema.`;
+
+  const classificationSchema = {
+    type: 'object',
+    properties: {
+      detectedMode: { type: 'string', enum: ['TOTO', 'STEP_SINGLE', 'OTHER'] },
+      hasTotoKeyword: { type: 'boolean' },
+      hasMatchCounter: { type: 'boolean' },
+      hasDrawNumberSymbol: { type: 'boolean' },
+      hasPool1X2Grid: { type: 'boolean' },
+      hasHandicapOrOverUnder: { type: 'boolean' },
+      detectedTextSnippets: {
+        type: 'array',
+        items: { type: 'string' },
+      },
+      confidence: { type: 'number' },
+      reasonThai: { type: 'string' },
+    },
+    required: [
+      'detectedMode',
+      'hasTotoKeyword',
+      'hasMatchCounter',
+      'hasDrawNumberSymbol',
+      'hasPool1X2Grid',
+      'hasHandicapOrOverUnder',
+      'detectedTextSnippets',
+      'confidence',
+      'reasonThai',
+    ],
+  };
+
+  const attempts: Array<{ model: string; useLowThinking: boolean; delayMs: number }> = [
+    { model: 'gemini-4-hydrogen', useLowThinking: true, delayMs: 0 },
+    { model: 'gemini-3.5-flash-lite', useLowThinking: false, delayMs: 500 },
+  ];
+
+  let rawText = '';
+  for (const att of attempts) {
+    if (att.delayMs > 0) await new Promise((r) => setTimeout(r, att.delayMs));
+    try {
+      const interaction = await ai.interactions.create({
+        model: att.model,
+        input: [...mediaInputs, { type: 'text', text: classifierPrompt }],
+        store: false,
+        ...(att.useLowThinking ? { generation_config: { thinking_level: 'low' } } : {}),
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: classificationSchema,
+        },
+      });
+      rawText = interaction.output_text?.trim() || '';
+      if (rawText) break;
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      const isTransient =
+        msg.includes('503') || msg.includes('429') || msg.includes('UNAVAILABLE') || msg.includes('RESOURCE_EXHAUSTED');
+      if (!isTransient) {
+        console.warn('[TelegramPhotoClassifier] Non-transient error:', msg);
+        break;
+      }
+    }
+  }
+
+  try {
+    const parsed = JSON.parse(rawText || '{}');
+    const modeRaw = String(parsed?.detectedMode || '').toUpperCase();
+    const detectedMode: TelegramImageRouteMode =
+      modeRaw === 'TOTO' || modeRaw === 'STEP_SINGLE' ? (modeRaw as TelegramImageRouteMode) : 'OTHER';
+    return {
+      detectedMode,
+      hasTotoKeyword: Boolean(parsed?.hasTotoKeyword),
+      hasMatchCounter: Boolean(parsed?.hasMatchCounter),
+      hasDrawNumberSymbol: Boolean(parsed?.hasDrawNumberSymbol),
+      hasPool1X2Grid: Boolean(parsed?.hasPool1X2Grid),
+      hasHandicapOrOverUnder: Boolean(parsed?.hasHandicapOrOverUnder),
+      detectedTextSnippets: Array.isArray(parsed?.detectedTextSnippets)
+        ? parsed.detectedTextSnippets.map((s: unknown) => String(s || '').trim()).filter(Boolean).slice(0, 12)
+        : [],
+      confidence: Math.max(0, Math.min(100, Number(parsed?.confidence) || 0)),
+      reasonThai: String(parsed?.reasonThai || '').trim(),
+    };
+  } catch {
+    return {
+      detectedMode: 'OTHER',
+      hasTotoKeyword: false,
+      hasMatchCounter: false,
+      hasDrawNumberSymbol: false,
+      hasPool1X2Grid: false,
+      hasHandicapOrOverUnder: false,
+      detectedTextSnippets: [],
+      confidence: 0,
+      reasonThai: 'ไม่สามารถอ่านผลจำแนกภาพได้',
+    };
+  }
+}
+
+export interface StepSingleAnalyzedPick {
+  matchLabel: string;
+  league: string;
+  kickoffThai: string;
+  marketLine: string;
+  recommendedPick: string;
+  odds: string;
+  confidencePct: number;
+  reasonThai: string;
+}
+
+export interface StepSingleAnalysisResult {
+  ok: boolean;
+  isOddsTable: boolean;
+  headlineThai: string;
+  singlePicks: StepSingleAnalyzedPick[];
+  stepParlayPicks: StepSingleAnalyzedPick[];
+  estimatedStepOdds: string;
+  riskWarningThai: string;
+  allMatches: Array<{
+    matchLabel: string;
+    league: string;
+    handicapOrOu: string;
+    lean: string;
+  }>;
+}
+
+/**
+ * Fallback ThaiPulse Single & Step (บอลเต็ง/สเต็ป 2 กลยุทธ์) analyzer for regular Asian Handicap / Over-Under screenshots.
+ * Powered by Gemini Interactions API (gemini-4-hydrogen, store: false).
+ */
+export async function analyzeStepSingleOddsScreenshots(
+  images: TotoScreenshotInput[]
+): Promise<StepSingleAnalysisResult> {
+  const ai = getServerGeminiClient();
+  if (!ai) {
+    throw new Error('ไม่พบคีย์ AI สำหรับวิเคราะห์ตารางราคาบอล');
+  }
+
+  const mediaInputs = (images || [])
+    .slice(0, 6)
+    .filter((img) => img && typeof img.data === 'string' && img.data.length > 100)
+    .map((img) => ({
+      type: 'image' as const,
+      mime_type: (img.mimeType || 'image/jpeg') as any,
+      data: img.data.includes(',') ? img.data.split(',')[1] : img.data,
+    }));
+
+  if (mediaInputs.length === 0) {
+    throw new Error('ไม่พบภาพตารางราคาบอลสำหรับวิเคราะห์');
+  }
+
+  const stepPrompt = `You are ThaiPulse VIP Football Analyst. Inspect the attached Asian Handicap / Over-Under football odds table screenshot(s) and produce a disciplined 2-strategy betting analysis in Thai:
+
+1. Extract every visible football match with standardized club names (Thai + English in parentheses, e.g. "อาร์เซน่อล (Arsenal) vs เชลซี (Chelsea)"), league name, kickoff time (if visible), and the visible Asian Handicap (ต่อ/รอง) or Over/Under (สูง/ต่ำ) line.
+2. Strategy 1 (singlePicks — บอลเต็งเน้นทำกำไร): Select the top 1 to 2 highest-value, cleanest single picks from the table with exact recommended line (e.g. "ต่อ อาร์เซน่อล -0.75" or "สูง 2.5"), approximate odds, realistic confidencePct (58..76), and concise 1-sentence tactical/xG reasoning in Thai.
+3. Strategy 2 (stepParlayPicks — บอลสเต็ปชุดคัดเน้น): Select 2 to 4 complementary picks from the table (or fewer if fewer matches exist) for a balanced accumulator, plus estimatedStepOdds (e.g. "@5.40").
+4. riskWarningThai: Flag any trap matches (domestic cups, derby volatility, overly short odds, or high-variance handicap lines) to watch out for.
+
+Return strict JSON matching the schema.`;
+
+  const stepSchema = {
+    type: 'object',
+    properties: {
+      isOddsTable: { type: 'boolean' },
+      headlineThai: { type: 'string' },
+      singlePicks: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            matchLabel: { type: 'string' },
+            league: { type: 'string' },
+            kickoffThai: { type: 'string' },
+            marketLine: { type: 'string' },
+            recommendedPick: { type: 'string' },
+            odds: { type: 'string' },
+            confidencePct: { type: 'number' },
+            reasonThai: { type: 'string' },
+          },
+          required: ['matchLabel', 'recommendedPick', 'confidencePct', 'reasonThai'],
+        },
+      },
+      stepParlayPicks: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            matchLabel: { type: 'string' },
+            league: { type: 'string' },
+            kickoffThai: { type: 'string' },
+            marketLine: { type: 'string' },
+            recommendedPick: { type: 'string' },
+            odds: { type: 'string' },
+            confidencePct: { type: 'number' },
+            reasonThai: { type: 'string' },
+          },
+          required: ['matchLabel', 'recommendedPick', 'confidencePct', 'reasonThai'],
+        },
+      },
+      estimatedStepOdds: { type: 'string' },
+      riskWarningThai: { type: 'string' },
+      allMatches: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            matchLabel: { type: 'string' },
+            league: { type: 'string' },
+            handicapOrOu: { type: 'string' },
+            lean: { type: 'string' },
+          },
+          required: ['matchLabel', 'handicapOrOu', 'lean'],
+        },
+      },
+    },
+    required: ['isOddsTable', 'headlineThai', 'singlePicks', 'stepParlayPicks', 'riskWarningThai', 'allMatches'],
+  };
+
+  const attempts: Array<{ model: string; useLowThinking: boolean; delayMs: number }> = [
+    { model: 'gemini-4-hydrogen', useLowThinking: true, delayMs: 0 },
+    { model: 'gemini-3.5-flash-lite', useLowThinking: false, delayMs: 600 },
+  ];
+
+  let rawText = '';
+  let lastErr: any = null;
+  for (const att of attempts) {
+    if (att.delayMs > 0) await new Promise((r) => setTimeout(r, att.delayMs));
+    try {
+      const interaction = await ai.interactions.create({
+        model: att.model,
+        input: [...mediaInputs, { type: 'text', text: stepPrompt }],
+        store: false,
+        ...(att.useLowThinking ? { generation_config: { thinking_level: 'low' } } : {}),
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: stepSchema,
+        },
+      });
+      rawText = interaction.output_text?.trim() || '';
+      if (rawText) break;
+    } catch (err: any) {
+      lastErr = err;
+      const msg = String(err?.message || '');
+      const isTransient =
+        msg.includes('503') || msg.includes('429') || msg.includes('UNAVAILABLE') || msg.includes('RESOURCE_EXHAUSTED');
+      if (!isTransient) throw err;
+    }
+  }
+
+  if (!rawText) {
+    throw lastErr || new Error('เซิร์ฟเวอร์ AI หนาแน่นชั่วคราว กรุณาลองส่งภาพอีกครั้งครับ');
+  }
+
+  const parsed = JSON.parse(rawText);
+  return {
+    ok: true,
+    isOddsTable: Boolean(parsed?.isOddsTable),
+    headlineThai: String(parsed?.headlineThai || 'วิเคราะห์ตารางราคาบอลเต็ง / สเต็ป (ThaiPulse 2 กลยุทธ์)'),
+    singlePicks: Array.isArray(parsed?.singlePicks) ? parsed.singlePicks.slice(0, 3) : [],
+    stepParlayPicks: Array.isArray(parsed?.stepParlayPicks) ? parsed.stepParlayPicks.slice(0, 5) : [],
+    estimatedStepOdds: String(parsed?.estimatedStepOdds || '').trim(),
+    riskWarningThai: String(parsed?.riskWarningThai || '').trim(),
+    allMatches: Array.isArray(parsed?.allMatches) ? parsed.allMatches.slice(0, 15) : [],
+  };
+}
+
+/**
+ * Formats a clean, mobile-friendly Telegram HTML reply for ThaiPulse Single/Step (2 กลยุทธ์) odds table analysis.
+ */
+export function formatTelegramStepSingleReply(result: StepSingleAnalysisResult): string {
+  if (!result.isOddsTable || (result.singlePicks.length === 0 && result.stepParlayPicks.length === 0 && result.allMatches.length === 0)) {
+    return '';
+  }
+
+  const esc = escapeTelegramHtml;
+  const lines: string[] = [
+    `⚽ <b>[ThaiPulse • โหมดบอลเต็ง / สเต็ป 2 กลยุทธ์]</b>`,
+    `<i>${esc(result.headlineThai)}</i>`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+  ];
+
+  if (result.singlePicks.length > 0) {
+    lines.push(`🎯 <b>กลยุทธ์ที่ 1: บอลเต็งเน้นทำกำไร (Single Pick)</b>`);
+    result.singlePicks.forEach((p, idx) => {
+      const oddsBadge = p.odds ? ` (${esc(p.odds)})` : '';
+      const conf = Math.max(50, Math.min(85, Math.round(Number(p.confidencePct) || 65)));
+      lines.push(
+        `  ${idx + 1}) <b>${esc(p.matchLabel)}</b>${p.league ? ` [${esc(p.league)}]` : ''}\n` +
+          `     👉 แนะนำ: <code>${esc(p.recommendedPick)}</code>${oddsBadge} • มั่นใจ <b>${conf}%</b>\n` +
+          `     💡 ${esc(p.reasonThai)}`
+      );
+    });
+    lines.push(``);
+  }
+
+  if (result.stepParlayPicks.length > 0) {
+    const stepHeader = result.estimatedStepOdds
+      ? `🔥 <b>กลยุทธ์ที่ 2: บอลสเต็ป ${result.stepParlayPicks.length} คู่ (${esc(result.estimatedStepOdds)})</b>`
+      : `🔥 <b>กลยุทธ์ที่ 2: บอลสเต็ปชุดคัดเน้น (${result.stepParlayPicks.length} คู่)</b>`;
+    lines.push(stepHeader);
+    result.stepParlayPicks.forEach((p, idx) => {
+      const conf = Math.max(50, Math.min(85, Math.round(Number(p.confidencePct) || 62)));
+      lines.push(
+        `  ${idx + 1}. ${esc(p.matchLabel)} → <code>${esc(p.recommendedPick)}</code> (${conf}%)`
+      );
+    });
+    lines.push(``);
+  }
+
+  if (result.allMatches.length > 0) {
+    lines.push(`📋 <b>สรุปตารางราคาที่สแกนได้ (${result.allMatches.length} คู่):</b>`);
+    result.allMatches.forEach((m, idx) => {
+      lines.push(
+        `${String(idx + 1).padStart(2, '0')}. ${esc(m.matchLabel)} (${esc(m.handicapOrOu)}) → <code>${esc(m.lean)}</code>`
+      );
+    });
+    lines.push(``);
+  }
+
+  if (result.riskWarningThai) {
+    lines.push(`⚠️ <b>จุดควรระวัง:</b> ${esc(result.riskWarningThai)}`);
+  }
+
+  lines.push(`━━━━━━━━━━━━━━━━━━━━`);
+  lines.push(`💡 <i>พิมพ์ <code>toto</code> ในคำอธิบายภาพเพื่อบังคับเข้าโหมด ScorePulse TOTO v3.1 หรือพิมพ์ <code>step</code> เพื่อบังคับโหมด 2 กลยุทธ์ครับ</i>`);
+
+  return lines.join('\n');
 }
 
 // ============================================================================

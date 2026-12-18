@@ -36,6 +36,12 @@ import {
   loadTotoHistory,
   runAutoCheckTotoResults,
   MIXED_DRAW_WARNING_TEXT,
+  hasTotoCaptionOverride,
+  hasStepCaptionOverride,
+  resolveImageRouteDecision,
+  classifyTelegramFootballImages,
+  analyzeStepSingleOddsScreenshots,
+  formatTelegramStepSingleReply,
   type TotoScreenshotInput,
 } from './totoEngine.js';
 import {
@@ -1036,18 +1042,80 @@ async function processCollectedPhotoItems(params: {
     const combinedCaptions = items
       .map((i) => i.caption || '')
       .join(' ')
-      .toLowerCase();
-    const forceFresh = combinedCaptions.includes('ใหม่') || combinedCaptions.includes('reset');
+      .trim();
+    const lowerCaptions = combinedCaptions.toLowerCase();
+    const forceFresh = lowerCaptions.includes('ใหม่') || lowerCaptions.includes('reset');
 
+    // Step 1: Caption Override ("toto" / "/toto" OR "step" / "/step") + recent chat text intent (90s window)
+    const hasDirectTotoOverride = hasTotoCaptionOverride(combinedCaptions);
+    const hasDirectStepOverride = !hasDirectTotoOverride && hasStepCaptionOverride(combinedCaptions);
+    const recentIntent = !hasDirectTotoOverride && !hasDirectStepOverride ? consumeRecentChatModeOverride(chatId) : null;
+
+    // Step 2: Determine analysis mode — TOTO v3.1 vs 2-Strategy Step/Single vs OTHER
+    let routeDecision = hasDirectTotoOverride
+      ? resolveImageRouteDecision({ caption: combinedCaptions })
+      : hasDirectStepOverride
+      ? resolveImageRouteDecision({ caption: combinedCaptions })
+      : recentIntent === 'TOTO'
+      ? resolveImageRouteDecision({ caption: '/toto' })
+      : recentIntent === 'STEP_SINGLE'
+      ? resolveImageRouteDecision({ caption: '/step' })
+      : resolveImageRouteDecision({
+          caption: combinedCaptions,
+          classification: await classifyTelegramFootballImages(downloaded),
+        });
+
+    // Silently remove the temporary ack message for non-football photos (memes, personal pics) so zero group spam!
+    if (routeDecision.mode === 'OTHER') {
+      if (ackMessageId) await deleteTelegramMessageSilent(botToken, chatId, ackMessageId);
+      return;
+    }
+
+    // Step 3: Step/Single Mode Fallback (Asian Handicap / Over-Under odds table -> ThaiPulse 2-Strategy Analysis)
+    if (routeDecision.mode === 'STEP_SINGLE') {
+      await sendTelegramChatAction(botToken, chatId, 'typing');
+      const stepRes = await analyzeStepSingleOddsScreenshots(downloaded);
+      const stepReplyHtml = formatTelegramStepSingleReply(stepRes);
+
+      if (ackMessageId) {
+        await deleteTelegramMessageSilent(botToken, chatId, ackMessageId);
+      }
+      if (!stepReplyHtml) {
+        return;
+      }
+
+      const sendRes = await sendTelegramMessage(botToken, chatId, stepReplyHtml);
+      if (sendRes.migratedChatId) {
+        const tgCfg = loadTelegramConfig();
+        saveTelegramConfig({ ...tgCfg, chatId: sendRes.migratedChatId });
+      }
+      const st = loadInboxState();
+      saveInboxState({
+        ...st,
+        totalScans: (st.totalScans || 0) + 1,
+        lastScanAt: new Date().toISOString(),
+        lastStatus: `วิเคราะห์โหมดบอลเต็ง/สเต็ป (ThaiPulse 2 กลยุทธ์): ${stepRes.allMatches.length} คู่`,
+      });
+      return;
+    }
+
+    // Step 4: ScorePulse TOTO v3.1 Mode (Caption Override OR Auto-Detected TOTO Screenshot)
     const scanRes = await scanAndSaveTotoScreenshots({
       images: downloaded,
       defaultMode: sched.mode,
       mergeExisting: !forceFresh,
+      forceTotoMode: routeDecision.overrideApplied,
     });
 
-    // Silently remove the temporary ack message for non-1xBet photos (memes, personal pics) so zero group spam!
     if (!scanRes.isTotoScreenshot) {
       if (ackMessageId) await deleteTelegramMessageSilent(botToken, chatId, ackMessageId);
+      if (routeDecision.overrideApplied) {
+        await sendTelegramMessage(
+          botToken,
+          chatId,
+          `⚠️ บอทไม่พบคู่แข่งขันฟุตบอลในภาพที่ส่งมาพร้อมคำว่า <code>toto</code> กรุณาส่งภาพหน้าจอคูปอง 1xBet TOTO ที่เห็นรายชื่อคู่ชัดเจนอีกครั้งครับ`
+        );
+      }
       return;
     }
 
@@ -1546,11 +1614,48 @@ export async function answerTelegramCallbackQuery(
   }
 }
 
+// Short-lived per-chat mode text intent cache (90s): if user types "toto" or "step" right before dropping photos
+const RECENT_MODE_INTENT_TTL_MS = 90 * 1000;
+const recentChatModeIntent = new Map<string, { mode: 'TOTO' | 'STEP_SINGLE'; ts: number }>();
+
+export function markRecentChatTotoOverride(chatId: string): void {
+  if (!chatId) return;
+  recentChatModeIntent.set(chatId, { mode: 'TOTO', ts: Date.now() });
+}
+
+export function markRecentChatStepOverride(chatId: string): void {
+  if (!chatId) return;
+  recentChatModeIntent.set(chatId, { mode: 'STEP_SINGLE', ts: Date.now() });
+}
+
+export function consumeRecentChatModeOverride(chatId: string): 'TOTO' | 'STEP_SINGLE' | null {
+  if (!chatId) return null;
+  const entry = recentChatModeIntent.get(chatId);
+  if (!entry) return null;
+  recentChatModeIntent.delete(chatId);
+  return Date.now() - entry.ts <= RECENT_MODE_INTENT_TTL_MS ? entry.mode : null;
+}
+
+export function consumeRecentChatTotoOverride(chatId: string): boolean {
+  return consumeRecentChatModeOverride(chatId) === 'TOTO';
+}
+
 async function handleTextCommand(botToken: string, chatId: string, text: string): Promise<void> {
   const cmd = text.trim().split(/\s+/)[0].toLowerCase().split('@')[0];
 
-  if (cmd === '/toto') {
+  if (cmd === '/toto' || cmd === 'toto') {
+    markRecentChatTotoOverride(chatId);
     await sendCurrentTotoSlateToChat(botToken, chatId);
+    return;
+  }
+
+  if (cmd === '/step' || cmd === 'step') {
+    markRecentChatStepOverride(chatId);
+    await sendTelegramMessage(
+      botToken,
+      chatId,
+      `📊 ล็อกโหมด <b>วิเคราะห์ 2 กลยุทธ์ (บอลเต็ง / สเต็ป)</b> ให้แล้วครับ — ส่งรูปตารางราคาต่อรองเข้ามาภายใน 2 นาที หรือพิมพ์ <code>step</code> ใน Caption ของภาพได้เลย`
+    );
     return;
   }
 
@@ -1724,7 +1829,11 @@ export async function handleTelegramWebhookUpdate(
 
   // Helper to route any photo or image document through stateless album aggregation (media_group_id) or single-photo flow
   const handleIncomingImage = async (fileId: string, mimeType: string): Promise<HandleWebhookResult> => {
-    const caption = typeof msg.caption === 'string' ? msg.caption : undefined;
+    const rawCaption = typeof msg.caption === 'string' ? msg.caption : '';
+    const replyText = typeof msg.reply_to_message?.text === 'string' ? msg.reply_to_message.text : '';
+    const inheritedReplyHint =
+      hasTotoCaptionOverride(replyText) || hasStepCaptionOverride(replyText) ? replyText : '';
+    const caption = [rawCaption, inheritedReplyHint].filter(Boolean).join(' ').trim() || undefined;
 
     if (mediaGroupId) {
       const enqueued = await enqueueStatelessAlbumPhoto({
@@ -1802,14 +1911,24 @@ export async function handleTelegramWebhookUpdate(
     return handleIncomingImage(String(msg.document.file_id), String(msg.document.mime_type || 'image/jpeg'));
   }
 
-  // 4. Text commands (/toto, /next, /toto_next, /check, /toto_check, /result, /toto_reset)
+  // 4. Text commands (/toto, toto, /next, /toto_next, /check, /toto_check, /result, /toto_reset) & mode intent ("step")
   if (typeof msg.text === 'string') {
     const trimmed = msg.text.trim();
+    const lowerTrimmed = trimmed.toLowerCase();
+    if (hasTotoCaptionOverride(trimmed)) {
+      markRecentChatTotoOverride(incomingChatId);
+    } else if (hasStepCaptionOverride(trimmed)) {
+      markRecentChatStepOverride(incomingChatId);
+    }
+
     if (
-      trimmed.startsWith('/toto') ||
-      trimmed.startsWith('/next') ||
-      trimmed.startsWith('/check') ||
-      trimmed.startsWith('/result')
+      lowerTrimmed.startsWith('/toto') ||
+      lowerTrimmed === 'toto' ||
+      lowerTrimmed.startsWith('/step') ||
+      lowerTrimmed === 'step' ||
+      lowerTrimmed.startsWith('/next') ||
+      lowerTrimmed.startsWith('/check') ||
+      lowerTrimmed.startsWith('/result')
     ) {
       if (options?.dryRun) {
         return { handled: true, action: 'command', sourceEvent };
