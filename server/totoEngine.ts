@@ -983,6 +983,14 @@ export async function fetchLiveTotoSlate(
 
 const TOTO_SCHEDULE_FILE = path.join(RUNTIME_DATA_DIR, '.toto-schedule-config.json');
 
+export type TotoReducedSetBudget = 1 | 8 | 12 | 16;
+
+export function sanitizeReducedSetCount(raw: unknown, fallback: TotoReducedSetBudget = 8): TotoReducedSetBudget {
+  const n = Number(raw);
+  if (n === 1 || n === 8 || n === 12 || n === 16) return n;
+  return fallback;
+}
+
 export interface TotoScheduleConfig {
   enabled: boolean;
   notifyTime: string; // HH:MM in Asia/Bangkok (UTC+7), e.g. "06:30"
@@ -990,6 +998,7 @@ export interface TotoScheduleConfig {
   strategy: TotoStrategy;
   maxCombinations: number;
   stakePerCombo: number;
+  reducedSetCount?: TotoReducedSetBudget;
   lastSentCalendarDate?: string; // YYYY-MM-DD (Bangkok calendar day)
   lastSentAt?: string;
   lastStatus?: 'SUCCESS' | 'ERROR' | 'PENDING' | 'NO_TOKEN' | 'DISABLED';
@@ -1020,6 +1029,7 @@ export function loadTotoScheduleConfig(): TotoScheduleConfig {
     strategy: 'BALANCED',
     maxCombinations: 16,
     stakePerCombo: 20,
+    reducedSetCount: 8,
     lastStatus: envEnabled ? 'PENDING' : 'DISABLED',
   };
 
@@ -1044,6 +1054,7 @@ export function loadTotoScheduleConfig(): TotoScheduleConfig {
         notifyTime: sanitizeTimeHHMM(parsed.notifyTime, defaults.notifyTime),
         maxCombinations: Math.max(1, Math.min(256, Number(parsed.maxCombinations) || 16)),
         stakePerCombo: Math.max(0, Number(parsed.stakePerCombo ?? 20)),
+        reducedSetCount: sanitizeReducedSetCount(parsed.reducedSetCount, 8),
       };
     }
   } catch (err) {
@@ -1059,6 +1070,7 @@ export function saveTotoScheduleConfig(config: TotoScheduleConfig): TotoSchedule
     notifyTime: sanitizeTimeHHMM(config.notifyTime, '06:30'),
     maxCombinations: Math.max(1, Math.min(256, Number(config.maxCombinations) || 16)),
     stakePerCombo: Math.max(0, Number(config.stakePerCombo ?? 20)),
+    reducedSetCount: sanitizeReducedSetCount(config.reducedSetCount, 8),
     updatedAt: new Date().toISOString(),
   };
   try {
@@ -1153,7 +1165,7 @@ export async function runAutomatedTotoNotificationTick(
           matches: slate.matches,
           mode: cfg.mode,
           strategy: cfg.strategy,
-          setCount: 8,
+          setCount: sanitizeReducedSetCount(cfg.reducedSetCount, 8),
           stakePerSet: cfg.stakePerCombo,
           enforceDrawQuota: true,
         })
@@ -1711,7 +1723,7 @@ export function formatTelegramTotoScanReply(result: ScanTotoScreenshotsResult): 
           matches: slate.matches,
           mode: slate.mode,
           strategy: sched.strategy,
-          setCount: 8,
+          setCount: sanitizeReducedSetCount(sched.reducedSetCount, 8),
           stakePerSet: sched.stakePerCombo,
           enforceDrawQuota: true,
         })
@@ -2410,7 +2422,7 @@ export async function runTotoPreCloseReminderTick(
             matches: slate.matches,
             mode: m,
             strategy: sched.strategy,
-            setCount: 8,
+            setCount: sanitizeReducedSetCount(sched.reducedSetCount, 8),
             stakePerSet: sched.stakePerCombo,
             enforceDrawQuota: true,
           })

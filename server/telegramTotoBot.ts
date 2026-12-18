@@ -29,6 +29,9 @@ import {
   fetchLiveTotoSlate,
   buildNextDayTotoSlate,
   loadTotoScheduleConfig,
+  saveTotoScheduleConfig,
+  sanitizeReducedSetCount,
+  loadActiveTotoCoupon,
   clearActiveTotoCoupon,
   scanAndSaveTotoScreenshots,
   formatTelegramTotoScanReply,
@@ -39,19 +42,21 @@ import {
   hasTotoCaptionOverride,
   hasStepCaptionOverride,
   resolveImageRouteDecision,
-  classifyTelegramFootballImages,
   analyzeStepSingleOddsScreenshots,
   formatTelegramStepSingleReply,
   type TotoScreenshotInput,
+  type TotoReducedSetBudget,
 } from './totoEngine.js';
 import {
   TOTO_MODE_CONFIGS,
+  analyzeTotoSlate,
   optimizeTotoTicket,
   buildReducedSystemPlan,
   escapeTelegramHtml,
   formatTotoTicketText,
   formatTotoResultReportText,
   type TotoMode,
+  type TotoHistoryEntry,
 } from '../src/utils/totoMath.js';
 
 export const INSTANT_SCAN_ACK_TEXT = '⏳ [v3.1] กำลังรวมภาพและคำนวณโพย TOTO...';
@@ -60,6 +65,15 @@ const ALBUM_DEBOUNCE_MS = 3000;
 const MAX_BATCH_IMAGES = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB safety cap per image
 
+export const TELEGRAM_BOT_COMMANDS = [
+  { command: 'menu', description: 'แผงควบคุม ScorePulse TOTO v3.1' },
+  { command: 'latest', description: 'ดูโพยและรหัสกดด่วนงวดล่าสุด' },
+  { command: 'check', description: 'ตรวจผลบอลจริงของงวดล่าสุด' },
+  { command: 'budget', description: 'ตั้งค่างบจำนวนชุดโพย (1/8/12/16 ชุด)' },
+  { command: 'stats', description: 'สรุปสถิติย้อนหลังและอัตราเข้า 9+ คู่' },
+  { command: 'help', description: 'วิธีใช้งานและคำสั่งบอททั้งหมด' },
+] as const;
+
 export function buildTotoTelegramKeyboard(mode: TotoMode = 'TOTO_FOOTBALL_14') {
   return {
     inline_keyboard: [
@@ -67,7 +81,44 @@ export function buildTotoTelegramKeyboard(mode: TotoMode = 'TOTO_FOOTBALL_14') {
         { text: '📥 โหลดข้อมูลรอบต่อไป', callback_data: `toto_next:${mode}` },
         { text: '🏁 ตรวจผลงวดล่าสุด', callback_data: `toto_check:${mode}` },
       ],
-      [{ text: '🔄 อัปเดตราคาสดรอบนี้', callback_data: `toto_now:${mode}` }],
+      [
+        { text: '🎛️ แผงควบคุม (/menu)', callback_data: 'toto_menu' },
+        { text: '⚙️ ตั้งค่างบชุดโพย', callback_data: 'toto_budget' },
+      ],
+    ],
+  };
+}
+
+export function buildTelegramMenuKeyboard() {
+  return {
+    inline_keyboard: [
+      [
+        { text: '📋 ดูโพยงวดล่าสุด', callback_data: 'toto_latest' },
+        { text: '✅ ตรวจผลงวดนี้', callback_data: 'toto_check' },
+      ],
+      [
+        { text: '⚙️ ตั้งค่างบ 8/12/16 ชุด', callback_data: 'toto_budget' },
+        { text: '📊 สถิติย้อนหลัง', callback_data: 'toto_stats' },
+      ],
+      [{ text: '❓ วิธีใช้งาน / คำสั่งทั้งหมด', callback_data: 'toto_help' }],
+    ],
+  };
+}
+
+export function buildTelegramBudgetKeyboard(currentSets: TotoReducedSetBudget) {
+  const label = (n: TotoReducedSetBudget, desc: string) =>
+    currentSets === n ? `✅ ${n} ชุด (${desc})` : `${n} ชุด (${desc})`;
+  return {
+    inline_keyboard: [
+      [
+        { text: label(1, 'ประหยัดสุด'), callback_data: 'toto_set_budget:1' },
+        { text: label(8, 'แนะนำ'), callback_data: 'toto_set_budget:8' },
+      ],
+      [
+        { text: label(12, 'เกาะกลุ่ม'), callback_data: 'toto_set_budget:12' },
+        { text: label(16, 'ครอบคลุมกว้าง'), callback_data: 'toto_set_budget:16' },
+      ],
+      [{ text: '🔙 กลับแผงควบคุม', callback_data: 'toto_menu' }],
     ],
   };
 }
@@ -424,6 +475,9 @@ export async function setupTelegramWebhook(params: {
       webhookSecretEnforced: Boolean(secretToken),
       lastStatus: `เชื่อมต่อ Two-Way Webhook แล้ว (${webhookUrl})`,
     });
+
+    // Best-effort: register Bot Commands menu (/menu, /latest, /check, /budget, /stats, /help) with Telegram
+    await registerTelegramBotCommands(token).catch(() => {});
 
     const status = await getTelegramWebhookInfo(token, originCheck.origin);
     return {
@@ -1189,7 +1243,7 @@ async function processCollectedPhotoItems(params: {
               matches: scanRes.slate.matches,
               mode: scanRes.slate.mode,
               strategy: sched.strategy,
-              setCount: 8,
+              setCount: sanitizeReducedSetCount(sched.reducedSetCount, 8),
               stakePerSet: sched.stakePerCombo,
               enforceDrawQuota: true,
             })
@@ -1522,7 +1576,7 @@ async function sendCurrentTotoSlateToChat(botToken: string, chatId: string, mode
         matches: slate.matches,
         mode: slate.mode,
         strategy: sched.strategy,
-        setCount: 8,
+        setCount: sanitizeReducedSetCount(sched.reducedSetCount, 8),
         stakePerSet: sched.stakePerCombo,
         enforceDrawQuota: true,
       })
@@ -1560,7 +1614,7 @@ async function sendNextDayTotoSlateToChat(botToken: string, chatId: string, mode
         matches: nextDay.slate.matches,
         mode: targetMode,
         strategy: sched.strategy,
-        setCount: 8,
+        setCount: sanitizeReducedSetCount(sched.reducedSetCount, 8),
         stakePerSet: sched.stakePerCombo,
         enforceDrawQuota: true,
       })
@@ -1686,8 +1740,359 @@ export function consumeRecentChatTotoOverride(chatId: string): boolean {
   return consumeRecentChatModeOverride(chatId) === 'TOTO';
 }
 
+export async function registerTelegramBotCommands(botToken: string): Promise<boolean> {
+  if (!botToken) return false;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${botToken}/setMyCommands`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ commands: TELEGRAM_BOT_COMMANDS }),
+      signal: AbortSignal.timeout(6000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export function formatTelegramMenuMessage(): string {
+  const sched = loadTotoScheduleConfig();
+  const currentSets = sanitizeReducedSetCount(sched.reducedSetCount, 8);
+  const stakePerSet = Math.max(0, Number(sched.stakePerCombo) || 0);
+  const costNote = stakePerSet > 0 ? ` (~${(currentSets * stakePerSet).toLocaleString()} ฿/งวด)` : '';
+  const history = loadTotoHistory();
+  const hit9Plus = history.filter((h) => h.bestSetHits >= 9).length;
+
+  return [
+    `🎛️ <b>แผงควบคุม ScorePulse TOTO v3.1</b>`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `⚙️ งบจำนวนชุดโพยปัจจุบัน: <b>${currentSets} ชุด</b>${costNote}`,
+    `📊 ประวัติที่บันทึกไว้: <b>${history.length} งวด</b> • เข้า 9+ คู่: <b>${hit9Plus} งวด</b>`,
+    ``,
+    `เลือกคำสั่งจากปุ่มด้านล่าง หรือส่งรูปแคปหน้าจอ TOTO 14/15 คู่เข้ามาในแชทนี้ได้ทันทีครับ`,
+  ].join('\n');
+}
+
+export function formatTelegramBudgetMessage(justUpdatedTo?: TotoReducedSetBudget): string {
+  const sched = loadTotoScheduleConfig();
+  const currentSets = sanitizeReducedSetCount(sched.reducedSetCount, 8);
+  const stakePerSet = Math.max(0, Number(sched.stakePerCombo) || 0);
+  const costLine =
+    stakePerSet > 0
+      ? `💰 งบประมาณต่อรอบ (${stakePerSet.toLocaleString()} ฿/ชุด): <b>${(currentSets * stakePerSet).toLocaleString()} ฿</b>`
+      : `💰 จำนวนชุดต่อรอบ: <b>${currentSets} ชุด</b>`;
+
+  return [
+    justUpdatedTo
+      ? `✅ <b>อัปเดตงบจำนวนชุดโพยเป็น ${justUpdatedTo} ชุดเรียบร้อยแล้ว!</b>`
+      : `⚙️ <b>ตั้งค่างบจำนวนชุดโพย (ScorePulse TOTO v3.1)</b>`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `📌 ค่าปัจจุบันสำหรับคำนวณงวดถัดไป: <b>${currentSets} ชุด</b>`,
+    costLine,
+    ``,
+    `• <b>1 ชุด</b> — ประหยัดสุด เน้นชุดแกนหลักตัวเต็ง 1 ใบ`,
+    `• <b>8 ชุด</b> — สมดุลยอดนิยม (แนะนำ) เกาะกลุ่ม Core 9`,
+    `• <b>12 ชุด</b> — กระจายกันเหนียวเพิ่มโอกาสเข้า 9+ คู่`,
+    `• <b>16 ชุด</b> — ครอบคลุมกว้างสุด ลุ้นรางวัลใหญ่หลายชุด`,
+    ``,
+    `👇 กดเลือกจำนวนชุดที่ต้องการด้านล่างได้เลยครับ:`,
+  ].join('\n');
+}
+
+export function formatTelegramStatsMessage(): string {
+  const history = loadTotoHistory();
+  const inbox = loadInboxState();
+  const totalSavedDraws = history.length;
+  const totalScans = Math.max(totalSavedDraws, Number(inbox.totalScans) || 0);
+
+  if (totalSavedDraws === 0) {
+    return [
+      `📊 <b>สถิติย้อนหลัง ScorePulse TOTO v3.1</b>`,
+      `━━━━━━━━━━━━━━━━━━━━`,
+      `📸 จำนวนครั้งที่สแกน: <b>${totalScans} ครั้ง</b>`,
+      `🗂️ งวดที่บันทึกครบชุด: <b>0 งวด</b>`,
+      `🏆 งวดที่เข้า 9+ คู่: <b>0 งวด</b>`,
+      ``,
+      `ยังไม่มีประวัติงวดที่บันทึกไว้ครับ — ส่งรูปแคปหน้าจอโพย TOTO 14/15 คู่เข้ามาในแชทนี้เพื่อเริ่มเก็บสถิติได้เลย!`,
+    ].join('\n');
+  }
+
+  const settledDraws = history.filter((h) => h.status === 'SETTLED');
+  const gradedDraws = history.filter((h) => h.settledMatchCount > 0);
+  const hit9PlusDraws = history.filter((h) => h.bestSetHits >= 9);
+  const bestEverHits = history.reduce((max, h) => Math.max(max, h.bestSetHits || 0), 0);
+  const totalPrizeSets = history.reduce((sum, h) => sum + (h.prizeWinningSets || 0), 0);
+  const winRateBase = settledDraws.length > 0 ? settledDraws.length : gradedDraws.length;
+  const hit9RatePct = winRateBase > 0 ? ((hit9PlusDraws.length / winRateBase) * 100).toFixed(1) : '0.0';
+
+  const recentLines = history.slice(0, 5).map((h, idx) => {
+    const label = escapeTelegramHtml(h.drawNumber ? `งวด № ${h.drawNumber}` : h.drawLabel || h.mode);
+    if (h.status === 'SETTLED') {
+      const badge = h.bestSetHits >= 9 ? '🏆 เข้า 9+ คู่' : '⚪ พลาดเป้า';
+      return `${idx + 1}. <b>${label}</b> (${h.setCount} ชุด) → สูงสุด <b>${h.bestSetHits}/${h.matchCount}</b> ${badge}`;
+    }
+    if (h.settledMatchCount > 0) {
+      return `${idx + 1}. <b>${label}</b> (${h.setCount} ชุด) → จบแล้ว ${h.settledMatchCount}/${h.matchCount} (สูงสุด ${h.bestSetHits} คู่)`;
+    }
+    return `${idx + 1}. <b>${label}</b> (${h.setCount} ชุด) → ⏳ รอตรวจผล`;
+  });
+
+  return [
+    `📊 <b>สถิติย้อนหลัง ScorePulse TOTO v3.1</b>`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `📸 สแกนทั้งหมด: <b>${totalSavedDraws} งวด</b>${totalScans > totalSavedDraws ? ` (รวม ${totalScans} ครั้ง)` : ''}`,
+    `✅ ตรวจผลครบแล้ว: <b>${settledDraws.length}/${totalSavedDraws} งวด</b>`,
+    `🏆 งวดที่เข้า 9+ คู่: <b>${hit9PlusDraws.length} งวด</b>${winRateBase > 0 ? ` (Win Rate <b>${hit9RatePct}%</b>)` : ''}`,
+    `🎯 สถิติทายถูกสูงสุด: <b>${bestEverHits} คู่</b> • โพยเข้าเป้าสะสม: <b>${totalPrizeSets} ชุด</b>`,
+    ``,
+    `📋 <b>5 งวดล่าสุด:</b>`,
+    ...recentLines,
+  ].join('\n');
+}
+
+export function formatTelegramHelpMessage(): string {
+  const sched = loadTotoScheduleConfig();
+  const currentSets = sanitizeReducedSetCount(sched.reducedSetCount, 8);
+  return [
+    `❓ <b>วิธีใช้งาน ScorePulse TOTO v3.1</b>`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `📸 <b>สแกนและคำนวณโพย TOTO อัตโนมัติ:</b>`,
+    `ส่งรูปแคปหน้าจอโพย 1xBet TOTO <b>14 คู่ หรือ 15 คู่</b> เข้ามาในแชทนี้ได้เลย (ส่งรูปเดี่ยวทีละใบ หรือเลือกส่งพร้อมกันหลายใบเป็นอัลบั้ม 4–5 รูปก็ได้) ระบบจะรวมทุกคู่และคำนวณชุดโพย <b>${currentSets} ชุด</b> พร้อมรหัสกดด่วนให้อัตโนมัติทันที`,
+    ``,
+    `🤖 <b>คำสั่งบอทที่ใช้ได้:</b>`,
+    `• /menu — เปิดแผงควบคุมพร้อมปุ่มกดลัด`,
+    `• /latest — ดูสรุปและรหัสกดโพยด่วนงวดล่าสุดซ้ำ`,
+    `• /check — ตรวจผลบอลจริง 90 นาทีของงวดล่าสุด`,
+    `• /budget — เปลี่ยนงบจำนวนชุดโพย (1 / 8 / 12 / 16 ชุด)`,
+    `• /stats — ดูสถิติย้อนหลังและจำนวนงวดที่เข้า 9+ คู่`,
+    `• /help — แสดงคำแนะนำการใช้งานนี้`,
+    ``,
+    `💡 <i>โหมดเสริม: หากส่งภาพตารางราคาแฮนดิแคป/สูงต่ำ และต้องการให้วิเคราะห์แบบ 2 กลยุทธ์ (บอลเต็ง/สเต็ป) ให้พิมพ์คำว่า <code>step</code> หรือ <code>2กลยุทธ์</code> ในคำอธิบายภาพ (Caption) ครับ</i>`,
+  ].join('\n');
+}
+
+export function formatLatestSavedTotoMessage(entryOverride?: TotoHistoryEntry | null): {
+  html: string;
+  mode: TotoMode;
+  hasData: boolean;
+} {
+  const sched = loadTotoScheduleConfig();
+  const esc = escapeTelegramHtml;
+  const latest = entryOverride !== undefined ? entryOverride : loadTotoHistory()[0] || null;
+
+  if (latest) {
+    const modeCfg = TOTO_MODE_CONFIGS[latest.mode] || TOTO_MODE_CONFIGS.TOTO_FOOTBALL_14;
+    const drawTitle = latest.drawNumber
+      ? `${modeCfg.shortTitle} (งวด № ${latest.drawNumber})`
+      : latest.drawLabel || modeCfg.shortTitle;
+
+    const riskBanner = latest.isHighRiskRound
+      ? `⚠️ <b>งวดความเสี่ยงสูง (High Risk)</b> • โอกาสเข้า 9+ คู่ ~<b>${latest.unionMinPrizeProbPct.toFixed(1)}%</b>`
+      : `🛡️ <b>งวดมาตรฐาน (Standard)</b> • โอกาสเข้า 9+ คู่ ~<b>${latest.unionMinPrizeProbPct.toFixed(1)}%</b>`;
+
+    const quickSlipLines = (latest.sets || []).map((s) => {
+      const tag = s.setNumber === 1 ? '⭐ แกนหลัก' : `เกาะกลุ่ม ${Math.round(s.coreAgreementPct || 0)}%`;
+      const hitCount =
+        latest.settledMatchCount > 0
+          ? latest.matches.filter((m, idx) => latest.actualResults?.[m.index] === s.picks?.[idx]).length
+          : 0;
+      const hitTag = latest.settledMatchCount > 0 ? ` | เข้า ${hitCount}/${latest.settledMatchCount}` : '';
+      return `<code>ชุด ${String(s.setNumber).padStart(2, '0')}</code>: <code>${esc(s.codeString)}</code> (${tag}${hitTag})`;
+    });
+
+    const bankerSet = new Set(latest.bankerIndices || []);
+    const bankerLines = latest.matches
+      .map((m, idx) => ({ m, idx }))
+      .filter(({ m }) => m.isDynamicBanker || bankerSet.has(m.index))
+      .map(({ m, idx }) => {
+        const pair =
+          m.homeTeamThai && m.awayTeamThai
+            ? `${m.homeTeamThai} (${m.homeTeam}) vs ${m.awayTeamThai} (${m.awayTeam})`
+            : `${m.homeTeam} vs ${m.awayTeam}`;
+        const pick = latest.sets?.[0]?.picks?.[idx] || m.recommendedSingle;
+        return `• คู่ ${String(m.index).padStart(2, '0')}: ${esc(pair)} → <b>[${pick}]</b>`;
+      });
+
+    const coreSet = new Set(latest.coreIndices || []);
+    const coreNonBankerLines = latest.matches
+      .map((m, idx) => ({ m, idx }))
+      .filter(({ m }) => (m.isCoreMatch || coreSet.has(m.index)) && !m.isDynamicBanker && !bankerSet.has(m.index))
+      .slice(0, 5)
+      .map(({ m, idx }) => {
+        const pair =
+          m.homeTeamThai && m.awayTeamThai
+            ? `${m.homeTeamThai} vs ${m.awayTeamThai}`
+            : `${m.homeTeam} vs ${m.awayTeam}`;
+        const pick = latest.sets?.[0]?.picks?.[idx] || m.recommendedSingle;
+        return `• คู่ ${String(m.index).padStart(2, '0')}: ${esc(pair)} → <b>[${pick}]</b>`;
+      });
+
+    const lines: string[] = [
+      `📋 <b>โพยงวดล่าสุด: ${esc(drawTitle)}</b>`,
+      ...(latest.closesAtThai ? [`⏰ ปิดรับแทง: ${esc(latest.closesAtThai)}${latest.jackpotThb ? ` • แจ็คพอต ${esc(latest.jackpotThb)}` : ''}`] : []),
+      riskBanner,
+      `━━━━━━━━━━━━━━━━━━━━`,
+      `⚡ <b>สรุปรหัสกดโพยด่วน (${latest.setCount} ชุด • ${latest.matchCount} คู่):</b>`,
+      ...(quickSlipLines.length > 0 ? quickSlipLines : [`<i>ไม่พบรหัสชุดโพยในบันทึกงวดนี้</i>`]),
+    ];
+
+    if (bankerLines.length > 0) {
+      lines.push(``, `🔒 <b>ตัวยืนหลัก (Strict League Bankers):</b>`, ...bankerLines);
+    }
+    if (coreNonBankerLines.length > 0) {
+      lines.push(``, `🎯 <b>กลุ่มแกนหลักเสริม (Core 9 Picks):</b>`, ...coreNonBankerLines);
+    }
+    if (latest.settledMatchCount > 0) {
+      lines.push(
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `🏁 <b>ผลตรวจล่าสุด:</b> แข่งจบ ${latest.settledMatchCount}/${latest.matchCount} คู่ • สูงสุด <b>${latest.bestSetHits}/${latest.matchCount} คู่</b> (ชุดแกนหลัก ${latest.coreSetHits} คู่)`
+      );
+    }
+    lines.push(``, `🕒 <i>บันทึกเมื่อ ${esc(latest.createdAtThai)} • พิมพ์ /check เพื่อตรวจผลล่าสุด</i>`);
+
+    return { html: lines.join('\n'), mode: latest.mode, hasData: true };
+  }
+
+  // Fallback to active saved coupon if history has no completed draw yet
+  const activeCoupon =
+    loadActiveTotoCoupon(sched.mode) ||
+    loadActiveTotoCoupon('TOTO_FOOTBALL_14') ||
+    loadActiveTotoCoupon('TOTO_15') ||
+    loadActiveTotoCoupon('FREE_TOTO_12');
+
+  if (activeCoupon && activeCoupon.matches.length > 0) {
+    const analyzed = analyzeTotoSlate(activeCoupon.matches, 4);
+    const modeCfg = TOTO_MODE_CONFIGS[activeCoupon.mode];
+    const effectiveMax = modeCfg.allowMultiCoverage ? sched.maxCombinations : 1;
+    const selections = optimizeTotoTicket(analyzed, activeCoupon.mode, sched.strategy, effectiveMax, true);
+    const reducedPlan = modeCfg.allowMultiCoverage
+      ? buildReducedSystemPlan({
+          matches: analyzed,
+          mode: activeCoupon.mode,
+          strategy: sched.strategy,
+          setCount: sanitizeReducedSetCount(sched.reducedSetCount, 8),
+          stakePerSet: sched.stakePerCombo,
+          enforceDrawQuota: true,
+        })
+      : undefined;
+
+    const html = formatTotoTicketText({
+      mode: activeCoupon.mode,
+      strategy: sched.strategy,
+      matches: analyzed,
+      selections,
+      stakePerCombo: modeCfg.allowMultiCoverage ? sched.stakePerCombo : 0,
+      drawNumber: activeCoupon.drawNumber,
+      closesAtThai: activeCoupon.closesAtThai,
+      jackpotThb: activeCoupon.jackpotThb,
+      reducedPlan,
+      html: true,
+    });
+    return { html: `📋 <b>โพยงวดล่าสุดที่สแกนไว้:</b>\n\n${html}`, mode: activeCoupon.mode, hasData: true };
+  }
+
+  return {
+    html: [
+      `ℹ️ <b>ยังไม่มีโพย TOTO งวดล่าสุดที่บันทึกไว้ครับ</b>`,
+      ``,
+      `ส่งรูปแคปหน้าจอโพย 1xBet TOTO 14/15 คู่ (ส่งเดี่ยวหรือหลายรูปเป็นอัลบั้ม) เข้ามาในแชทนี้เพื่อให้ระบบคำนวณและบันทึกงวดแรกได้เลย!`,
+    ].join('\n'),
+    mode: sched.mode,
+    hasData: false,
+  };
+}
+
+async function sendMenuToChat(botToken: string, chatId: string): Promise<void> {
+  await sendTelegramMessage(botToken, chatId, formatTelegramMenuMessage(), buildTelegramMenuKeyboard());
+}
+
+async function sendLatestSavedTotoToChat(botToken: string, chatId: string): Promise<void> {
+  await sendTelegramChatAction(botToken, chatId, 'typing');
+  const res = formatLatestSavedTotoMessage();
+  await sendTelegramMessage(
+    botToken,
+    chatId,
+    res.html,
+    res.hasData ? buildTotoTelegramKeyboard(res.mode) : buildTelegramMenuKeyboard()
+  );
+}
+
+async function sendBudgetSettingsToChat(
+  botToken: string,
+  chatId: string,
+  updateTo?: TotoReducedSetBudget
+): Promise<void> {
+  let activeBudget: TotoReducedSetBudget;
+  if (updateTo) {
+    const sched = loadTotoScheduleConfig();
+    const saved = saveTotoScheduleConfig({ ...sched, reducedSetCount: updateTo });
+    activeBudget = sanitizeReducedSetCount(saved.reducedSetCount, updateTo);
+  } else {
+    activeBudget = sanitizeReducedSetCount(loadTotoScheduleConfig().reducedSetCount, 8);
+  }
+  await sendTelegramMessage(
+    botToken,
+    chatId,
+    formatTelegramBudgetMessage(updateTo),
+    buildTelegramBudgetKeyboard(activeBudget)
+  );
+}
+
+async function sendStatsToChat(botToken: string, chatId: string): Promise<void> {
+  await sendTelegramMessage(botToken, chatId, formatTelegramStatsMessage(), {
+    inline_keyboard: [
+      [
+        { text: '📋 ดูโพยงวดล่าสุด', callback_data: 'toto_latest' },
+        { text: '✅ ตรวจผลงวดนี้', callback_data: 'toto_check' },
+      ],
+      [{ text: '🔙 กลับแผงควบคุม', callback_data: 'toto_menu' }],
+    ],
+  });
+}
+
+async function sendHelpToChat(botToken: string, chatId: string): Promise<void> {
+  await sendTelegramMessage(botToken, chatId, formatTelegramHelpMessage(), {
+    inline_keyboard: [[{ text: '🎛️ เปิดแผงควบคุม (/menu)', callback_data: 'toto_menu' }]],
+  });
+}
+
 async function handleTextCommand(botToken: string, chatId: string, text: string): Promise<void> {
-  const cmd = text.trim().split(/\s+/)[0].toLowerCase().split('@')[0];
+  const parts = text.trim().split(/\s+/);
+  const cmd = (parts[0] || '').toLowerCase().split('@')[0];
+  const arg1 = parts[1];
+
+  if (cmd === '/menu' || cmd === '/start') {
+    await sendMenuToChat(botToken, chatId);
+    return;
+  }
+
+  if (cmd === '/latest') {
+    await sendLatestSavedTotoToChat(botToken, chatId);
+    return;
+  }
+
+  if (cmd === '/check' || cmd === '/toto_check' || cmd === '/result') {
+    await checkLatestTotoResultToChat(botToken, chatId);
+    return;
+  }
+
+  if (cmd === '/budget') {
+    const parsedNum = Number(arg1);
+    const directBudget: TotoReducedSetBudget | undefined =
+      parsedNum === 1 || parsedNum === 8 || parsedNum === 12 || parsedNum === 16 ? parsedNum : undefined;
+    await sendBudgetSettingsToChat(botToken, chatId, directBudget);
+    return;
+  }
+
+  if (cmd === '/stats') {
+    await sendStatsToChat(botToken, chatId);
+    return;
+  }
+
+  if (cmd === '/help') {
+    await sendHelpToChat(botToken, chatId);
+    return;
+  }
 
   if (cmd === '/toto' || cmd === 'toto') {
     markRecentChatTotoOverride(chatId);
@@ -1707,11 +2112,6 @@ async function handleTextCommand(botToken: string, chatId: string, text: string)
 
   if (cmd === '/next' || cmd === '/toto_next') {
     await sendNextDayTotoSlateToChat(botToken, chatId);
-    return;
-  }
-
-  if (cmd === '/check' || cmd === '/toto_check' || cmd === '/result') {
-    await checkLatestTotoResultToChat(botToken, chatId);
     return;
   }
 
@@ -1789,20 +2189,37 @@ export async function handleTelegramWebhookUpdate(
 
   const shouldAwait = Boolean(options?.waitForCompletion || process.env.VERCEL === '1');
 
-  // 1. Handle Inline Keyboard button taps ("📥 โหลดข้อมูลรอบต่อไป" / "🏁 ตรวจผลงวดล่าสุด" / "🔄 อัปเดตราคาสดรอบนี้")
+  // 1. Handle Inline Keyboard button taps (/menu panel, budget selector, latest, check, stats, help, next, now)
   if (update?.callback_query) {
     const cq = update.callback_query;
     const callbackId = cq?.id ? String(cq.id) : '';
     const cbChatId = String(cq?.message?.chat?.id || '');
     const cbData = String(cq?.data || '');
-    const [action, rawMode] = cbData.split(':');
+    const [action, rawParam] = cbData.split(':');
     const parsedMode: TotoMode | undefined =
-      rawMode === 'TOTO_FOOTBALL_14' || rawMode === 'TOTO_15' || rawMode === 'FREE_TOTO_12'
-        ? (rawMode as TotoMode)
+      rawParam === 'TOTO_FOOTBALL_14' || rawParam === 'TOTO_15' || rawParam === 'FREE_TOTO_12'
+        ? (rawParam as TotoMode)
+        : undefined;
+    const parsedBudgetNum = Number(rawParam);
+    const parsedBudget: TotoReducedSetBudget | undefined =
+      parsedBudgetNum === 1 || parsedBudgetNum === 8 || parsedBudgetNum === 12 || parsedBudgetNum === 16
+        ? parsedBudgetNum
         : undefined;
 
     const toastText =
-      action === 'toto_next'
+      action === 'toto_menu'
+        ? 'เปิดแผงควบคุม ScorePulse TOTO v3.1'
+        : action === 'toto_latest'
+        ? 'กำลังโหลดโพยงวดล่าสุด...'
+        : action === 'toto_budget'
+        ? 'เลือกงบจำนวนชุดโพย...'
+        : action === 'toto_set_budget' && parsedBudget
+        ? `ตั้งค่างบเป็น ${parsedBudget} ชุดแล้ว!`
+        : action === 'toto_stats'
+        ? 'กำลังโหลดสถิติย้อนหลัง...'
+        : action === 'toto_help'
+        ? 'แสดงวิธีใช้งานบอท'
+        : action === 'toto_next'
         ? 'กำลังโหลดโพยรอบต่อไป...'
         : action === 'toto_check'
         ? 'กำลังตรวจผลบอล 90 นาทีงวดล่าสุด...'
@@ -1817,8 +2234,18 @@ export async function handleTelegramWebhookUpdate(
       return { handled: false, action: 'ignored', sourceEvent: 'callback_query', callbackAnswered };
     }
 
+    const isKnownAction =
+      action === 'toto_menu' ||
+      action === 'toto_latest' ||
+      action === 'toto_budget' ||
+      (action === 'toto_set_budget' && Boolean(parsedBudget)) ||
+      action === 'toto_stats' ||
+      action === 'toto_help' ||
+      action === 'toto_next' ||
+      action === 'toto_check' ||
+      action === 'toto_now';
+
     if (options?.dryRun) {
-      const isKnownAction = action === 'toto_next' || action === 'toto_check' || action === 'toto_now';
       return {
         handled: isKnownAction,
         action: isKnownAction ? 'callback_query' : 'ignored',
@@ -1827,26 +2254,38 @@ export async function handleTelegramWebhookUpdate(
       };
     }
 
-    if (action === 'toto_next') {
-      const task = sendNextDayTotoSlateToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
-        console.error('[TelegramTotoBot] Callback next error:', err?.message || err)
-      );
+    const runCallbackTask = async (fn: () => Promise<void>, label: string): Promise<HandleWebhookResult> => {
+      const task = fn().catch((err) => console.error(`[TelegramTotoBot] Callback ${label} error:`, err?.message || err));
       if (shouldAwait) await task;
       return { handled: true, action: 'callback_query', sourceEvent: 'callback_query', callbackAnswered };
+    };
+
+    if (action === 'toto_menu') {
+      return runCallbackTask(() => sendMenuToChat(tg.botToken, cbChatId), 'menu');
+    }
+    if (action === 'toto_latest') {
+      return runCallbackTask(() => sendLatestSavedTotoToChat(tg.botToken, cbChatId), 'latest');
+    }
+    if (action === 'toto_budget') {
+      return runCallbackTask(() => sendBudgetSettingsToChat(tg.botToken, cbChatId), 'budget');
+    }
+    if (action === 'toto_set_budget' && parsedBudget) {
+      return runCallbackTask(() => sendBudgetSettingsToChat(tg.botToken, cbChatId, parsedBudget), 'set_budget');
+    }
+    if (action === 'toto_stats') {
+      return runCallbackTask(() => sendStatsToChat(tg.botToken, cbChatId), 'stats');
+    }
+    if (action === 'toto_help') {
+      return runCallbackTask(() => sendHelpToChat(tg.botToken, cbChatId), 'help');
+    }
+    if (action === 'toto_next') {
+      return runCallbackTask(() => sendNextDayTotoSlateToChat(tg.botToken, cbChatId, parsedMode), 'next');
     }
     if (action === 'toto_check') {
-      const task = checkLatestTotoResultToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
-        console.error('[TelegramTotoBot] Callback check error:', err?.message || err)
-      );
-      if (shouldAwait) await task;
-      return { handled: true, action: 'callback_query', sourceEvent: 'callback_query', callbackAnswered };
+      return runCallbackTask(() => checkLatestTotoResultToChat(tg.botToken, cbChatId, parsedMode), 'check');
     }
     if (action === 'toto_now') {
-      const task = sendCurrentTotoSlateToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
-        console.error('[TelegramTotoBot] Callback refresh error:', err?.message || err)
-      );
-      if (shouldAwait) await task;
-      return { handled: true, action: 'callback_query', sourceEvent: 'callback_query', callbackAnswered };
+      return runCallbackTask(() => sendCurrentTotoSlateToChat(tg.botToken, cbChatId, parsedMode), 'now');
     }
 
     return { handled: false, action: 'ignored', sourceEvent: 'callback_query', callbackAnswered };
@@ -1957,25 +2396,36 @@ export async function handleTelegramWebhookUpdate(
     return handleIncomingImage(String(msg.document.file_id), String(msg.document.mime_type || 'image/jpeg'));
   }
 
-  // 4. Text commands (/toto, toto, /next, /toto_next, /check, /toto_check, /result, /toto_reset) & mode intent ("step")
+  // 4. Text commands (/menu, /start, /latest, /check, /budget, /stats, /help, /toto, /step, /next, /toto_reset)
   if (typeof msg.text === 'string') {
     const trimmed = msg.text.trim();
-    const lowerTrimmed = trimmed.toLowerCase();
+    const baseCmd = (trimmed.split(/\s+/)[0] || '').toLowerCase().split('@')[0];
     if (hasTotoCaptionOverride(trimmed)) {
       markRecentChatTotoOverride(incomingChatId);
     } else if (hasStepCaptionOverride(trimmed)) {
       markRecentChatStepOverride(incomingChatId);
     }
 
-    if (
-      lowerTrimmed.startsWith('/toto') ||
-      lowerTrimmed === 'toto' ||
-      lowerTrimmed.startsWith('/step') ||
-      lowerTrimmed === 'step' ||
-      lowerTrimmed.startsWith('/next') ||
-      lowerTrimmed.startsWith('/check') ||
-      lowerTrimmed.startsWith('/result')
-    ) {
+    const supportedCommands = new Set([
+      '/menu',
+      '/start',
+      '/latest',
+      '/check',
+      '/toto_check',
+      '/result',
+      '/budget',
+      '/stats',
+      '/help',
+      '/toto',
+      'toto',
+      '/step',
+      'step',
+      '/next',
+      '/toto_next',
+      '/toto_reset',
+    ]);
+
+    if (supportedCommands.has(baseCmd)) {
       if (options?.dryRun) {
         return { handled: true, action: 'command', sourceEvent };
       }
