@@ -1886,19 +1886,7 @@ export function formatLatestSavedTotoMessage(entryOverride?: TotoHistoryEntry | 
       ? `${modeCfg.shortTitle} (งวด № ${latest.drawNumber})`
       : latest.drawLabel || modeCfg.shortTitle;
 
-    const riskBanner = latest.isHighRiskRound
-      ? `⚠️ <b>งวดความเสี่ยงสูง (High Risk)</b> • โอกาสเข้า 9+ คู่ ~<b>${latest.unionMinPrizeProbPct.toFixed(1)}%</b>`
-      : `🛡️ <b>งวดมาตรฐาน (Standard)</b> • โอกาสเข้า 9+ คู่ ~<b>${latest.unionMinPrizeProbPct.toFixed(1)}%</b>`;
-
-    const quickSlipLines = (latest.sets || []).map((s) => {
-      const tag = s.setNumber === 1 ? '⭐ แกนหลัก' : `เกาะกลุ่ม ${Math.round(s.coreAgreementPct || 0)}%`;
-      const hitCount =
-        latest.settledMatchCount > 0
-          ? latest.matches.filter((m, idx) => latest.actualResults?.[m.index] === s.picks?.[idx]).length
-          : 0;
-      const hitTag = latest.settledMatchCount > 0 ? ` | เข้า ${hitCount}/${latest.settledMatchCount}` : '';
-      return `<code>ชุด ${String(s.setNumber).padStart(2, '0')}</code>: <code>${esc(s.codeString)}</code> (${tag}${hitTag})`;
-    });
+    const isSkipRound = latest.isHighRiskRound || latest.unionMinPrizeProbPct < 45;
 
     const bankerSet = new Set(latest.bankerIndices || []);
     const bankerLines = latest.matches
@@ -1912,6 +1900,49 @@ export function formatLatestSavedTotoMessage(entryOverride?: TotoHistoryEntry | 
         const pick = latest.sets?.[0]?.picks?.[idx] || m.recommendedSingle;
         return `• คู่ ${String(m.index).padStart(2, '0')}: ${esc(pair)} → <b>[${pick}]</b>`;
       });
+
+    if (isSkipRound) {
+      const skipLines: string[] = [
+        `🚫 <b>SKIP (งดเล่นทุกกรณี — งบ 0 ฿)</b>`,
+        `📉 โอกาสติดรางวัล ≥${latest.minPrizeHits || 9} คู่จาก Monte Carlo เพียง <b>${latest.unionMinPrizeProbPct.toFixed(1)}%</b> (&lt; 45.0%)`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `📋 <b>งวดล่าสุด: ${esc(drawTitle)}</b>`,
+        ...(latest.closesAtThai
+          ? [`⏰ ปิดรับแทง: ${esc(latest.closesAtThai)}${latest.jackpotThb ? ` • แจ็คพอต ${esc(latest.jackpotThb)}` : ''}`]
+          : []),
+        `💰 งบประมาณงวดนี้: <b>0 ฿ (งดเล่นทุกกรณี — Paper Trade)</b>`,
+        ``,
+        `🎲 <b>สรุปค่า Monte Carlo:</b>`,
+        `  • โอกาสติดรางวัล ≥${latest.minPrizeHits || 9}/${latest.matchCount} คู่: <b>${latest.unionMinPrizeProbPct.toFixed(1)}%</b>`,
+        `  • โอกาสลุ้นระดับสูง ≥${latest.mode === 'FREE_TOTO_12' ? 10 : 11}/${latest.matchCount} คู่: <b>${latest.unionMidTierProbPct.toFixed(1)}%</b>`,
+      ];
+
+      if (bankerLines.length > 0) {
+        skipLines.push(``, `🔒 <b>ตัวยืนหลัก (Strict League Bankers):</b>`, ...bankerLines);
+      }
+      if (latest.settledMatchCount > 0) {
+        skipLines.push(
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `🏁 <b>ผลตรวจ Paper Trade ล่าสุด:</b> แข่งจบ ${latest.settledMatchCount}/${latest.matchCount} คู่ • ชุดที่ 01 เข้า <b>${latest.coreSetHits}/${latest.matchCount} คู่</b>`
+        );
+      }
+      skipLines.push(
+        ``,
+        `📝 <b>บันทึกข้อมูลชุดที่ 01 เป็น Paper Trade สำหรับตรวจสถิติหลังจบเกมเรียบร้อยแล้ว</b>`,
+        `🕒 <i>บันทึกเมื่อ ${esc(latest.createdAtThai)} • พิมพ์ /check เพื่อตรวจสถิติหลังจบเกม</i>`
+      );
+      return { html: skipLines.join('\n'), mode: latest.mode, hasData: true };
+    }
+
+    const quickSlipLines = (latest.sets || []).map((s) => {
+      const tag = s.setNumber === 1 ? '⭐ แกนหลัก' : `เกาะกลุ่ม ${Math.round(s.coreAgreementPct || 0)}%`;
+      const hitCount =
+        latest.settledMatchCount > 0
+          ? latest.matches.filter((m, idx) => latest.actualResults?.[m.index] === s.picks?.[idx]).length
+          : 0;
+      const hitTag = latest.settledMatchCount > 0 ? ` | เข้า ${hitCount}/${latest.settledMatchCount}` : '';
+      return `<code>ชุด ${String(s.setNumber).padStart(2, '0')}</code>: <code>${esc(s.codeString)}</code> (${tag}${hitTag})`;
+    });
 
     const coreSet = new Set(latest.coreIndices || []);
     const coreNonBankerLines = latest.matches
@@ -1928,12 +1959,16 @@ export function formatLatestSavedTotoMessage(entryOverride?: TotoHistoryEntry | 
       });
 
     const lines: string[] = [
-      `📋 <b>โพยงวดล่าสุด: ${esc(drawTitle)}</b>`,
-      ...(latest.closesAtThai ? [`⏰ ปิดรับแทง: ${esc(latest.closesAtThai)}${latest.jackpotThb ? ` • แจ็คพอต ${esc(latest.jackpotThb)}` : ''}`] : []),
-      riskBanner,
+      `✅ <b>GO SIGNAL — ผ่านเกณฑ์ลงทุน (${latest.unionMinPrizeProbPct.toFixed(1)}% ≥ 45.0%)</b>`,
       `━━━━━━━━━━━━━━━━━━━━`,
       `⚡ <b>สรุปรหัสกดโพยด่วน (${latest.setCount} ชุด • ${latest.matchCount} คู่):</b>`,
       ...(quickSlipLines.length > 0 ? quickSlipLines : [`<i>ไม่พบรหัสชุดโพยในบันทึกงวดนี้</i>`]),
+      `━━━━━━━━━━━━━━━━━━━━`,
+      `📋 <b>โพยงวดล่าสุด: ${esc(drawTitle)}</b>`,
+      ...(latest.closesAtThai ? [`⏰ ปิดรับแทง: ${esc(latest.closesAtThai)}${latest.jackpotThb ? ` • แจ็คพอต ${esc(latest.jackpotThb)}` : ''}`] : []),
+      ...(latest.totalCost > 0
+        ? [`💰 แผนงบประมาณ: <b>${latest.setCount} ชุด × ${latest.stakePerSet} ฿ = ${latest.totalCost.toLocaleString()} ฿</b>`]
+        : []),
     ];
 
     if (bankerLines.length > 0) {

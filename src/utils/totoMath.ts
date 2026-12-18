@@ -1512,13 +1512,13 @@ export function buildReducedSystemPlan(params: {
         )
       : 100;
 
-  // Smart Skip Threshold (< 45% Monte Carlo chance of hitting 9+ matches)
+  // Strict Skip Rule (< 45.0% Monte Carlo chance of hitting 9+ matches -> 0 THB Paper Trade only)
   const isHighRiskRound = unionMinPrizeProbPct < SMART_SKIP_THRESHOLD_PCT;
   const smartSkipWarningThai = isHighRiskRound
-    ? '⚠️ งวดความเสี่ยงสูง (ไม่แนะนำให้ลงเต็มงบ)'
+    ? '🚫 SKIP (งดเล่นทุกกรณี — งบ 0 ฿)'
     : null;
   const smartSkipAdviceThai = isHighRiskRound
-    ? `โอกาสติดรางวัล ≥${minPrizeK} คู่จาก Monte Carlo เพียง ${unionMinPrizeProbPct.toFixed(1)}% (ต่ำกว่าเกณฑ์ ${SMART_SKIP_THRESHOLD_PCT}%) — แนะนำให้ลดงบเหลือเพียง 1 ชุด (กดเฉพาะชุดที่ 01 แกนหลัก) เพื่อรักษาทุน!`
+    ? `โอกาสติดรางวัล ≥${minPrizeK} คู่จาก Monte Carlo เพียง ${unionMinPrizeProbPct.toFixed(1)}% (ต่ำกว่าเกณฑ์ 45.0%) — งดเล่นทุกกรณี (งบ 0 ฿) บันทึกข้อมูลชุดที่ 01 เป็น Paper Trade สำหรับตรวจสถิติหลังจบเกมเรียบร้อยแล้ว`
     : null;
 
   return {
@@ -1973,17 +1973,20 @@ export function formatTotoTicketText(params: {
       return `${String(idx + 1).padStart(2, '0')}. ${esc(pairNameFull(m))} → ${code(pickStr)} (${covPct}%)${tag}`;
     });
 
-    // 4. Smart Skip Threshold check (< 45% Monte Carlo chance of hitting >= 9 matches)
+    // 4. Strict Skip Rule (< 45.0% Monte Carlo chance of hitting >= 9 matches -> SKIP, 0 THB, Paper Trade only)
     const effectiveMinPrizePct = reducedPlan ? reducedPlan.unionMinPrizeProbPct : dist.minPrizeProbPct;
-    const isHighRiskRound = effectiveMinPrizePct < SMART_SKIP_THRESHOLD_PCT;
-    const smartSkipTopBlock = isHighRiskRound
+    const isSkipRound = effectiveMinPrizePct < SMART_SKIP_THRESHOLD_PCT;
+    const statusTopBlock = isSkipRound
       ? [
-          `⚠️ ${b('งวดความเสี่ยงสูง (ไม่แนะนำให้ลงเต็มงบ)')}`,
-          `📉 โอกาสติดรางวัล ≥${dist.minPrizeHits} คู่จาก Monte Carlo เพียง ${b(`${effectiveMinPrizePct.toFixed(1)}%`)} (${esc(`< ${SMART_SKIP_THRESHOLD_PCT}%`)})`,
-          `💡 แนะนำให้ลดงบเหลือเพียง ${b('1 ชุด')} (กดเฉพาะชุดที่ 01 แกนหลัก) เพื่อรักษาทุน!`,
+          `🚫 ${b('SKIP (งดเล่นทุกกรณี — งบ 0 ฿)')}`,
+          `📉 โอกาสติดรางวัล ≥${dist.minPrizeHits} คู่จาก Monte Carlo เพียง ${b(`${effectiveMinPrizePct.toFixed(1)}%`)} (${esc('< 45.0%')})`,
+          `📝 บันทึกข้อมูลชุดที่ 01 เป็น Paper Trade สำหรับตรวจสถิติหลังจบเกมเรียบร้อยแล้ว`,
           `━━━━━━━━━━━━━━━━━━━━`,
         ]
-      : [];
+      : [
+          `✅ ${b(`GO SIGNAL — ผ่านเกณฑ์ลงทุน (${effectiveMinPrizePct.toFixed(1)}% ≥ 45.0%)`)}`,
+          `━━━━━━━━━━━━━━━━━━━━`,
+        ];
 
     // 5. Monte Carlo Win Probability & Core-Heavy Wheeling block
     const midK = mode === 'FREE_TOTO_12' ? 10 : 11;
@@ -2009,7 +2012,37 @@ export function formatTotoTicketText(params: {
         ? `🚫 ตัดออกจากตัวยืน (Strict Filter): ข้อ ${excludedBankers.map((m) => `${String(m.index).padStart(2, '0')}(${esc(m.isHockeyPeriod ? 'ฮอกกี้ P1–P3' : 'บอลถ้วย')})`).join(', ')}`
         : null;
 
-    // 6. Quick-Tap Slip Format (สรุปรหัสกดโพยด่วน) — placed at the VERY TOP (right after risk banner) for instant mobile copy-tap
+    const drawMetaParts: string[] = [];
+    if (drawNumber) drawMetaParts.push(`งวด ${b(esc(`№ ${drawNumber}`))}`);
+    if (jackpotThb) drawMetaParts.push(`แจ็กพอต ${b(esc(jackpotThb))}`);
+    if (closesAtThai) drawMetaParts.push(`ปิดรับ ${b(esc(closesAtThai))}`);
+
+    // SKIP ROUND (< 45.0%): Hide Quick-Tap Slips & full budget plan completely; show ONLY Monte Carlo, Strict Bankers, and Paper Trade notice
+    if (isSkipRound) {
+      return [
+        ...statusTopBlock,
+        ...(reminderHeadline ? [`⏰ ${b(esc(reminderHeadline))}`, ``] : []),
+        `🎯 ${b(`[ScorePulse TOTO v3.1] ${esc(cfg.shortTitle)}`)}`,
+        ...(drawMetaParts.length > 0 ? [`📅 ${drawMetaParts.join(' • ')}`] : []),
+        `💰 งบประมาณงวดนี้: ${b('0 ฿ (งดเล่นทุกกรณี — Paper Trade)')}`,
+        ``,
+        ...mcBlock,
+        ...(bankerLines.length > 0
+          ? [
+              ``,
+              `🔒 ${b(`ตัวยืนหลักฟุตบอลลีกเท่านั้น (${bankerLines.length} Strict Bankers):`)}`,
+              ...bankerLines,
+              ...(excludedBankerLine ? [excludedBankerLine] : []),
+            ]
+          : excludedBankerLine
+          ? [``, excludedBankerLine]
+          : []),
+        ``,
+        `📝 ${b('บันทึกข้อมูลชุดที่ 01 เป็น Paper Trade สำหรับตรวจสถิติหลังจบเกมเรียบร้อยแล้ว')}`,
+      ].join('\n');
+    }
+
+    // 6. GO SIGNAL (>= 45.0%): Show Quick-Tap Slip Format (สรุปรหัสกดโพยด่วน) at the VERY TOP + full budget plan!
     const drawNumTag = drawNumber ? ` งวด ${esc(`№ ${drawNumber}`)}` : '';
     const quickTapLines: string[] = reducedPlan
       ? [
@@ -2031,19 +2064,14 @@ export function formatTotoTicketText(params: {
           `━━━━━━━━━━━━━━━━━━━━`,
         ];
 
-    const drawMetaParts: string[] = [];
-    if (drawNumber) drawMetaParts.push(`งวด ${b(esc(`№ ${drawNumber}`))}`);
-    if (jackpotThb) drawMetaParts.push(`แจ็กพอต ${b(esc(jackpotThb))}`);
-    if (closesAtThai) drawMetaParts.push(`ปิดรับ ${b(esc(closesAtThai))}`);
-
     const costLine = reducedPlan
-      ? `💰 แผนลดรูป: ${b(`${reducedPlan.setCount} ชุด × ${reducedPlan.stakePerSet} ฿ = ${reducedPlan.totalCost.toLocaleString()} ฿`)}${isHighRiskRound && reducedPlan.setCount > 1 ? ` (แนะนำลดเหลือ 1 ชุด = ${reducedPlan.stakePerSet} ฿)` : ''}`
+      ? `💰 แผนลดรูป: ${b(`${reducedPlan.setCount} ชุด × ${reducedPlan.stakePerSet} ฿ = ${reducedPlan.totalCost.toLocaleString()} ฿`)}`
       : mode === 'FREE_TOTO_12'
       ? `💰 โพยฟรี 1xTOTO (12 คู่ • 1 หน้าต่อคู่ • เสมอ ${dist.drawPickCount} คู่)`
       : `💰 งบโพยหลัก: ${b(`${dist.combinations} ชุด × ${stakePerCombo} ฿ = ${totalCost.toLocaleString()} ฿`)} (เสมอ ${dist.drawPickCount} คู่)`;
 
     return [
-      ...smartSkipTopBlock,
+      ...statusTopBlock,
       ...quickTapLines,
       ...(reminderHeadline ? [`⏰ ${b(esc(reminderHeadline))}`, ``] : []),
       `🎯 ${b(`[ScorePulse TOTO v3.1] ${esc(cfg.shortTitle)}`)}`,

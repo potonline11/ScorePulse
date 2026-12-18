@@ -2115,34 +2115,24 @@ export const Toto1xBetView: React.FC = () => {
       {/* Ready-to-Bet Core-Heavy Reduced System Sets Panel (1 / 8 / 12 / 16 Sets — Strict League Bankers + Core 9 >=75% + Smart Skip) */}
       {!isLoading && reducedPlan && reducedPlan.sets.length > 0 && (
         <section className="rounded-xl bg-[#0f172a] border border-slate-800 overflow-hidden">
-          {/* Smart Skip High-Risk Banner when Monte Carlo 9+ < 45% */}
+          {/* Strict Skip Banner when Monte Carlo 9+ < 45.0% (0 THB Paper Trade only) */}
           {reducedPlan.isHighRiskRound && (
-            <div className="px-4 py-3 bg-amber-950/50 border-b border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="px-4 py-3 bg-rose-950/60 border-b border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                 <div className="space-y-0.5 text-xs">
-                  <div className="font-bold text-amber-300">
-                    {reducedPlan.smartSkipWarningThai || '⚠️ งวดความเสี่ยงสูง (ไม่แนะนำให้ลงเต็มงบ)'}
+                  <div className="font-bold text-rose-300">
+                    {reducedPlan.smartSkipWarningThai || '🚫 SKIP (งดเล่นทุกกรณี — งบ 0 ฿)'}
                   </div>
-                  <p className="text-amber-100/90">
+                  <p className="text-rose-100/90">
                     {reducedPlan.smartSkipAdviceThai ||
-                      `โอกาสติดรางวัล ${distStats.minPrizeHits}+ คู่จาก Monte Carlo อยู่ที่ ${reducedPlan.unionMinPrizeProbPct.toFixed(1)}% (ต่ำกว่าเกณฑ์ ${reducedPlan.smartSkipThresholdPct}%) แนะนำให้ลดงบเหลือ 1 ชุด`}
+                      `โอกาสติดรางวัล ${distStats.minPrizeHits}+ คู่จาก Monte Carlo เพียง ${reducedPlan.unionMinPrizeProbPct.toFixed(1)}% (ต่ำกว่าเกณฑ์ 45.0%) — งดเล่นทุกกรณี (งบ 0 ฿) บันทึกข้อมูลชุดที่ 01 เป็น Paper Trade สำหรับตรวจสถิติหลังจบเกมเรียบร้อยแล้ว`}
                   </p>
                 </div>
               </div>
-              {cfg.allowMultiCoverage && reducedSetCount !== 1 && (
-                <button
-                  onClick={() => {
-                    soundManager.playTap();
-                    setReducedSetCount(1);
-                    setMaxCombinations(1);
-                    applyOptimization(rawMatches, mode, strategy, 1, drawQuotaEnabled);
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold shrink-0 cursor-pointer whitespace-nowrap"
-                >
-                  ลดงบเหลือ 1 ชุดทันที
-                </button>
-              )}
+              <span className="px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-bold shrink-0 whitespace-nowrap">
+                งบ 0 ฿ • Paper Trade
+              </span>
             </div>
           )}
 
@@ -2723,9 +2713,9 @@ export const Toto1xBetView: React.FC = () => {
             </p>
           </div>
           <div className="space-y-1">
-            <div className="font-semibold text-slate-200">3. Smart Skip (&lt;45%) &amp; Quick-Tap Slip</div>
+            <div className="font-semibold text-slate-200">3. Strict Skip (&lt;45.0%) &amp; Go Signal (&ge;45.0%)</div>
             <p>
-              หาก Monte Carlo 9+ ต่ำกว่า 45% ระบบขึ้นเตือนงวดความเสี่ยงสูงด้านบนสุด พร้อมวางสรุปรหัสกดโพยด่วน (1-1-1-X-...) ไว้ด้านบนสุดต่อจากป้ายเตือนให้แตะคัดลอกแทงบนมือถือทันที
+              หาก Monte Carlo 9+ ต่ำกว่า 45.0% ระบบสั่ง 🚫 SKIP งดเล่นทุกกรณี (งบ 0 ฿) ซ่อนรหัสกดโพยด่วนและบันทึกชุดที่ 01 เป็น Paper Trade ส่วนงวดที่ &ge;45.0% จะแสดงรหัสกดโพยด่วนและแผนงบประมาณเต็มรูปแบบทันที
             </p>
           </div>
           <div className="space-y-1">
