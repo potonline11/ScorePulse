@@ -235,6 +235,11 @@ export interface TelegramWebhookStatusInfo {
   maxConnections?: number;
   allowedUpdates?: string[];
   hasSecretToken: boolean;
+  ipAddress?: string;
+  hasCustomCertificate?: boolean;
+  albumStorageMode?: 'vercel-kv' | 'tmp-cache';
+  supportsChannelPost?: boolean;
+  checkedAt?: string;
   error?: string;
 }
 
@@ -248,6 +253,9 @@ export async function getTelegramWebhookInfo(
     ? `${expectedBaseOrigin.replace(/\/+$/, '')}/api/telegram/webhook`
     : undefined;
 
+  const albumStorageMode = getAlbumStorageMode();
+  const checkedAt = new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' });
+
   if (!token) {
     return {
       ok: false,
@@ -258,6 +266,9 @@ export async function getTelegramWebhookInfo(
       matchesCurrentDomain: false,
       pendingUpdateCount: 0,
       hasSecretToken: false,
+      albumStorageMode,
+      supportsChannelPost: true,
+      checkedAt,
       error: 'ยังไม่ได้ตั้งค่า Telegram Bot Token',
     };
   }
@@ -277,6 +288,9 @@ export async function getTelegramWebhookInfo(
         matchesCurrentDomain: false,
         pendingUpdateCount: 0,
         hasSecretToken: false,
+        albumStorageMode,
+        supportsChannelPost: true,
+        checkedAt,
         error: data?.description || `Telegram API error (HTTP ${res.status})`,
       };
     }
@@ -292,6 +306,13 @@ export async function getTelegramWebhookInfo(
       typeof r.last_error_date === 'number' && r.last_error_date > 0
         ? new Date(r.last_error_date * 1000).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })
         : undefined;
+
+    const allowedUpdates: string[] | undefined = Array.isArray(r.allowed_updates)
+      ? r.allowed_updates.map((x: unknown) => String(x))
+      : undefined;
+    // Per Telegram Bot API: when allowed_updates is omitted/empty, Telegram sends default updates including message & channel_post
+    const supportsChannelPost =
+      !allowedUpdates || allowedUpdates.length === 0 || allowedUpdates.includes('channel_post');
 
     const st = loadInboxState();
     if (st.webhookUrl !== webhookUrl) {
@@ -312,8 +333,13 @@ export async function getTelegramWebhookInfo(
       lastErrorDate,
       lastErrorMessage: r.last_error_message ? String(r.last_error_message) : undefined,
       maxConnections: Number(r.max_connections) || undefined,
-      allowedUpdates: Array.isArray(r.allowed_updates) ? r.allowed_updates : undefined,
+      allowedUpdates,
       hasSecretToken: Boolean(st.webhookSecretEnforced || process.env.TELEGRAM_WEBHOOK_SECRET),
+      ipAddress: r.ip_address ? String(r.ip_address) : undefined,
+      hasCustomCertificate: Boolean(r.has_custom_certificate),
+      albumStorageMode,
+      supportsChannelPost,
+      checkedAt,
     };
   } catch (err: any) {
     return {
@@ -325,6 +351,9 @@ export async function getTelegramWebhookInfo(
       matchesCurrentDomain: false,
       pendingUpdateCount: 0,
       hasSecretToken: false,
+      albumStorageMode,
+      supportsChannelPost: true,
+      checkedAt,
       error: err?.message || 'ไม่สามารถตรวจสอบสถานะ Webhook จาก Telegram ได้',
     };
   }
@@ -541,12 +570,20 @@ async function downloadTelegramFileAsBase64(
   }
 }
 
+export interface AlbumPhotoEntry {
+  fileId: string;
+  mimeType: string;
+  caption?: string;
+  messageId?: number;
+  addedAt: number;
+}
+
 interface PendingPhotoBatch {
   batchKey: string;
   chatId: string;
   botToken: string;
   mediaGroupId?: string;
-  items: Array<{ fileId: string; mimeType: string; caption?: string }>;
+  items: AlbumPhotoEntry[];
   ackSent: boolean;
   ackMessageId?: number | null;
   timer: ReturnType<typeof setTimeout>;
@@ -555,6 +592,243 @@ interface PendingPhotoBatch {
 }
 
 const pendingBatches = new Map<string, PendingPhotoBatch>();
+
+// ============================================================================
+// Stateless Album Aggregation Store for Vercel Serverless (Vercel KV / Upstash REST + /tmp Atomic Lock + Memory Cache)
+// Collects concurrent media_group_id photo webhooks, elects ONE leader atomically, waits 2.5s, and scans all together.
+// ============================================================================
+
+const ALBUM_CACHE_DIR = path.join(RUNTIME_DATA_DIR, '.telegram-albums');
+const ALBUM_TTL_SEC = 180;
+const albumMemoryItems = new Map<string, AlbumPhotoEntry[]>();
+const albumMemoryLeaders = new Set<string>();
+
+function getKvRestConfig(): { url: string; token: string } | null {
+  const url = String(process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+  const token = String(process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+  if (!url || !token) return null;
+  return { url, token };
+}
+
+export function getAlbumStorageMode(): 'vercel-kv' | 'tmp-cache' {
+  return getKvRestConfig() ? 'vercel-kv' : 'tmp-cache';
+}
+
+async function runKvCommand(args: Array<string | number>): Promise<any> {
+  const cfg = getKvRestConfig();
+  if (!cfg) return null;
+  try {
+    const res = await fetch(cfg.url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(args),
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    const data: any = await res.json();
+    return data?.result ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function ensureAlbumCacheDir(): void {
+  try {
+    if (!fs.existsSync(ALBUM_CACHE_DIR)) {
+      fs.mkdirSync(ALBUM_CACHE_DIR, { recursive: true });
+    }
+  } catch {
+    // non-fatal
+  }
+}
+
+function safeAlbumFilePrefix(chatId: string, mediaGroupId: string): string {
+  const raw = `${chatId}_${mediaGroupId}`;
+  return raw.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 120);
+}
+
+function albumItemsFilePath(chatId: string, mediaGroupId: string): string {
+  return path.join(ALBUM_CACHE_DIR, `${safeAlbumFilePrefix(chatId, mediaGroupId)}.items.json`);
+}
+
+function albumLeaderLockPath(chatId: string, mediaGroupId: string): string {
+  return path.join(ALBUM_CACHE_DIR, `${safeAlbumFilePrefix(chatId, mediaGroupId)}.leader.lock`);
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+}
+
+function mergeAndSortAlbumEntries(lists: AlbumPhotoEntry[][]): AlbumPhotoEntry[] {
+  const byFileId = new Map<string, AlbumPhotoEntry>();
+  for (const list of lists) {
+    for (const item of list) {
+      if (!item?.fileId) continue;
+      if (!byFileId.has(item.fileId)) {
+        byFileId.set(item.fileId, item);
+      }
+    }
+  }
+  return Array.from(byFileId.values())
+    .sort((a, b) => {
+      const ma = typeof a.messageId === 'number' ? a.messageId : Number.MAX_SAFE_INTEGER;
+      const mb = typeof b.messageId === 'number' ? b.messageId : Number.MAX_SAFE_INTEGER;
+      if (ma !== mb) return ma - mb;
+      return (a.addedAt || 0) - (b.addedAt || 0);
+    })
+    .slice(0, MAX_BATCH_IMAGES);
+}
+
+async function appendStatelessAlbumItem(
+  chatId: string,
+  mediaGroupId: string,
+  entry: AlbumPhotoEntry,
+  persistDisk = true
+): Promise<AlbumPhotoEntry[]> {
+  const memKey = `${chatId}:mg:${mediaGroupId}`;
+  const currentMem = albumMemoryItems.get(memKey) || [];
+  const mergedMem = mergeAndSortAlbumEntries([currentMem, [entry]]);
+  albumMemoryItems.set(memKey, mergedMem);
+
+  if (getKvRestConfig()) {
+    const kvKey = `sp:album:items:${memKey}`;
+    await runKvCommand(['RPUSH', kvKey, JSON.stringify(entry)]);
+    await runKvCommand(['EXPIRE', kvKey, ALBUM_TTL_SEC]);
+  }
+
+  if (persistDisk) {
+    try {
+      ensureAlbumCacheDir();
+      const filePath = albumItemsFilePath(chatId, mediaGroupId);
+      let existingDisk: AlbumPhotoEntry[] = [];
+      if (fs.existsSync(filePath)) {
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+        if (Array.isArray(parsed)) existingDisk = parsed;
+      }
+      const mergedDisk = mergeAndSortAlbumEntries([existingDisk, mergedMem]);
+      fs.writeFileSync(filePath, JSON.stringify(mergedDisk), 'utf-8');
+      albumMemoryItems.set(memKey, mergedDisk);
+      return mergedDisk;
+    } catch {
+      // non-fatal; memory / KV still has the entry
+    }
+  }
+
+  return mergedMem;
+}
+
+async function claimStatelessAlbumLeader(
+  chatId: string,
+  mediaGroupId: string,
+  persistDisk = true
+): Promise<boolean> {
+  const memKey = `${chatId}:mg:${mediaGroupId}`;
+
+  // 1. If Vercel KV / Upstash Redis is configured, use atomic SET NX across ALL Serverless containers!
+  if (getKvRestConfig()) {
+    const kvLockKey = `sp:album:leader:${memKey}`;
+    const res = await runKvCommand(['SET', kvLockKey, '1', 'NX', 'EX', ALBUM_TTL_SEC]);
+    const won = res === 'OK';
+    if (won) albumMemoryLeaders.add(memKey);
+    return won;
+  }
+
+  // 2. Same-process atomic check
+  if (albumMemoryLeaders.has(memKey)) {
+    return false;
+  }
+
+  // 3. Cross-process POSIX atomic O_EXCL lock in /tmp (works on warm Vercel containers & local Node)
+  if (persistDisk) {
+    try {
+      ensureAlbumCacheDir();
+      const lockPath = albumLeaderLockPath(chatId, mediaGroupId);
+      const fd = fs.openSync(lockPath, 'wx');
+      fs.writeSync(fd, String(Date.now()));
+      fs.closeSync(fd);
+      albumMemoryLeaders.add(memKey);
+      return true;
+    } catch (err: any) {
+      if (err?.code === 'EEXIST') {
+        // Stale lock guard (> 3 minutes old)
+        try {
+          const lockPath = albumLeaderLockPath(chatId, mediaGroupId);
+          const stat = fs.statSync(lockPath);
+          if (Date.now() - stat.mtimeMs > ALBUM_TTL_SEC * 1000) {
+            fs.unlinkSync(lockPath);
+            const fd = fs.openSync(lockPath, 'wx');
+            fs.writeSync(fd, String(Date.now()));
+            fs.closeSync(fd);
+            albumMemoryLeaders.add(memKey);
+            return true;
+          }
+        } catch {
+          // another request holds the lock
+        }
+        return false;
+      }
+      // Filesystem error (e.g. read-only): fall back to in-memory leader claim
+    }
+  }
+
+  albumMemoryLeaders.add(memKey);
+  return true;
+}
+
+async function readStatelessAlbumItems(chatId: string, mediaGroupId: string): Promise<AlbumPhotoEntry[]> {
+  const memKey = `${chatId}:mg:${mediaGroupId}`;
+  const lists: AlbumPhotoEntry[][] = [albumMemoryItems.get(memKey) || []];
+
+  if (getKvRestConfig()) {
+    const kvKey = `sp:album:items:${memKey}`;
+    const rawItems = await runKvCommand(['LRANGE', kvKey, 0, -1]);
+    if (Array.isArray(rawItems)) {
+      const parsedKv: AlbumPhotoEntry[] = [];
+      for (const raw of rawItems) {
+        try {
+          const obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          if (obj?.fileId) parsedKv.push(obj);
+        } catch {
+          // ignore bad entry
+        }
+      }
+      lists.push(parsedKv);
+    }
+  }
+
+  try {
+    const filePath = albumItemsFilePath(chatId, mediaGroupId);
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+      if (Array.isArray(parsed)) lists.push(parsed);
+    }
+  } catch {
+    // ignore
+  }
+
+  return mergeAndSortAlbumEntries(lists);
+}
+
+async function cleanupStatelessAlbum(chatId: string, mediaGroupId: string): Promise<void> {
+  const memKey = `${chatId}:mg:${mediaGroupId}`;
+  albumMemoryItems.delete(memKey);
+  albumMemoryLeaders.delete(memKey);
+
+  if (getKvRestConfig()) {
+    await runKvCommand(['DEL', `sp:album:items:${memKey}`, `sp:album:leader:${memKey}`]);
+  }
+
+  for (const fp of [albumItemsFilePath(chatId, mediaGroupId), albumLeaderLockPath(chatId, mediaGroupId)]) {
+    try {
+      if (fs.existsSync(fp)) fs.unlinkSync(fp);
+    } catch {
+      // ignore
+    }
+  }
+}
 
 // ============================================================================
 // Persistent + In-Memory Webhook Deduplication (update_id, message_id, media_group_id)
@@ -699,29 +973,46 @@ export function clearDedupEntriesForTest(opts: {
   const state = loadDedupState();
   for (const id of opts.updateIds || []) delete state.updateIds[String(id)];
   for (const mk of opts.messageKeys || []) delete state.messageKeys[mk];
-  for (const mg of opts.mediaGroupKeys || []) delete state.mediaGroups[mg];
+  for (const mg of opts.mediaGroupKeys || []) {
+    delete state.mediaGroups[mg];
+    const [chatId, ...rest] = mg.split(':');
+    const mgId = rest.join(':');
+    if (chatId && mgId) {
+      const memKey = `${chatId}:mg:${mgId}`;
+      albumMemoryItems.delete(memKey);
+      albumMemoryLeaders.delete(memKey);
+      for (const fp of [albumItemsFilePath(chatId, mgId), albumLeaderLockPath(chatId, mgId)]) {
+        try {
+          if (fs.existsSync(fp)) fs.unlinkSync(fp);
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
   saveDedupState(state);
 }
 
-async function flushPhotoBatch(batchKey: string): Promise<void> {
-  const batch = pendingBatches.get(batchKey);
-  if (!batch) return;
-  pendingBatches.delete(batchKey);
-
-  const { chatId, botToken, mediaGroupId, items, ackMessageId, resolveCompletion } = batch;
-  if (items.length === 0) {
-    resolveCompletion();
-    return;
-  }
+async function processCollectedPhotoItems(params: {
+  botToken: string;
+  chatId: string;
+  mediaGroupId?: string;
+  items: AlbumPhotoEntry[];
+  ackMessageId?: number | null;
+}): Promise<void> {
+  const { botToken, chatId, mediaGroupId, items, ackMessageId } = params;
+  if (items.length === 0) return;
 
   // Lock this media_group_id immediately BEFORE async work so webhook retries can NEVER double-reply
   if (mediaGroupId) {
     const existingStatus = getMediaGroupDedupStatus(chatId, mediaGroupId);
     if (existingStatus === 'PROCESSING' || existingStatus === 'DONE') {
-      resolveCompletion();
       return;
     }
     setMediaGroupDedupStatus(chatId, mediaGroupId, 'PROCESSING', true);
+    if (getKvRestConfig()) {
+      await runKvCommand(['SET', `sp:album:status:${chatId}:${mediaGroupId}`, 'PROCESSING', 'EX', 3600]);
+    }
   }
 
   try {
@@ -735,7 +1026,6 @@ async function flushPhotoBatch(batchKey: string): Promise<void> {
 
     if (downloaded.length === 0) {
       if (ackMessageId) await deleteTelegramMessageSilent(botToken, chatId, ackMessageId);
-      resolveCompletion();
       return;
     }
 
@@ -758,7 +1048,6 @@ async function flushPhotoBatch(batchKey: string): Promise<void> {
     // Silently remove the temporary ack message for non-1xBet photos (memes, personal pics) so zero group spam!
     if (!scanRes.isTotoScreenshot) {
       if (ackMessageId) await deleteTelegramMessageSilent(botToken, chatId, ackMessageId);
-      resolveCompletion();
       return;
     }
 
@@ -779,7 +1068,6 @@ async function flushPhotoBatch(batchKey: string): Promise<void> {
         lastScanAt: new Date().toISOString(),
         lastStatus: `${MIXED_DRAW_WARNING_TEXT}${scanRes.mixedDrawReason ? ` (${scanRes.mixedDrawReason})` : ''}`,
       });
-      resolveCompletion();
       return;
     }
 
@@ -827,7 +1115,6 @@ async function flushPhotoBatch(batchKey: string): Promise<void> {
     const replyHtml = formatTelegramTotoScanReply(scanRes);
     if (!replyHtml) {
       if (ackMessageId) await deleteTelegramMessageSilent(botToken, chatId, ackMessageId);
-      resolveCompletion();
       return;
     }
 
@@ -872,45 +1159,79 @@ async function flushPhotoBatch(batchKey: string): Promise<void> {
   } finally {
     if (mediaGroupId) {
       setMediaGroupDedupStatus(chatId, mediaGroupId, 'DONE', true);
+      if (getKvRestConfig()) {
+        await runKvCommand(['SET', `sp:album:status:${chatId}:${mediaGroupId}`, 'DONE', 'EX', 3600]);
+      }
+      await cleanupStatelessAlbum(chatId, mediaGroupId);
     }
-    resolveCompletion();
   }
 }
 
-function enqueuePhotoForChat(params: {
+async function flushPhotoBatch(batchKey: string): Promise<void> {
+  const batch = pendingBatches.get(batchKey);
+  if (!batch) return;
+  pendingBatches.delete(batchKey);
+
+  try {
+    await processCollectedPhotoItems({
+      botToken: batch.botToken,
+      chatId: batch.chatId,
+      mediaGroupId: batch.mediaGroupId,
+      items: batch.items,
+      ackMessageId: batch.ackMessageId,
+    });
+  } finally {
+    batch.resolveCompletion();
+  }
+}
+
+function enqueueSinglePhotoForChat(params: {
   botToken: string;
   chatId: string;
   fileId: string;
   mimeType: string;
   caption?: string;
-  mediaGroupId?: string;
+  messageId?: number;
   skipInstantAck?: boolean;
+  immediateProcess?: boolean;
+  onProcessBatch?: (items: AlbumPhotoEntry[], meta: { chatId: string; mediaGroupId?: string; sourceEvent: string }) => Promise<void> | void;
+  sourceEvent: string;
 }): { batchKey: string; isLeader: boolean; duplicated: boolean; completionPromise: Promise<void> } {
-  const { botToken, chatId, fileId, mimeType, caption, mediaGroupId, skipInstantAck } = params;
-  const batchKey = mediaGroupId ? `${chatId}:mg:${mediaGroupId}` : `${chatId}:single`;
+  const { botToken, chatId, fileId, mimeType, caption, messageId, skipInstantAck, immediateProcess, onProcessBatch, sourceEvent } = params;
+  const batchKey = `${chatId}:single`;
+  const entry: AlbumPhotoEntry = { fileId, mimeType, caption, messageId, addedAt: Date.now() };
 
-  // Deduplication lock: if this media_group_id is already PROCESSING or DONE, drop duplicate retries immediately!
-  if (mediaGroupId) {
-    const mgStatus = getMediaGroupDedupStatus(chatId, mediaGroupId);
-    if (mgStatus === 'PROCESSING' || mgStatus === 'DONE') {
-      return {
-        batchKey,
-        isLeader: false,
-        duplicated: true,
-        completionPromise: Promise.resolve(),
-      };
-    }
+  // On Vercel Serverless, process single photos directly in the request without relying on an unawaited setTimeout
+  if (immediateProcess) {
+    const completionPromise = (async () => {
+      let ackMsgId: number | null = null;
+      if (!skipInstantAck) {
+        ackMsgId = await sendInstantTelegramMessageWithId(botToken, chatId, INSTANT_SCAN_ACK_TEXT).catch(() => null);
+        sendTelegramChatAction(botToken, chatId, 'typing').catch(() => {});
+      }
+      if (onProcessBatch) {
+        await onProcessBatch([entry], { chatId, sourceEvent });
+        return;
+      }
+      await processCollectedPhotoItems({
+        botToken,
+        chatId,
+        items: [entry],
+        ackMessageId: ackMsgId,
+      });
+    })();
+    return { batchKey, isLeader: true, duplicated: false, completionPromise };
   }
 
   const existing = pendingBatches.get(batchKey);
   if (existing) {
     clearTimeout(existing.timer);
     if (existing.items.length < MAX_BATCH_IMAGES && !existing.items.some((i) => i.fileId === fileId)) {
-      existing.items.push({ fileId, mimeType, caption });
+      existing.items.push(entry);
     }
     existing.timer = setTimeout(() => {
       flushPhotoBatch(batchKey).catch((err) => console.error('[TelegramTotoBot] Flush error:', err));
-    }, ALBUM_DEBOUNCE_MS);
+    }, 1200);
     return { batchKey, isLeader: false, duplicated: false, completionPromise: existing.completionPromise };
   }
 
@@ -919,20 +1240,15 @@ function enqueuePhotoForChat(params: {
     resolveCompletion = resolve;
   });
 
-  if (mediaGroupId) {
-    setMediaGroupDedupStatus(chatId, mediaGroupId, 'COLLECTING', !skipInstantAck);
-  }
-
   const timer = setTimeout(() => {
     flushPhotoBatch(batchKey).catch((err) => console.error('[TelegramTotoBot] Flush error:', err));
-  }, ALBUM_DEBOUNCE_MS);
+  }, 1200);
 
   const batch: PendingPhotoBatch = {
     batchKey,
     chatId,
     botToken,
-    mediaGroupId,
-    items: [{ fileId, mimeType, caption }],
+    items: [entry],
     ackSent: false,
     ackMessageId: null,
     timer,
@@ -941,18 +1257,126 @@ function enqueuePhotoForChat(params: {
   };
   pendingBatches.set(batchKey, batch);
 
-  // Immediately send the "⏳ กำลังสแกนภาพและคำนวณสูตร ScorePulse v3.1..." acknowledgement ONCE per batch/album
   if (!skipInstantAck) {
     batch.ackSent = true;
     sendInstantTelegramMessageWithId(botToken, chatId, INSTANT_SCAN_ACK_TEXT)
       .then((msgId) => {
         batch.ackMessageId = msgId;
       })
-      .catch(() => {
-        // non-fatal
-      });
+      .catch(() => {});
     sendTelegramChatAction(botToken, chatId, 'typing').catch(() => {});
   }
+
+  return { batchKey, isLeader: true, duplicated: false, completionPromise };
+}
+
+/**
+ * Stateless Album Handler for Vercel Serverless + Local Node:
+ *   1. Stores each photo's file_id into shared temporary storage (Vercel KV / Upstash REST or /tmp + Memory Cache).
+ *   2. Elects EXACTLY ONE leader request atomically (SET NX or POSIX O_EXCL lock).
+ *   3. Leader immediately replies "⏳ กำลังสแกนภาพ...", waits 2.5s for sibling photos to arrive,
+ *      reads ALL file_ids in the media_group_id, and runs ONE combined Gemini Vision + ScorePulse v3.1 scan!
+ */
+async function enqueueStatelessAlbumPhoto(params: {
+  botToken: string;
+  chatId: string;
+  fileId: string;
+  mimeType: string;
+  caption?: string;
+  messageId?: number;
+  mediaGroupId: string;
+  skipInstantAck?: boolean;
+  albumWaitMs?: number;
+  persistDisk?: boolean;
+  sourceEvent: string;
+  onProcessBatch?: (items: AlbumPhotoEntry[], meta: { chatId: string; mediaGroupId?: string; sourceEvent: string }) => Promise<void> | void;
+}): Promise<{ batchKey: string; isLeader: boolean; duplicated: boolean; completionPromise: Promise<void> }> {
+  const {
+    botToken,
+    chatId,
+    fileId,
+    mimeType,
+    caption,
+    messageId,
+    mediaGroupId,
+    skipInstantAck,
+    albumWaitMs,
+    persistDisk = true,
+    sourceEvent,
+    onProcessBatch,
+  } = params;
+  const batchKey = `${chatId}:mg:${mediaGroupId}`;
+
+  // Check local + KV deduplication lock first
+  let mgStatus = getMediaGroupDedupStatus(chatId, mediaGroupId);
+  if (!mgStatus && getKvRestConfig()) {
+    const kvStatus = await runKvCommand(['GET', `sp:album:status:${chatId}:${mediaGroupId}`]);
+    if (kvStatus === 'PROCESSING' || kvStatus === 'DONE') {
+      mgStatus = kvStatus;
+    }
+  }
+  if (mgStatus === 'PROCESSING' || mgStatus === 'DONE') {
+    return { batchKey, isLeader: false, duplicated: true, completionPromise: Promise.resolve() };
+  }
+
+  // Always persist this photo's file_id into the shared album cache first
+  const entry: AlbumPhotoEntry = { fileId, mimeType, caption, messageId, addedAt: Date.now() };
+  await appendStatelessAlbumItem(chatId, mediaGroupId, entry, persistDisk);
+
+  // Atomic leader election: ONLY Request #1 becomes the leader; sibling requests return immediately!
+  const isLeader = await claimStatelessAlbumLeader(chatId, mediaGroupId, persistDisk);
+  if (!isLeader) {
+    return { batchKey, isLeader: false, duplicated: false, completionPromise: Promise.resolve() };
+  }
+
+  setMediaGroupDedupStatus(chatId, mediaGroupId, 'COLLECTING', persistDisk);
+
+  // Leader immediately sends "⏳ กำลังสแกนภาพ..." ONCE upon receiving photo #1
+  let ackMessageId: number | null = null;
+  if (!skipInstantAck) {
+    ackMessageId = await sendInstantTelegramMessageWithId(botToken, chatId, INSTANT_SCAN_ACK_TEXT).catch(() => null);
+    sendTelegramChatAction(botToken, chatId, 'typing').catch(() => {});
+  }
+
+  const waitDuration = typeof albumWaitMs === 'number' && albumWaitMs >= 0 ? albumWaitMs : ALBUM_DEBOUNCE_MS;
+
+  const completionPromise = (async () => {
+    try {
+      // Wait 2.5 seconds so sibling requests in the same media_group_id finish appending their file_ids
+      await sleepMs(waitDuration);
+
+      let collected = await readStatelessAlbumItems(chatId, mediaGroupId);
+
+      // Gentle grace extension: if another photo arrived in the last 350ms, wait 450ms more once
+      if (waitDuration >= 1000 && collected.length > 0) {
+        const latestTs = Math.max(...collected.map((c) => c.addedAt || 0));
+        if (Date.now() - latestTs < 350) {
+          await sleepMs(450);
+          collected = await readStatelessAlbumItems(chatId, mediaGroupId);
+        }
+      }
+
+      if (onProcessBatch) {
+        setMediaGroupDedupStatus(chatId, mediaGroupId, 'PROCESSING', persistDisk);
+        await onProcessBatch(collected, { chatId, mediaGroupId, sourceEvent });
+        setMediaGroupDedupStatus(chatId, mediaGroupId, 'DONE', persistDisk);
+        await cleanupStatelessAlbum(chatId, mediaGroupId);
+        return;
+      }
+
+      await processCollectedPhotoItems({
+        botToken,
+        chatId,
+        mediaGroupId,
+        items: collected,
+        ackMessageId,
+      });
+    } catch (err: any) {
+      console.error('[TelegramTotoBot] Stateless album leader error:', err?.message || err);
+      setMediaGroupDedupStatus(chatId, mediaGroupId, 'DONE', persistDisk);
+      await cleanupStatelessAlbum(chatId, mediaGroupId);
+    }
+  })();
 
   return { batchKey, isLeader: true, duplicated: false, completionPromise };
 }
@@ -964,6 +1388,9 @@ export function getPendingPhotoBatchSizes(): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [k, v] of pendingBatches.entries()) {
     out[k] = v.items.length;
+  }
+  for (const [k, v] of albumMemoryItems.entries()) {
+    out[k] = v.length;
   }
   return out;
 }
@@ -1153,19 +1580,29 @@ export interface HandleWebhookOptions {
   waitForCompletion?: boolean;
   /** Test-only flag to skip outbound Telegram HTTP calls when verifying batching logic */
   dryRun?: boolean;
+  /** Optional custom wait duration (ms) for media_group_id album aggregation (default 2500ms) */
+  albumWaitMs?: number;
   /** Optional test hook invoked whenever answerCallbackQuery is triggered */
   onAnswerCallbackQuery?: (callbackQueryId: string, text?: string) => Promise<boolean> | boolean;
+  /** Optional test hook invoked when an album or photo batch finishes collecting and is ready to scan */
+  onProcessBatch?: (
+    items: AlbumPhotoEntry[],
+    meta: { chatId: string; mediaGroupId?: string; sourceEvent: string }
+  ) => Promise<void> | void;
 }
 
 export interface HandleWebhookResult {
   handled: boolean;
   action: 'duplicate' | 'callback_query' | 'photo' | 'command' | 'ignored';
   batchKey?: string;
+  isLeader?: boolean;
+  sourceEvent?: 'message' | 'channel_post' | 'callback_query';
   callbackAnswered?: boolean;
 }
 
 /**
  * Processes a single Telegram Update object (used by both /api/telegram/webhook and live polling).
+ * Supports BOTH `body.message` (private DM / group / supergroup) AND `body.channel_post` (channels).
  */
 export async function handleTelegramWebhookUpdate(
   update: any,
@@ -1226,7 +1663,7 @@ export async function handleTelegramWebhookUpdate(
     const callbackAnswered = await dispatchAnswerCallback(callbackId, toastText);
 
     if (!cbChatId || !cbData) {
-      return { handled: false, action: 'ignored', callbackAnswered };
+      return { handled: false, action: 'ignored', sourceEvent: 'callback_query', callbackAnswered };
     }
 
     if (options?.dryRun) {
@@ -1234,6 +1671,7 @@ export async function handleTelegramWebhookUpdate(
       return {
         handled: isKnownAction,
         action: isKnownAction ? 'callback_query' : 'ignored',
+        sourceEvent: 'callback_query',
         callbackAnswered,
       };
     }
@@ -1243,87 +1681,125 @@ export async function handleTelegramWebhookUpdate(
         console.error('[TelegramTotoBot] Callback next error:', err?.message || err)
       );
       if (shouldAwait) await task;
-      return { handled: true, action: 'callback_query', callbackAnswered };
+      return { handled: true, action: 'callback_query', sourceEvent: 'callback_query', callbackAnswered };
     }
     if (action === 'toto_check') {
       const task = checkLatestTotoResultToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
         console.error('[TelegramTotoBot] Callback check error:', err?.message || err)
       );
       if (shouldAwait) await task;
-      return { handled: true, action: 'callback_query', callbackAnswered };
+      return { handled: true, action: 'callback_query', sourceEvent: 'callback_query', callbackAnswered };
     }
     if (action === 'toto_now') {
       const task = sendCurrentTotoSlateToChat(tg.botToken, cbChatId, parsedMode).catch((err) =>
         console.error('[TelegramTotoBot] Callback refresh error:', err?.message || err)
       );
       if (shouldAwait) await task;
-      return { handled: true, action: 'callback_query', callbackAnswered };
+      return { handled: true, action: 'callback_query', sourceEvent: 'callback_query', callbackAnswered };
     }
 
-    return { handled: false, action: 'ignored', callbackAnswered };
+    return { handled: false, action: 'ignored', sourceEvent: 'callback_query', callbackAnswered };
   }
 
-  const msg = update?.message || update?.channel_post;
-  if (!msg || !msg.chat?.id) return { handled: false, action: 'ignored' };
-  if (msg.from?.is_bot) return { handled: false, action: 'ignored' };
+  // Support BOTH body.message (private DM, group, supergroup) AND body.channel_post (channels)
+  // so photos & commands sent from ANY room where the bot is added are received and processed!
+  const sourceEvent: 'message' | 'channel_post' | null = update?.channel_post
+    ? 'channel_post'
+    : update?.message
+    ? 'message'
+    : null;
+  const msg = update?.channel_post || update?.message;
+  if (!msg || !msg.chat?.id || !sourceEvent) return { handled: false, action: 'ignored' };
+  if (msg.from?.is_bot) return { handled: false, action: 'ignored', sourceEvent };
 
   const incomingChatId = String(msg.chat.id);
-  const configuredChatId = String(tg.chatId || '').trim();
-  const isPrivateChat = msg.chat.type === 'private';
-
-  // Only process messages from the configured group OR a direct private DM to the bot
-  if (!isPrivateChat && configuredChatId && incomingChatId !== configuredChatId) {
-    return { handled: false, action: 'ignored' };
-  }
+  const incomingMessageId = typeof msg.message_id === 'number' ? msg.message_id : undefined;
 
   // Secondary message_id deduplication guard (protects against retried deliveries of the exact same message)
-  if (msg.message_id && isAndMarkMessageProcessed(incomingChatId, msg.message_id, !options?.dryRun)) {
-    return { handled: false, action: 'duplicate' };
+  if (incomingMessageId && isAndMarkMessageProcessed(incomingChatId, incomingMessageId, !options?.dryRun)) {
+    return { handled: false, action: 'duplicate', sourceEvent };
   }
 
   const mediaGroupId = msg.media_group_id ? String(msg.media_group_id) : undefined;
+
+  // Helper to route any photo or image document through stateless album aggregation (media_group_id) or single-photo flow
+  const handleIncomingImage = async (fileId: string, mimeType: string): Promise<HandleWebhookResult> => {
+    const caption = typeof msg.caption === 'string' ? msg.caption : undefined;
+
+    if (mediaGroupId) {
+      const enqueued = await enqueueStatelessAlbumPhoto({
+        botToken: tg.botToken,
+        chatId: incomingChatId,
+        fileId,
+        mimeType,
+        caption,
+        messageId: incomingMessageId,
+        mediaGroupId,
+        skipInstantAck: options?.dryRun,
+        albumWaitMs: options?.albumWaitMs,
+        persistDisk: !options?.dryRun || Boolean(options?.onProcessBatch),
+        sourceEvent,
+        onProcessBatch: options?.onProcessBatch,
+      });
+      if (enqueued.duplicated) {
+        return {
+          handled: false,
+          action: 'duplicate',
+          batchKey: enqueued.batchKey,
+          isLeader: false,
+          sourceEvent,
+        };
+      }
+      if (enqueued.isLeader && (shouldAwait || Boolean(options?.onProcessBatch))) {
+        await enqueued.completionPromise;
+      }
+      return {
+        handled: true,
+        action: 'photo',
+        batchKey: enqueued.batchKey,
+        isLeader: enqueued.isLeader,
+        sourceEvent,
+      };
+    }
+
+    const enqueued = enqueueSinglePhotoForChat({
+      botToken: tg.botToken,
+      chatId: incomingChatId,
+      fileId,
+      mimeType,
+      caption,
+      messageId: incomingMessageId,
+      skipInstantAck: options?.dryRun,
+      immediateProcess: shouldAwait || Boolean(options?.onProcessBatch),
+      onProcessBatch: options?.onProcessBatch,
+      sourceEvent,
+    });
+    if (enqueued.duplicated) {
+      return { handled: false, action: 'duplicate', batchKey: enqueued.batchKey, isLeader: false, sourceEvent };
+    }
+    if (enqueued.isLeader && (shouldAwait || Boolean(options?.onProcessBatch))) {
+      await enqueued.completionPromise;
+    }
+    return {
+      handled: true,
+      action: 'photo',
+      batchKey: enqueued.batchKey,
+      isLeader: enqueued.isLeader,
+      sourceEvent,
+    };
+  };
 
   // 2. Photo message (single photo OR multi-photo album via media_group_id -> pick largest resolution)
   if (Array.isArray(msg.photo) && msg.photo.length > 0) {
     const largest = msg.photo[msg.photo.length - 1];
     if (largest?.file_id) {
-      const enqueued = enqueuePhotoForChat({
-        botToken: tg.botToken,
-        chatId: incomingChatId,
-        fileId: String(largest.file_id),
-        mimeType: 'image/jpeg',
-        caption: typeof msg.caption === 'string' ? msg.caption : undefined,
-        mediaGroupId,
-        skipInstantAck: options?.dryRun,
-      });
-      if (enqueued.duplicated) {
-        return { handled: false, action: 'duplicate', batchKey: enqueued.batchKey };
-      }
-      if (shouldAwait && enqueued.isLeader && !options?.dryRun) {
-        await enqueued.completionPromise;
-      }
-      return { handled: true, action: 'photo', batchKey: enqueued.batchKey };
+      return handleIncomingImage(String(largest.file_id), 'image/jpeg');
     }
   }
 
   // 3. Uncompressed image sent as document/file (also supports media_group_id albums)
   if (msg.document?.file_id && String(msg.document?.mime_type || '').startsWith('image/')) {
-    const enqueued = enqueuePhotoForChat({
-      botToken: tg.botToken,
-      chatId: incomingChatId,
-      fileId: String(msg.document.file_id),
-      mimeType: String(msg.document.mime_type || 'image/jpeg'),
-      caption: typeof msg.caption === 'string' ? msg.caption : undefined,
-      mediaGroupId,
-      skipInstantAck: options?.dryRun,
-    });
-    if (enqueued.duplicated) {
-      return { handled: false, action: 'duplicate', batchKey: enqueued.batchKey };
-    }
-    if (shouldAwait && enqueued.isLeader && !options?.dryRun) {
-      await enqueued.completionPromise;
-    }
-    return { handled: true, action: 'photo', batchKey: enqueued.batchKey };
+    return handleIncomingImage(String(msg.document.file_id), String(msg.document.mime_type || 'image/jpeg'));
   }
 
   // 4. Text commands (/toto, /next, /toto_next, /check, /toto_check, /result, /toto_reset)
@@ -1336,17 +1812,17 @@ export async function handleTelegramWebhookUpdate(
       trimmed.startsWith('/result')
     ) {
       if (options?.dryRun) {
-        return { handled: true, action: 'command' };
+        return { handled: true, action: 'command', sourceEvent };
       }
       const task = handleTextCommand(tg.botToken, incomingChatId, trimmed).catch((err) =>
         console.error('[TelegramTotoBot] Command error:', err?.message || err)
       );
       if (shouldAwait) await task;
-      return { handled: true, action: 'command' };
+      return { handled: true, action: 'command', sourceEvent };
     }
   }
 
-  return { handled: false, action: 'ignored' };
+  return { handled: false, action: 'ignored', sourceEvent };
 }
 
 let isPolling = false;

@@ -967,6 +967,29 @@ export function createApiApp() {
     }
   });
 
+  app.post('/api/telegram/webhook/status', async (req: Request, res: Response) => {
+    try {
+      const rawToken = req.body?.botToken ? sanitizeTelegramToken(req.body.botToken) : undefined;
+      const expectedOrigin =
+        typeof req.body?.baseUrl === 'string' && req.body.baseUrl.trim()
+          ? req.body.baseUrl.trim()
+          : resolveRequestPublicOrigin(req);
+      const status = await getTelegramWebhookInfo(rawToken || undefined, expectedOrigin);
+      res.json({ success: status.ok, ...status });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        ok: false,
+        configured: false,
+        connected: false,
+        webhookUrl: '',
+        pendingUpdateCount: 0,
+        hasSecretToken: false,
+        error: err?.message || 'ไม่สามารถตรวจสอบสถานะ Webhook ได้',
+      });
+    }
+  });
+
   app.post('/api/telegram/webhook/setup', async (req: Request, res: Response) => {
     try {
       const current = loadTelegramConfig();
@@ -1025,6 +1048,8 @@ export function createApiApp() {
         ok: true,
         handled: result.handled,
         action: result.action,
+        ...(result.sourceEvent ? { sourceEvent: result.sourceEvent } : {}),
+        ...(typeof result.isLeader === 'boolean' ? { isLeader: result.isLeader } : {}),
         ...(typeof result.callbackAnswered === 'boolean' ? { callbackAnswered: result.callbackAnswered } : {}),
       });
     } catch (err: any) {

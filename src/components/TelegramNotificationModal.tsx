@@ -105,7 +105,14 @@ interface TelegramWebhookStatus {
   pendingUpdateCount: number;
   lastErrorDate?: string;
   lastErrorMessage?: string;
+  maxConnections?: number;
+  allowedUpdates?: string[];
   hasSecretToken: boolean;
+  ipAddress?: string;
+  hasCustomCertificate?: boolean;
+  albumStorageMode?: 'vercel-kv' | 'tmp-cache';
+  supportsChannelPost?: boolean;
+  checkedAt?: string;
   error?: string;
 }
 
@@ -256,12 +263,17 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
         if (tgPrevData.htmlMessage) setLiveTelegramPreviewHtml(tgPrevData.htmlMessage);
       }
 
-      // Also refresh live Telegram Two-Way Webhook status
+      // Also refresh live Telegram Two-Way Webhook status (getWebhookInfo)
       try {
         const targetOrigin = (webhookDomain || origin || '').trim();
-        const whRes = await fetch(
-          `/api/telegram/webhook/status${targetOrigin ? `?baseUrl=${encodeURIComponent(targetOrigin)}` : ''}`
-        );
+        const whRes = await fetch('/api/telegram/webhook/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            botToken: loadedTgCfg?.botToken ? cleanTelegramTokenInput(loadedTgCfg.botToken) : undefined,
+            baseUrl: targetOrigin || undefined,
+          }),
+        });
         if (whRes.ok) {
           const whData = await parseJsonSafe(whRes);
           setWebhookStatus(whData);
@@ -587,13 +599,46 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
   const handleRefreshWebhookStatus = async () => {
     soundManager.playTap();
     setIsLoadingWebhook(true);
+    setTestResult(null);
     try {
+      const cleanedToken = cleanTelegramTokenInput(tgConfig.botToken);
       const targetOrigin = (webhookDomain || origin || '').trim();
-      const res = await fetch(
-        `/api/telegram/webhook/status${targetOrigin ? `?baseUrl=${encodeURIComponent(targetOrigin)}` : ''}`
-      );
+      const res = await fetch('/api/telegram/webhook/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          botToken: cleanedToken || undefined,
+          baseUrl: targetOrigin || undefined,
+        }),
+      });
       const data = await parseJsonSafe(res);
       setWebhookStatus(data);
+      if (!data.ok) {
+        setTestResult({
+          success: false,
+          message: `ตรวจสอบ getWebhookInfo ไม่สำเร็จ: ${data.error || 'ไม่พบ Bot Token'}`,
+        });
+      } else if (data.lastErrorMessage) {
+        setTestResult({
+          success: false,
+          message: `พบ Error ค้างอยู่ใน Telegram Webhook: ${data.lastErrorMessage}`,
+        });
+      } else if (!data.connected) {
+        setTestResult({
+          success: false,
+          message: 'Telegram ยังไม่ได้ผูก Webhook URL — กดปุ่ม "เชื่อมต่อ Webhook อัตโนมัติ" ด้านล่างเพื่อเชื่อมต่อครับ',
+        });
+      } else if (!data.matchesCurrentDomain && data.expectedWebhookUrl) {
+        setTestResult({
+          success: false,
+          message: `Telegram ผูกอยู่กับโดเมนอื่น (${data.webhookUrl}) ไม่ตรงกับแอปปัจจุบัน — แนะนำกดเชื่อมต่อใหม่ครับ`,
+        });
+      } else {
+        setTestResult({
+          success: true,
+          message: `Webhook ปกติดี! ผูกอยู่กับ ${data.webhookUrl} (ไม่มี Error ค้างอยู่ • คิวค้าง ${data.pendingUpdateCount})`,
+        });
+      }
     } catch (err: any) {
       setTestResult({
         success: false,
@@ -1056,7 +1101,7 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
                 </div>
 
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  ส่งรูปหน้าจอ TOTO เดี่ยวหรือหลายรูปเป็นอัลบั้มเข้าแชท Telegram บอทจะตอบกลับทันทีและสแกนวิเคราะห์ด้วย Gemini Vision + Monte Carlo v3.1 พร้อมรองรับปุ่ม <span className="text-slate-200 font-semibold">โหลดข้อมูลรอบต่อไป</span> และ <span className="text-slate-200 font-semibold">ตรวจผลงวดล่าสุด</span> โดยไม่ต้องเปิดเว็บ
+                  รองรับทั้ง <span className="text-slate-200 font-semibold">แชทส่วนตัว / กลุ่ม (message)</span> และ <span className="text-slate-200 font-semibold">ช่อง Channel (channel_post)</span> ส่งรูปหน้าจอ TOTO เดี่ยวหรือหลายรูปเป็นอัลบั้ม บอทจะตอบกลับทันทีและรวมรูปอัลบั้มสแกนด้วย Gemini Vision + Monte Carlo v3.1 พร้อมรองรับปุ่มคำสั่งในแชท
                 </p>
 
                 <div className="space-y-1">
@@ -1072,28 +1117,72 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
                   />
                 </div>
 
-                {webhookStatus?.connected && (
-                  <div className="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1 text-[11px]">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-slate-400">URL ที่เชื่อมต่อกับ Telegram ปัจจุบัน:</span>
-                      <span className="font-mono text-emerald-300 break-all">{webhookStatus.webhookUrl}</span>
-                    </div>
-                    <div className="flex items-center gap-3 text-[10px] text-slate-400 flex-wrap">
-                      <span>
-                        คิวค้าง (Pending): <strong className="text-slate-200 font-mono">{webhookStatus.pendingUpdateCount}</strong>
-                      </span>
-                      {webhookStatus.hasSecretToken && (
-                        <span className="text-emerald-400 flex items-center gap-1">
-                          <ShieldCheck className="w-3 h-3" />
-                          <span>ยืนยัน Secret Token แล้ว</span>
+                {webhookStatus && (
+                  <div className="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1.5 text-[11px]">
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <span className="text-slate-400 shrink-0">URL ที่ Telegram ผูกอยู่ (getWebhookInfo):</span>
+                      {webhookStatus.connected ? (
+                        <span
+                          className={`font-mono break-all ${
+                            webhookStatus.matchesCurrentDomain ? 'text-emerald-300' : 'text-amber-300'
+                          }`}
+                        >
+                          {webhookStatus.webhookUrl}
+                        </span>
+                      ) : (
+                        <span className="font-semibold text-rose-300">
+                          {webhookStatus.error || 'ยังไม่ได้ผูก URL กับ Telegram (URL ว่าง)'}
                         </span>
                       )}
                     </div>
-                    {webhookStatus.lastErrorMessage && (
-                      <div className="text-[10px] text-amber-300 break-words pt-0.5">
-                        แจ้งเตือนล่าสุดจาก Telegram ({webhookStatus.lastErrorDate || '-'}): {webhookStatus.lastErrorMessage}
+
+                    <div className="flex items-center gap-x-3 gap-y-1 text-[10px] text-slate-400 flex-wrap">
+                      <span>
+                        คิวค้าง (Pending):{' '}
+                        <strong className="text-slate-200 font-mono">{webhookStatus.pendingUpdateCount}</strong>
+                      </span>
+                      <span>
+                        รองรับห้อง:{' '}
+                        <strong className={webhookStatus.supportsChannelPost === false ? 'text-amber-300' : 'text-emerald-300'}>
+                          {webhookStatus.supportsChannelPost === false
+                            ? 'ขาด channel_post (กดเชื่อมต่อใหม่)'
+                            : 'message + channel_post + ปุ่ม'}
+                        </strong>
+                      </span>
+                      {webhookStatus.albumStorageMode && (
+                        <span>
+                          แคชอัลบั้ม:{' '}
+                          <strong className="text-sky-300 font-mono">
+                            {webhookStatus.albumStorageMode === 'vercel-kv' ? 'Vercel KV' : 'Tmp/Memory Cache'}
+                          </strong>
+                        </span>
+                      )}
+                      {webhookStatus.hasSecretToken && (
+                        <span className="text-emerald-400 flex items-center gap-1">
+                          <ShieldCheck className="w-3 h-3" />
+                          <span>Secret Token</span>
+                        </span>
+                      )}
+                      {webhookStatus.ipAddress && (
+                        <span>
+                          IP: <strong className="text-slate-300 font-mono">{webhookStatus.ipAddress}</strong>
+                        </span>
+                      )}
+                    </div>
+
+                    {webhookStatus.lastErrorMessage ? (
+                      <div className="p-2 rounded-lg bg-amber-950/50 border border-amber-500/40 text-[10px] text-amber-200 break-words">
+                        <strong>Error ค้างจาก Telegram ({webhookStatus.lastErrorDate || '-'}):</strong>{' '}
+                        {webhookStatus.lastErrorMessage}
                       </div>
-                    )}
+                    ) : webhookStatus.ok ? (
+                      <div className="text-[10px] text-emerald-400 flex items-center justify-between gap-2 flex-wrap">
+                        <span>✅ ไม่มี Error ค้างอยู่ในฝั่ง Telegram</span>
+                        {webhookStatus.checkedAt && (
+                          <span className="text-slate-500">เช็กล่าสุด: {webhookStatus.checkedAt}</span>
+                        )}
+                      </div>
+                    ) : null}
                   </div>
                 )}
 
@@ -1101,10 +1190,21 @@ export const TelegramNotificationModal: React.FC<TelegramNotificationModalProps>
                   <button
                     onClick={handleConnectWebhookAuto}
                     disabled={isSettingUpWebhook || !tgConfig.botToken || !webhookDomain}
-                    className="flex-1 min-w-[200px] px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-40 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md shadow-emerald-500/20"
+                    className="flex-1 min-w-[180px] px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-40 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md shadow-emerald-500/20"
                   >
                     <Link2 className={`w-3.5 h-3.5 ${isSettingUpWebhook ? 'animate-spin' : ''}`} />
                     <span>{isSettingUpWebhook ? 'กำลังเชื่อมต่อ Webhook...' : 'เชื่อมต่อ Webhook อัตโนมัติ'}</span>
+                  </button>
+
+                  <button
+                    onClick={handleRefreshWebhookStatus}
+                    disabled={isLoadingWebhook || !tgConfig.botToken}
+                    className="px-3.5 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-40 text-sky-300 border border-sky-500/40 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoadingWebhook ? 'animate-spin' : ''}`} />
+                    <span>
+                      {isLoadingWebhook ? 'กำลังตรวจสอบ...' : 'ตรวจสอบสถานะ Webhook (getWebhookInfo)'}
+                    </span>
                   </button>
 
                   {webhookStatus?.connected && (
