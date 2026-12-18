@@ -1388,7 +1388,7 @@ export async function scanAndSaveTotoScreenshots(params: {
   const forceTotoMode = Boolean(params.forceTotoMode);
 
   const imageParts = (params.images || [])
-    .slice(0, 6)
+    .slice(0, 10)
     .filter((img) => img && typeof img.data === 'string' && img.data.length > 100)
     .map((img) => {
       const base64 = img.data.includes(',') ? img.data.split(',')[1] : img.data;
@@ -1404,10 +1404,11 @@ export async function scanAndSaveTotoScreenshots(params: {
     throw new Error('ไฟล์ภาพไม่ถูกต้อง กรุณาส่งรูปภาพหน้าจอ 1xBet TOTO');
   }
 
-  const promptText = `You are inspecting image(s) sent by a user to detect and extract a 1xBet TOTO coupon screen (Football 0/14, TOTO-15 0/15, or 1xTOTO Free 0/12, in Thai or English).
-${forceTotoMode ? 'IMPORTANT USER OVERRIDE: The user explicitly tagged this image with "toto" / "/toto". Treat any visible football match list / 1X2 pool cards as a 1xBet TOTO coupon (set is1xBetTotoScreenshot: true if football fixtures are visible, even if the top TOTO header is cropped out).' : ''}
+  const promptText = `You are inspecting ${imageParts.length} image(s) sent together by a user representing a 1xBet TOTO coupon screen (Football 0/14, TOTO-15 0/15, or 1xTOTO Free 0/12, in Thai or English).
+CRITICAL MULTI-IMAGE INSTRUCTION: You received ${imageParts.length} screenshot(s) scrolled top-to-bottom of the SAME TOTO coupon. You MUST inspect EVERY SINGLE ONE of the ${imageParts.length} attached images from Image #1 through Image #${imageParts.length} and extract EVERY visible match card (#1 through #14 or #15) across ALL images. DO NOT stop after Image #1 or only extract the first 3 matches!
+${forceTotoMode ? 'IMPORTANT TOTO-FIRST MODE: Treat any visible football match list / 1X2 pool cards as a 1xBet TOTO coupon (set is1xBetTotoScreenshot: true whenever football matches are visible across the screenshots, even if the top TOTO header is cropped out).' : ''}
 First determine:
-- is1xBetTotoScreenshot: TRUE if at least one image shows a 1xBet TOTO coupon list with numbered match cards (1..15), "TOTO" header, "0/14" / "0/15" / "0/12" counter, draw number "№", or 1 / X / 2 percentage pool buttons${forceTotoMode ? ' (or football fixtures explicitly tagged with toto by the user)' : ''}. Set FALSE for random photos, memes, chat screenshots, bank slips, or regular Asian Handicap / Over-Under betting tables.
+- is1xBetTotoScreenshot: TRUE if at least one image shows a 1xBet TOTO coupon list with numbered match cards (1..15), "TOTO" header, "0/14" / "0/15" / "0/12" counter, draw number "№", or 1 / X / 2 percentage pool buttons${forceTotoMode ? ' (or visible football fixtures in TOTO-First mode)' : ''}. Set FALSE only for completely non-sports random photos (memes, food, bank receipts, selfies).
 CRITICAL MIXED-DRAW CHECK (inspect EVERY attached image individually before merging):
 - perImageMeta: for EACH attached image (1-indexed), record { imageIndex, drawNumber (digits after "№" if visible on that image, else ""), totalMatches (14 if "0/14", 15 if "0/15", 12 if "0/12", else 0) }.
 - detectedDrawNumbers: array of ALL distinct draw numbers ("№") visible across all attached images (e.g. ["1170"] if all same, or ["1170", "1171"] if mixed!).
@@ -1856,19 +1857,17 @@ export function detectTotoTextPatternSignals(snippets: string[] = []): {
 }
 
 /**
- * Deterministic 2-Mode Router combining Caption Override + Visual & Text Pattern TOTO Detection:
- *   1. Caption Override: "toto" / "/toto" -> ScorePulse TOTO v3.1; "step" / "/step" -> 2-Strategy Step/Single
- *   2. TOTO Visual & Text Pattern Check BEFORE 2-Strategy:
- *      - Any TOTO header/counter marker (TOTO, แจ็คพอต, พูลจาก, เลขงวด №, เลือกแล้ว: 0/14 / 0/15) -> TOTO v3.1
- *      - OR 1 X 2 buttons with 3 percentages (e.g. 51% 25% 24%) AND NO Asian Handicap / Over-Under -> TOTO v3.1
- *   3. Otherwise if Asian Handicap / Over-Under odds table -> 2-Strategy Step/Single
- *   4. Otherwise -> OTHER
+ * TOTO-First 2-Mode Router:
+ *   1. Explicit TOTO Caption Override ("toto" / "/toto") -> ScorePulse TOTO v3.1
+ *   2. Explicit Step / 2-Strategy Caption ("step" / "/step" / "2กลยุทธ์" / "2 กลยุทธ์" / "สเต็ป" / "บอลเต็ง") -> 2-Strategy Step/Single
+ *   3. DEFAULT (TOTO FIRST): ALL other incoming photos immediately go directly to ScorePulse TOTO v3.1
+ *      without waiting on complex pre-classification so TOTO 14/15 coupons NEVER get diverted to 2-Strategy mode!
  */
 export function resolveImageRouteDecision(params: {
   caption?: string;
   classification?: Partial<TelegramImageClassification> | null;
 }): TelegramImageRouteDecision {
-  // 1A. Explicit TOTO Caption Override ("toto" / "/toto")
+  // 1. Explicit TOTO Caption Override ("toto" / "/toto")
   if (hasTotoCaptionOverride(params.caption)) {
     return {
       mode: 'TOTO',
@@ -1877,77 +1876,20 @@ export function resolveImageRouteDecision(params: {
     };
   }
 
-  // 1B. Explicit Step/2-Strategy Caption Override ("step" / "/step")
+  // 2. Explicit Step / 2-Strategy Caption Override ("step" / "2กลยุทธ์" / "สเต็ป")
   if (hasStepCaptionOverride(params.caption)) {
     return {
       mode: 'STEP_SINGLE',
       overrideApplied: true,
-      reason: 'บังคับโหมดวิเคราะห์ 2 กลยุทธ์ (บอลเต็ง/สเต็ป) จากคำสั่ง Caption (step)',
+      reason: 'เข้าโหมดวิเคราะห์ 2 กลยุทธ์ (บอลเต็ง/สเต็ป) ตามคำสั่ง Caption (step / 2กลยุทธ์)',
     };
   }
 
-  const cls = params.classification;
-  if (!cls) {
-    return {
-      mode: 'OTHER',
-      overrideApplied: false,
-      reason: 'ไม่สามารถจำแนกประเภทภาพได้',
-    };
-  }
-
-  // Only scan verbatim text snippets from the image (never cls.reasonThai, which may say "ไม่ใช่โพย TOTO")
-  const textScan = detectTotoTextPatternSignals(
-    Array.isArray(cls.detectedTextSnippets) ? cls.detectedTextSnippets : []
-  );
-
-  // 2A. Strong TOTO Header / Counter / Draw Markers (TOTO, แจ็คพอต, พูลจาก, เลขงวด №, เลือกแล้ว: 0/14 / 0/15)
-  const strongTotoSignals: string[] = [];
-  if (cls.hasTotoKeyword) strongTotoSignals.push('พบคำว่า TOTO / แจ็คพอต / พูลจาก');
-  if (cls.hasMatchCounter) strongTotoSignals.push('พบตัวนับ เลือกแล้ว: 0/14 หรือ 0/15');
-  if (cls.hasDrawNumberSymbol) strongTotoSignals.push('พบเลขงวด №');
-  if (textScan.matchedHeaderOrCounter) {
-    for (const lbl of textScan.matchedLabels) {
-      if (lbl !== 'ตัวเลขเปอร์เซ็นต์ 3 ค่าบนปุ่ม 1 X 2' && !strongTotoSignals.includes(lbl)) {
-        strongTotoSignals.push(lbl);
-      }
-    }
-  }
-
-  if (strongTotoSignals.length > 0) {
-    return {
-      mode: 'TOTO',
-      overrideApplied: false,
-      reason: `ตรวจพบโครงสร้างโพย TOTO (${strongTotoSignals.join(', ')})`,
-    };
-  }
-
-  // 2B. 1 X 2 Pool Buttons with 3 percentages (e.g. 51% 25% 24%) WITHOUT Asian Handicap / Over-Under odds
-  const hasThreePct1X2Pool = Boolean(cls.hasPool1X2Grid || textScan.matchedThreePctPattern);
-  const hasHdpOrOu = Boolean(cls.hasHandicapOrOverUnder);
-  if ((hasThreePct1X2Pool && !hasHdpOrOu) || cls.detectedMode === 'TOTO') {
-    return {
-      mode: 'TOTO',
-      overrideApplied: false,
-      reason:
-        hasThreePct1X2Pool && !hasHdpOrOu
-          ? 'ตรวจพบปุ่มตัวเลือก 1 X 2 ที่มีตัวเลขเปอร์เซ็นต์ 3 ค่าโดยไม่มีราคาแฮนดิแคป/สูงต่ำ (โหมด TOTO v3.1)'
-          : cls.reasonThai || 'ตรวจพบคูปอง TOTO',
-    };
-  }
-
-  // 3. Regular Asian Handicap / Over-Under Odds Table -> 2-Strategy Step/Single
-  if (cls.detectedMode === 'STEP_SINGLE' || hasHdpOrOu) {
-    return {
-      mode: 'STEP_SINGLE',
-      overrideApplied: false,
-      reason: cls.reasonThai || 'ตรวจพบตารางราคาต่อรองแฮนดิแคป/สูงต่ำ (โหมดวิเคราะห์ 2 กลยุทธ์)',
-    };
-  }
-
+  // 3. TOTO FIRST DEFAULT: Route directly to ScorePulse TOTO v3.1 immediately
   return {
-    mode: 'OTHER',
+    mode: 'TOTO',
     overrideApplied: false,
-    reason: cls.reasonThai || 'ไม่ใช่ภาพคูปอง TOTO หรือตารางราคาบอล',
+    reason: 'โหมดหลัก ScorePulse TOTO v3.1 (TOTO First — ใช้โหมด TOTO ทันทีเมื่อส่งรูปภาพ)',
   };
 }
 

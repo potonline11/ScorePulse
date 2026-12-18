@@ -54,9 +54,10 @@ import {
   type TotoMode,
 } from '../src/utils/totoMath.js';
 
-export const INSTANT_SCAN_ACK_TEXT = '⏳ กำลังสแกนภาพและคำนวณสูตร ScorePulse v3.1...';
-const ALBUM_DEBOUNCE_MS = 2500;
-const MAX_BATCH_IMAGES = 6;
+export const INSTANT_SCAN_ACK_TEXT = '⏳ [v3.1] กำลังรวมภาพและคำนวณโพย TOTO...';
+export const INSTANT_STEP_ACK_TEXT = '⏳ กำลังวิเคราะห์บอลเต็ง / สเต็ป (โหมด 2 กลยุทธ์)...';
+const ALBUM_DEBOUNCE_MS = 3000;
+const MAX_BATCH_IMAGES = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB safety cap per image
 
 export function buildTotoTelegramKeyboard(mode: TotoMode = 'TOTO_FOOTBALL_14') {
@@ -304,8 +305,13 @@ export async function getTelegramWebhookInfo(
     const r = data.result;
     const webhookUrl = String(r.url || '').trim();
     const connected = Boolean(webhookUrl);
+    const normalizedUrl = webhookUrl.replace(/\/+$/, '');
+    const normalizedOrigin = expectedBaseOrigin ? expectedBaseOrigin.replace(/\/+$/, '') : '';
     const matchesCurrentDomain = Boolean(
-      connected && expectedWebhookUrl && webhookUrl.replace(/\/+$/, '') === expectedWebhookUrl.replace(/\/+$/, '')
+      connected &&
+        normalizedOrigin &&
+        (normalizedUrl === `${normalizedOrigin}/api/telegram/webhook` ||
+          normalizedUrl === `${normalizedOrigin}/api/telegram-webhook`)
     );
 
     const lastErrorDate =
@@ -660,6 +666,26 @@ function albumItemsFilePath(chatId: string, mediaGroupId: string): string {
   return path.join(ALBUM_CACHE_DIR, `${safeAlbumFilePrefix(chatId, mediaGroupId)}.items.json`);
 }
 
+function albumPerItemFilePath(chatId: string, mediaGroupId: string, entry: AlbumPhotoEntry): string {
+  const prefix = safeAlbumFilePrefix(chatId, mediaGroupId);
+  const msgPart = typeof entry.messageId === 'number' ? String(entry.messageId) : '0';
+  const hash = crypto.createHash('sha1').update(entry.fileId).digest('hex').slice(0, 12);
+  return path.join(ALBUM_CACHE_DIR, `${prefix}__item__${msgPart}__${hash}.json`);
+}
+
+function listAlbumPerItemFiles(chatId: string, mediaGroupId: string): string[] {
+  try {
+    if (!fs.existsSync(ALBUM_CACHE_DIR)) return [];
+    const prefix = `${safeAlbumFilePrefix(chatId, mediaGroupId)}__item__`;
+    return fs
+      .readdirSync(ALBUM_CACHE_DIR)
+      .filter((name) => name.startsWith(prefix) && name.endsWith('.json'))
+      .map((name) => path.join(ALBUM_CACHE_DIR, name));
+  } catch {
+    return [];
+  }
+}
+
 function albumLeaderLockPath(chatId: string, mediaGroupId: string): string {
   return path.join(ALBUM_CACHE_DIR, `${safeAlbumFilePrefix(chatId, mediaGroupId)}.leader.lock`);
 }
@@ -705,19 +731,12 @@ async function appendStatelessAlbumItem(
     await runKvCommand(['EXPIRE', kvKey, ALBUM_TTL_SEC]);
   }
 
+  // Write ONE atomic file per photo (zero read-modify-write races when 5+ photos hit concurrently!)
   if (persistDisk) {
     try {
       ensureAlbumCacheDir();
-      const filePath = albumItemsFilePath(chatId, mediaGroupId);
-      let existingDisk: AlbumPhotoEntry[] = [];
-      if (fs.existsSync(filePath)) {
-        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-        if (Array.isArray(parsed)) existingDisk = parsed;
-      }
-      const mergedDisk = mergeAndSortAlbumEntries([existingDisk, mergedMem]);
-      fs.writeFileSync(filePath, JSON.stringify(mergedDisk), 'utf-8');
-      albumMemoryItems.set(memKey, mergedDisk);
-      return mergedDisk;
+      const itemFile = albumPerItemFilePath(chatId, mediaGroupId, entry);
+      fs.writeFileSync(itemFile, JSON.stringify(entry), 'utf-8');
     } catch {
       // non-fatal; memory / KV still has the entry
     }
@@ -805,10 +824,23 @@ async function readStatelessAlbumItems(chatId: string, mediaGroupId: string): Pr
     }
   }
 
+  // Read all per-photo atomic files (plus legacy single .items.json if present)
   try {
-    const filePath = albumItemsFilePath(chatId, mediaGroupId);
-    if (fs.existsSync(filePath)) {
-      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    const perItemFiles = listAlbumPerItemFiles(chatId, mediaGroupId);
+    const diskItems: AlbumPhotoEntry[] = [];
+    for (const fp of perItemFiles) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(fp, 'utf-8'));
+        if (parsed?.fileId) diskItems.push(parsed);
+      } catch {
+        // ignore partial/corrupt entry
+      }
+    }
+    if (diskItems.length > 0) lists.push(diskItems);
+
+    const legacyPath = albumItemsFilePath(chatId, mediaGroupId);
+    if (fs.existsSync(legacyPath)) {
+      const parsed = JSON.parse(fs.readFileSync(legacyPath, 'utf-8'));
       if (Array.isArray(parsed)) lists.push(parsed);
     }
   } catch {
@@ -827,7 +859,12 @@ async function cleanupStatelessAlbum(chatId: string, mediaGroupId: string): Prom
     await runKvCommand(['DEL', `sp:album:items:${memKey}`, `sp:album:leader:${memKey}`]);
   }
 
-  for (const fp of [albumItemsFilePath(chatId, mediaGroupId), albumLeaderLockPath(chatId, mediaGroupId)]) {
+  const filesToDelete = [
+    ...listAlbumPerItemFiles(chatId, mediaGroupId),
+    albumItemsFilePath(chatId, mediaGroupId),
+    albumLeaderLockPath(chatId, mediaGroupId),
+  ];
+  for (const fp of filesToDelete) {
     try {
       if (fs.existsSync(fp)) fs.unlinkSync(fp);
     } catch {
@@ -987,7 +1024,12 @@ export function clearDedupEntriesForTest(opts: {
       const memKey = `${chatId}:mg:${mgId}`;
       albumMemoryItems.delete(memKey);
       albumMemoryLeaders.delete(memKey);
-      for (const fp of [albumItemsFilePath(chatId, mgId), albumLeaderLockPath(chatId, mgId)]) {
+      const filesToClean = [
+        ...listAlbumPerItemFiles(chatId, mgId),
+        albumItemsFilePath(chatId, mgId),
+        albumLeaderLockPath(chatId, mgId),
+      ];
+      for (const fp of filesToClean) {
         try {
           if (fs.existsSync(fp)) fs.unlinkSync(fp);
         } catch {
@@ -1024,11 +1066,14 @@ async function processCollectedPhotoItems(params: {
   try {
     await sendTelegramChatAction(botToken, chatId, 'typing');
 
-    const downloaded: TotoScreenshotInput[] = [];
-    for (const item of items.slice(0, MAX_BATCH_IMAGES)) {
-      const img = await downloadTelegramFileAsBase64(botToken, item.fileId, item.mimeType);
-      if (img) downloaded.push(img);
-    }
+    // Download ALL collected images in parallel while preserving exact sorted page order (1..N)
+    const batchItems = items.slice(0, MAX_BATCH_IMAGES);
+    const downloadedResults = await Promise.all(
+      batchItems.map((item) => downloadTelegramFileAsBase64(botToken, item.fileId, item.mimeType))
+    );
+    const downloaded: TotoScreenshotInput[] = downloadedResults.filter(
+      (img): img is TotoScreenshotInput => Boolean(img)
+    );
 
     if (downloaded.length === 0) {
       if (ackMessageId) await deleteTelegramMessageSilent(botToken, chatId, ackMessageId);
@@ -1046,32 +1091,20 @@ async function processCollectedPhotoItems(params: {
     const lowerCaptions = combinedCaptions.toLowerCase();
     const forceFresh = lowerCaptions.includes('ใหม่') || lowerCaptions.includes('reset');
 
-    // Step 1: Caption Override ("toto" / "/toto" OR "step" / "/step") + recent chat text intent (90s window)
+    // Step 1: TOTO-First Routing — ONLY divert to 2-Strategy mode when caption explicitly contains "step" or "2กลยุทธ์" (or /step intent)
     const hasDirectTotoOverride = hasTotoCaptionOverride(combinedCaptions);
     const hasDirectStepOverride = !hasDirectTotoOverride && hasStepCaptionOverride(combinedCaptions);
     const recentIntent = !hasDirectTotoOverride && !hasDirectStepOverride ? consumeRecentChatModeOverride(chatId) : null;
 
-    // Step 2: Determine analysis mode — TOTO v3.1 vs 2-Strategy Step/Single vs OTHER
-    let routeDecision = hasDirectTotoOverride
+    const routeDecision = hasDirectTotoOverride
       ? resolveImageRouteDecision({ caption: combinedCaptions })
       : hasDirectStepOverride
       ? resolveImageRouteDecision({ caption: combinedCaptions })
-      : recentIntent === 'TOTO'
-      ? resolveImageRouteDecision({ caption: '/toto' })
       : recentIntent === 'STEP_SINGLE'
       ? resolveImageRouteDecision({ caption: '/step' })
-      : resolveImageRouteDecision({
-          caption: combinedCaptions,
-          classification: await classifyTelegramFootballImages(downloaded),
-        });
+      : resolveImageRouteDecision({ caption: combinedCaptions });
 
-    // Silently remove the temporary ack message for non-football photos (memes, personal pics) so zero group spam!
-    if (routeDecision.mode === 'OTHER') {
-      if (ackMessageId) await deleteTelegramMessageSilent(botToken, chatId, ackMessageId);
-      return;
-    }
-
-    // Step 3: Step/Single Mode Fallback (Asian Handicap / Over-Under odds table -> ThaiPulse 2-Strategy Analysis)
+    // Step 2: Explicit 2-Strategy Step/Single Mode (ONLY when user wrote "step" / "2กลยุทธ์" in Caption or /step)
     if (routeDecision.mode === 'STEP_SINGLE') {
       await sendTelegramChatAction(botToken, chatId, 'typing');
       const stepRes = await analyzeStepSingleOddsScreenshots(downloaded);
@@ -1099,12 +1132,12 @@ async function processCollectedPhotoItems(params: {
       return;
     }
 
-    // Step 4: ScorePulse TOTO v3.1 Mode (Caption Override OR Auto-Detected TOTO Screenshot)
+    // Step 3: PRIMARY MODE (TOTO First) — ScorePulse TOTO v3.1 immediately scans ALL collected images (5+ pages -> 14/15 matches)
     const scanRes = await scanAndSaveTotoScreenshots({
       images: downloaded,
       defaultMode: sched.mode,
       mergeExisting: !forceFresh,
-      forceTotoMode: routeDecision.overrideApplied,
+      forceTotoMode: true,
     });
 
     if (!scanRes.isTotoScreenshot) {
@@ -1113,7 +1146,7 @@ async function processCollectedPhotoItems(params: {
         await sendTelegramMessage(
           botToken,
           chatId,
-          `⚠️ บอทไม่พบคู่แข่งขันฟุตบอลในภาพที่ส่งมาพร้อมคำว่า <code>toto</code> กรุณาส่งภาพหน้าจอคูปอง 1xBet TOTO ที่เห็นรายชื่อคู่ชัดเจนอีกครั้งครับ`
+          `⚠️ บอทไม่พบคู่แข่งขันฟุตบอลในภาพที่ส่งมา กรุณาส่งภาพหน้าจอคูปอง 1xBet TOTO ที่เห็นรายชื่อคู่ชัดเจนอีกครั้งครับ`
         );
       }
       return;
@@ -1269,12 +1302,17 @@ function enqueueSinglePhotoForChat(params: {
   const batchKey = `${chatId}:single`;
   const entry: AlbumPhotoEntry = { fileId, mimeType, caption, messageId, addedAt: Date.now() };
 
+  const ackText =
+    !hasTotoCaptionOverride(caption) && hasStepCaptionOverride(caption)
+      ? INSTANT_STEP_ACK_TEXT
+      : INSTANT_SCAN_ACK_TEXT;
+
   // On Vercel Serverless, process single photos directly in the request without relying on an unawaited setTimeout
   if (immediateProcess) {
     const completionPromise = (async () => {
       let ackMsgId: number | null = null;
       if (!skipInstantAck) {
-        ackMsgId = await sendInstantTelegramMessageWithId(botToken, chatId, INSTANT_SCAN_ACK_TEXT).catch(() => null);
+        ackMsgId = await sendInstantTelegramMessageWithId(botToken, chatId, ackText).catch(() => null);
         sendTelegramChatAction(botToken, chatId, 'typing').catch(() => {});
       }
       if (onProcessBatch) {
@@ -1327,7 +1365,7 @@ function enqueueSinglePhotoForChat(params: {
 
   if (!skipInstantAck) {
     batch.ackSent = true;
-    sendInstantTelegramMessageWithId(botToken, chatId, INSTANT_SCAN_ACK_TEXT)
+    sendInstantTelegramMessageWithId(botToken, chatId, ackText)
       .then((msgId) => {
         batch.ackMessageId = msgId;
       })
@@ -1399,10 +1437,14 @@ async function enqueueStatelessAlbumPhoto(params: {
 
   setMediaGroupDedupStatus(chatId, mediaGroupId, 'COLLECTING', persistDisk);
 
-  // Leader immediately sends "⏳ กำลังสแกนภาพ..." ONCE upon receiving photo #1
+  // Leader immediately sends "⏳ [v3.1] กำลังรวมภาพและคำนวณโพย TOTO..." ONCE upon receiving photo #1
+  const albumAckText =
+    !hasTotoCaptionOverride(caption) && hasStepCaptionOverride(caption)
+      ? INSTANT_STEP_ACK_TEXT
+      : INSTANT_SCAN_ACK_TEXT;
   let ackMessageId: number | null = null;
   if (!skipInstantAck) {
-    ackMessageId = await sendInstantTelegramMessageWithId(botToken, chatId, INSTANT_SCAN_ACK_TEXT).catch(() => null);
+    ackMessageId = await sendInstantTelegramMessageWithId(botToken, chatId, albumAckText).catch(() => null);
     sendTelegramChatAction(botToken, chatId, 'typing').catch(() => {});
   }
 
@@ -1410,17 +1452,21 @@ async function enqueueStatelessAlbumPhoto(params: {
 
   const completionPromise = (async () => {
     try {
-      // Wait 2.5 seconds so sibling requests in the same media_group_id finish appending their file_ids
+      // Wait 3.0 seconds so ALL sibling requests (e.g. 5 photos = 14–15 matches) in the media_group_id finish landing
       await sleepMs(waitDuration);
 
       let collected = await readStatelessAlbumItems(chatId, mediaGroupId);
 
-      // Gentle grace extension: if another photo arrived in the last 350ms, wait 450ms more once
+      // Up to 2 gentle grace extensions (700ms each) whenever another photo arrived within the last 800ms
       if (waitDuration >= 1000 && collected.length > 0) {
-        const latestTs = Math.max(...collected.map((c) => c.addedAt || 0));
-        if (Date.now() - latestTs < 350) {
-          await sleepMs(450);
-          collected = await readStatelessAlbumItems(chatId, mediaGroupId);
+        for (let ext = 0; ext < 2; ext++) {
+          const latestTs = Math.max(...collected.map((c) => c.addedAt || 0));
+          if (Date.now() - latestTs < 800) {
+            await sleepMs(700);
+            collected = await readStatelessAlbumItems(chatId, mediaGroupId);
+          } else {
+            break;
+          }
         }
       }
 

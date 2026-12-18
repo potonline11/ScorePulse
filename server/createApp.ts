@@ -1021,7 +1021,7 @@ export function createApiApp() {
     }
   });
 
-  app.delete('/api/telegram/webhook', async (req: Request, res: Response) => {
+  const handleDeleteTelegramWebhook = async (req: Request, res: Response) => {
     try {
       const expectedOrigin = resolveRequestPublicOrigin(req);
       const result = await deleteTelegramWebhook(undefined, expectedOrigin);
@@ -1033,9 +1033,12 @@ export function createApiApp() {
         message: err?.message || 'ยกเลิก Webhook ไม่สำเร็จ',
       });
     }
-  });
+  };
 
-  app.post('/api/telegram/webhook', async (req: Request, res: Response) => {
+  app.delete('/api/telegram/webhook', handleDeleteTelegramWebhook);
+  app.delete('/api/telegram-webhook', handleDeleteTelegramWebhook);
+
+  const handleTelegramWebhookPost = async (req: Request, res: Response) => {
     try {
       const secretCheck = verifyTelegramWebhookSecret(req.headers['x-telegram-bot-api-secret-token']);
       if (!secretCheck.ok) {
@@ -1063,7 +1066,11 @@ export function createApiApp() {
       }
       res.status(200).json({ ok: true });
     }
-  });
+  };
+
+  // Support BOTH /api/telegram/webhook and legacy /api/telegram-webhook paths identically
+  app.post('/api/telegram/webhook', handleTelegramWebhookPost);
+  app.post('/api/telegram-webhook', handleTelegramWebhookPost);
 
   app.post('/api/toto/send-telegram', async (req: Request, res: Response) => {
     try {
