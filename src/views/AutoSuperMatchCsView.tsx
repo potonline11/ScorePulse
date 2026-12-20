@@ -108,7 +108,7 @@ export const AutoSuperMatchCsView: React.FC<AutoSuperMatchCsViewProps> = ({
     setScanning(true);
     setStatusMessage({
       type: 'info',
-      text: 'กำลังค้นหาโปรแกรมฟุตบอล 6 ลีกหลักวันนี้ ราคา 1X2 / สูงต่ำ 2.5 และข่าวความพร้อมผ่าน Gemini Search...',
+      text: 'กำลังดึงโปรแกรมและราคาตลาดสด 5 ลีกหลัก + UCL จาก ESPN API (พร้อมเสริมราคาด้วย Gemini Search)...',
     });
     try {
       const res = await fetch('/api/cron/super-match', {
@@ -310,7 +310,7 @@ export const AutoSuperMatchCsView: React.FC<AutoSuperMatchCsViewProps> = ({
               Super Match CS ประจำวัน
             </h1>
             <p className="text-sm text-slate-400 leading-relaxed">
-              ดึงโปรแกรม 6 ลีกหลักยุโรป ราคา 1X2, สูง/ต่ำ 2.5 และข่าวความพร้อมล่าสุดผ่าน Gemini Search เพื่อคัดเฉพาะคู่เดียวที่ผ่านเกณฑ์เหล็กทั้ง 3 ข้อ
+              ดึงโปรแกรมและราคาตลาดสด 5 ลีกหลักยุโรป + UCL จาก ESPN API เป็นแหล่งหลัก พร้อมเสริมราคาด้วย Gemini Search เพื่อคัดเฉพาะคู่เดียวที่ผ่านเกณฑ์เหล็กทั้ง 3 ข้อ
             </p>
           </div>
 

@@ -1,0 +1,5513 @@
+{
+  "dateBangkok": "2026-12-20",
+  "dateWindowThai": "2026-12-20 ถึงเช้ามืด 2026-12-21 (06:00 น.)",
+  "generatedAtIso": "2026-12-20T04:38:04.920Z",
+  "generatedAtThai": "20 ธ.ค. 2569 11:38",
+  "status": "NO_SUPER_MATCH",
+  "headlineThai": "🚫 NO SUPER MATCH TODAY (งดลงทุนเพื่อรักษาทุน)",
+  "scannedLeagueCount": 4,
+  "scannedFixtureCount": 17,
+  "qualifiedCount": 0,
+  "retryAttempted": false,
+  "superMatch": null,
+  "closestRunnerUp": {
+    "fixture": {
+      "id": "smcs-espn-401875045",
+      "league": "Serie A",
+      "kickoffThai": "21 ธ.ค. 2569 00:00 น.",
+      "kickoffIsoUtc": "2026-12-20T17:00Z",
+      "homeTeam": "Genoa",
+      "awayTeam": "Udinese",
+      "homeOdds": 2.25,
+      "drawOdds": 3,
+      "awayOdds": 3.3,
+      "over25Odds": 2.3,
+      "under25Odds": 1.59,
+      "homeNewsDelta": -0.05,
+      "awayNewsDelta": -0.04,
+      "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (Genoa ฟอร์ม 5 นัด: LDLLW • Udinese ฟอร์ม 5 นัด: LLWDL)",
+      "dataConfidence": 86
+    },
+    "marketLambdaHome": 1.32,
+    "marketLambdaAway": 1.04,
+    "adjustedLambdaHome": 1.27,
+    "adjustedLambdaAway": 1,
+    "marketImplied1X2": {
+      "homePct": 41.1,
+      "drawPct": 30.8,
+      "awayPct": 28
+    },
+    "marketOver25Pct": 40.9,
+    "scoreMatrix": [
+      {
+        "homeGoals": 1,
+        "awayGoals": 1,
+        "score": "1-1",
+        "probPct": 14.76,
+        "marketOdds": 6.39,
+        "fairOdds": 6.77,
+        "singleEvPct": -5.7
+      },
+      {
+        "homeGoals": 0,
+        "awayGoals": 0,
+        "score": "0-0",
+        "probPct": 11.93,
+        "marketOdds": 8.47,
+        "fairOdds": 8.38,
+        "singleEvPct": 1.1
+      },
+      {
+        "homeGoals": 1,
+        "awayGoals": 0,
+        "score": "1-0",
+        "probPct": 11.84,
+        "marketOdds": 8.34,
+        "fairOdds": 8.45,
+        "singleEvPct": -1.3
+      },
+      {
+        "homeGoals": 0,
+        "awayGoals": 1,
+        "score": "0-1",
+        "probPct": 9.01,
+        "marketOdds": 10.96,
+        "fairOdds": 11.1,
+        "singleEvPct": -1.3
+      },
+      {
+        "homeGoals": 2,
+        "awayGoals": 0,
+        "score": "2-0",
+        "probPct": 8.44,
+        "marketOdds": 11.18,
+        "fairOdds": 11.84,
+        "singleEvPct": -5.6
+      },
+      {
+        "homeGoals": 2,
+        "awayGoals": 1,
+        "score": "2-1",
+        "probPct": 8.44,
+        "marketOdds": 10.75,
+        "fairOdds": 11.84,
+        "singleEvPct": -9.2
+      },
+      {
+        "homeGoals": 1,
+        "awayGoals": 2,
+        "score": "1-2",
+        "probPct": 6.65,
+        "marketOdds": 13.65,
+        "fairOdds": 15.04,
+        "singleEvPct": -9.2
+      },
+      {
+        "homeGoals": 0,
+        "awayGoals": 2,
+        "score": "0-2",
+        "probPct": 5.24,
+        "marketOdds": 18.02,
+        "fairOdds": 19.1,
+        "singleEvPct": -5.7
+      },
+      {
+        "homeGoals": 2,
+        "awayGoals": 2,
+        "score": "2-2",
+        "probPct": 4.22,
+        "marketOdds": 20.68,
+        "fairOdds": 23.68,
+        "singleEvPct": -12.7
+      },
+      {
+        "homeGoals": 3,
+        "awayGoals": 0,
+        "score": "3-0",
+        "probPct": 3.57,
+        "marketOdds": 25.42,
+        "fairOdds": 27.97,
+        "singleEvPct": -9.1
+      },
+      {
+        "homeGoals": 3,
+        "awayGoals": 1,
+        "score": "3-1",
+        "probPct": 3.57,
+        "marketOdds": 24.44,
+        "fairOdds": 27.97,
+        "singleEvPct": -12.6
+      },
+      {
+        "homeGoals": 1,
+        "awayGoals": 3,
+        "score": "1-3",
+        "probPct": 2.22,
+        "marketOdds": 39.37,
+        "fairOdds": 45.12,
+        "singleEvPct": -12.7
+      },
+      {
+        "homeGoals": 3,
+        "awayGoals": 2,
+        "score": "3-2",
+        "probPct": 1.79,
+        "marketOdds": 47,
+        "fairOdds": 55.95,
+        "singleEvPct": -16
+      },
+      {
+        "homeGoals": 0,
+        "awayGoals": 3,
+        "score": "0-3",
+        "probPct": 1.75,
+        "marketOdds": 51.97,
+        "fairOdds": 57.3,
+        "singleEvPct": -9.3
+      },
+      {
+        "homeGoals": 2,
+        "awayGoals": 3,
+        "score": "2-3",
+        "probPct": 1.41,
+        "marketOdds": 59.66,
+        "fairOdds": 71.05,
+        "singleEvPct": -16
+      },
+      {
+        "homeGoals": 4,
+        "awayGoals": 0,
+        "score": "4-0",
+        "probPct": 1.13,
+        "marketOdds": 65,
+        "fairOdds": 88.11,
+        "singleEvPct": -26.2
+      },
+      {
+        "homeGoals": 4,
+        "awayGoals": 1,
+        "score": "4-1",
+        "probPct": 1.13,
+        "marketOdds": 65,
+        "fairOdds": 88.11,
+        "singleEvPct": -26.2
+      },
+      {
+        "homeGoals": 3,
+        "awayGoals": 3,
+        "score": "3-3",
+        "probPct": 0.6,
+        "marketOdds": 65,
+        "fairOdds": 167.84,
+        "singleEvPct": -61.3
+      },
+      {
+        "homeGoals": 4,
+        "awayGoals": 2,
+        "score": "4-2",
+        "probPct": 0.57,
+        "marketOdds": 65,
+        "fairOdds": 176.21,
+        "singleEvPct": -63.1
+      },
+      {
+        "homeGoals": 1,
+        "awayGoals": 4,
+        "score": "1-4",
+        "probPct": 0.55,
+        "marketOdds": 65,
+        "fairOdds": 180.48,
+        "singleEvPct": -64
+      },
+      {
+        "homeGoals": 0,
+        "awayGoals": 4,
+        "score": "0-4",
+        "probPct": 0.44,
+        "marketOdds": 65,
+        "fairOdds": 229.21,
+        "singleEvPct": -71.6
+      },
+      {
+        "homeGoals": 2,
+        "awayGoals": 4,
+        "score": "2-4",
+        "probPct": 0.35,
+        "marketOdds": 65,
+        "fairOdds": 284.22,
+        "singleEvPct": -77.1
+      },
+      {
+        "homeGoals": 4,
+        "awayGoals": 3,
+        "score": "4-3",
+        "probPct": 0.19,
+        "marketOdds": 65,
+        "fairOdds": 500,
+        "singleEvPct": -87.7
+      },
+      {
+        "homeGoals": 3,
+        "awayGoals": 4,
+        "score": "3-4",
+        "probPct": 0.15,
+        "marketOdds": 65,
+        "fairOdds": 500,
+        "singleEvPct": -90.3
+      },
+      {
+        "homeGoals": 4,
+        "awayGoals": 4,
+        "score": "4-4",
+        "probPct": 0.05,
+        "marketOdds": 65,
+        "fairOdds": 500,
+        "singleEvPct": -96.9
+      }
+    ],
+    "bestCluster": {
+      "scores": [
+        {
+          "score": "0-0",
+          "probPct": 11.93,
+          "odds": 8.47,
+          "stakeSharePct": 35.9,
+          "stakeFor100Thb": 36,
+          "returnFor100Thb": 304.92,
+          "stakeFor1000Thb": 359,
+          "returnFor1000Thb": 3040.73
+        },
+        {
+          "score": "1-0",
+          "probPct": 11.84,
+          "odds": 8.34,
+          "stakeSharePct": 36.4,
+          "stakeFor100Thb": 36,
+          "returnFor100Thb": 300.24,
+          "stakeFor1000Thb": 364,
+          "returnFor1000Thb": 3035.76
+        },
+        {
+          "score": "0-1",
+          "probPct": 9.01,
+          "odds": 10.96,
+          "stakeSharePct": 27.7,
+          "stakeFor100Thb": 28,
+          "returnFor100Thb": 306.88,
+          "stakeFor1000Thb": 277,
+          "returnFor1000Thb": 3035.92
+        }
+      ],
+      "scoreCount": 3,
+      "netDutchingOdds": 3.04,
+      "combinedHitProbPct": 32.8,
+      "evPct": -0.3,
+      "passesNetOdds": true,
+      "passesHitProb": true,
+      "passesEv": false,
+      "passesAllIronRules": false,
+      "stabilityScore": 85.7,
+      "compositeRankScore": 30.07
+    },
+    "passesAllIronRules": false,
+    "failReasonsThai": [
+      "EV -0.3% < +5.0%"
+    ]
+  },
+  "allEvaluated": [
+    {
+      "fixture": {
+        "id": "smcs-espn-401875045",
+        "league": "Serie A",
+        "kickoffThai": "21 ธ.ค. 2569 00:00 น.",
+        "kickoffIsoUtc": "2026-12-20T17:00Z",
+        "homeTeam": "Genoa",
+        "awayTeam": "Udinese",
+        "homeOdds": 2.25,
+        "drawOdds": 3,
+        "awayOdds": 3.3,
+        "over25Odds": 2.3,
+        "under25Odds": 1.59,
+        "homeNewsDelta": -0.05,
+        "awayNewsDelta": -0.04,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (Genoa ฟอร์ม 5 นัด: LDLLW • Udinese ฟอร์ม 5 นัด: LLWDL)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.32,
+      "marketLambdaAway": 1.04,
+      "adjustedLambdaHome": 1.27,
+      "adjustedLambdaAway": 1,
+      "marketImplied1X2": {
+        "homePct": 41.1,
+        "drawPct": 30.8,
+        "awayPct": 28
+      },
+      "marketOver25Pct": 40.9,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 14.76,
+          "marketOdds": 6.39,
+          "fairOdds": 6.77,
+          "singleEvPct": -5.7
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 11.93,
+          "marketOdds": 8.47,
+          "fairOdds": 8.38,
+          "singleEvPct": 1.1
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 11.84,
+          "marketOdds": 8.34,
+          "fairOdds": 8.45,
+          "singleEvPct": -1.3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 9.01,
+          "marketOdds": 10.96,
+          "fairOdds": 11.1,
+          "singleEvPct": -1.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 8.44,
+          "marketOdds": 11.18,
+          "fairOdds": 11.84,
+          "singleEvPct": -5.6
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 8.44,
+          "marketOdds": 10.75,
+          "fairOdds": 11.84,
+          "singleEvPct": -9.2
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 6.65,
+          "marketOdds": 13.65,
+          "fairOdds": 15.04,
+          "singleEvPct": -9.2
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 5.24,
+          "marketOdds": 18.02,
+          "fairOdds": 19.1,
+          "singleEvPct": -5.7
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 4.22,
+          "marketOdds": 20.68,
+          "fairOdds": 23.68,
+          "singleEvPct": -12.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 3.57,
+          "marketOdds": 25.42,
+          "fairOdds": 27.97,
+          "singleEvPct": -9.1
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 3.57,
+          "marketOdds": 24.44,
+          "fairOdds": 27.97,
+          "singleEvPct": -12.6
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 2.22,
+          "marketOdds": 39.37,
+          "fairOdds": 45.12,
+          "singleEvPct": -12.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 1.79,
+          "marketOdds": 47,
+          "fairOdds": 55.95,
+          "singleEvPct": -16
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 1.75,
+          "marketOdds": 51.97,
+          "fairOdds": 57.3,
+          "singleEvPct": -9.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 1.41,
+          "marketOdds": 59.66,
+          "fairOdds": 71.05,
+          "singleEvPct": -16
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 1.13,
+          "marketOdds": 65,
+          "fairOdds": 88.11,
+          "singleEvPct": -26.2
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 1.13,
+          "marketOdds": 65,
+          "fairOdds": 88.11,
+          "singleEvPct": -26.2
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 0.6,
+          "marketOdds": 65,
+          "fairOdds": 167.84,
+          "singleEvPct": -61.3
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 0.57,
+          "marketOdds": 65,
+          "fairOdds": 176.21,
+          "singleEvPct": -63.1
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 0.55,
+          "marketOdds": 65,
+          "fairOdds": 180.48,
+          "singleEvPct": -64
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.44,
+          "marketOdds": 65,
+          "fairOdds": 229.21,
+          "singleEvPct": -71.6
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.35,
+          "marketOdds": 65,
+          "fairOdds": 284.22,
+          "singleEvPct": -77.1
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.19,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -87.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.15,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -90.3
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.05,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -96.9
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "0-0",
+            "probPct": 11.93,
+            "odds": 8.47,
+            "stakeSharePct": 35.9,
+            "stakeFor100Thb": 36,
+            "returnFor100Thb": 304.92,
+            "stakeFor1000Thb": 359,
+            "returnFor1000Thb": 3040.73
+          },
+          {
+            "score": "1-0",
+            "probPct": 11.84,
+            "odds": 8.34,
+            "stakeSharePct": 36.4,
+            "stakeFor100Thb": 36,
+            "returnFor100Thb": 300.24,
+            "stakeFor1000Thb": 364,
+            "returnFor1000Thb": 3035.76
+          },
+          {
+            "score": "0-1",
+            "probPct": 9.01,
+            "odds": 10.96,
+            "stakeSharePct": 27.7,
+            "stakeFor100Thb": 28,
+            "returnFor100Thb": 306.88,
+            "stakeFor1000Thb": 277,
+            "returnFor1000Thb": 3035.92
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 3.04,
+        "combinedHitProbPct": 32.8,
+        "evPct": -0.3,
+        "passesNetOdds": true,
+        "passesHitProb": true,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 85.7,
+        "compositeRankScore": 30.07
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "EV -0.3% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401878739",
+        "league": "Premier League",
+        "kickoffThai": "20 ธ.ค. 2569 21:00 น.",
+        "kickoffIsoUtc": "2026-12-20T14:00Z",
+        "homeTeam": "Brighton & Hove Albion",
+        "awayTeam": "Ipswich Town",
+        "homeTeamThai": "ไบรท์ตัน",
+        "homeOdds": 1.32,
+        "drawOdds": 5.5,
+        "awayOdds": 9,
+        "over25Odds": 1.55,
+        "under25Odds": 2.49,
+        "homeNewsDelta": 0.02,
+        "awayNewsDelta": -0.05,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (ไบรท์ตัน ฟอร์ม 5 นัด: DWDDD • Ipswich Town ฟอร์ม 5 นัด: DLLDL)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 2.62,
+      "marketLambdaAway": 0.81,
+      "adjustedLambdaHome": 2.64,
+      "adjustedLambdaAway": 0.76,
+      "marketImplied1X2": {
+        "homePct": 72.1,
+        "drawPct": 17.3,
+        "awayPct": 10.6
+      },
+      "marketOver25Pct": 61.6,
+      "scoreMatrix": [
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 13.36,
+          "marketOdds": 7.34,
+          "fairOdds": 7.49,
+          "singleEvPct": -2
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 11.75,
+          "marketOdds": 8.41,
+          "fairOdds": 8.51,
+          "singleEvPct": -1.2
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 10.15,
+          "marketOdds": 9.06,
+          "fairOdds": 9.85,
+          "singleEvPct": -8
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 9.27,
+          "marketOdds": 10.56,
+          "fairOdds": 10.78,
+          "singleEvPct": -2.1
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 8.93,
+          "marketOdds": 10.38,
+          "fairOdds": 11.19,
+          "singleEvPct": -7.3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 8.54,
+          "marketOdds": 10.7,
+          "fairOdds": 11.71,
+          "singleEvPct": -8.7
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 7.76,
+          "marketOdds": 12.84,
+          "fairOdds": 12.89,
+          "singleEvPct": -0.4
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 5.9,
+          "marketOdds": 15.85,
+          "fairOdds": 16.96,
+          "singleEvPct": -6.6
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 4.68,
+          "marketOdds": 20.43,
+          "fairOdds": 21.37,
+          "singleEvPct": -4.4
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 3.86,
+          "marketOdds": 22.38,
+          "fairOdds": 25.92,
+          "singleEvPct": -13.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 3.39,
+          "marketOdds": 25.63,
+          "fairOdds": 29.46,
+          "singleEvPct": -13
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 2.92,
+          "marketOdds": 29.32,
+          "fairOdds": 34.22,
+          "singleEvPct": -14.3
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 2.24,
+          "marketOdds": 39.13,
+          "fairOdds": 44.64,
+          "singleEvPct": -12.3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 2.07,
+          "marketOdds": 43.71,
+          "fairOdds": 48.38,
+          "singleEvPct": -9.7
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 1.11,
+          "marketOdds": 65,
+          "fairOdds": 90.34,
+          "singleEvPct": -28.1
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 0.98,
+          "marketOdds": 65,
+          "fairOdds": 102.33,
+          "singleEvPct": -36.5
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 0.86,
+          "marketOdds": 65,
+          "fairOdds": 116.29,
+          "singleEvPct": -44.1
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 0.74,
+          "marketOdds": 65,
+          "fairOdds": 135.08,
+          "singleEvPct": -51.9
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.57,
+          "marketOdds": 65,
+          "fairOdds": 176.19,
+          "singleEvPct": -63.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 0.28,
+          "marketOdds": 65,
+          "fairOdds": 356.61,
+          "singleEvPct": -81.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.19,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -87.9
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.16,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -89.4
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 0.14,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -90.9
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.11,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -93
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.05,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -96.5
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "2-0",
+            "probPct": 13.36,
+            "odds": 7.34,
+            "stakeSharePct": 38.9,
+            "stakeFor100Thb": 39,
+            "returnFor100Thb": 286.26,
+            "stakeFor1000Thb": 389,
+            "returnFor1000Thb": 2855.26
+          },
+          {
+            "score": "3-0",
+            "probPct": 11.75,
+            "odds": 8.41,
+            "stakeSharePct": 34,
+            "stakeFor100Thb": 34,
+            "returnFor100Thb": 285.94,
+            "stakeFor1000Thb": 340,
+            "returnFor1000Thb": 2859.4
+          },
+          {
+            "score": "1-0",
+            "probPct": 9.27,
+            "odds": 10.56,
+            "stakeSharePct": 27.1,
+            "stakeFor100Thb": 27,
+            "returnFor100Thb": 285.12,
+            "stakeFor1000Thb": 271,
+            "returnFor1000Thb": 2861.76
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 2.86,
+        "combinedHitProbPct": 34.4,
+        "evPct": -1.6,
+        "passesNetOdds": true,
+        "passesHitProb": true,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 87.3,
+        "compositeRankScore": 28.82
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "EV -1.6% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401882764",
+        "league": "La Liga",
+        "kickoffThai": "20 ธ.ค. 2569 22:15 น.",
+        "kickoffIsoUtc": "2026-12-20T15:15Z",
+        "homeTeam": "Celta Vigo",
+        "awayTeam": "Atlético Madrid",
+        "homeOdds": 3.65,
+        "drawOdds": 3.35,
+        "awayOdds": 2.1,
+        "over25Odds": 2,
+        "under25Odds": 1.8,
+        "homeNewsDelta": -0.05,
+        "awayNewsDelta": -0.03,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (Celta Vigo ฟอร์ม 5 นัด: DDLLL • Atlético Madrid ฟอร์ม 5 นัด: DDDLL)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.09,
+      "marketLambdaAway": 1.53,
+      "adjustedLambdaHome": 1.04,
+      "adjustedLambdaAway": 1.5,
+      "marketImplied1X2": {
+        "homePct": 26.1,
+        "drawPct": 28.5,
+        "awayPct": 45.4
+      },
+      "marketOver25Pct": 47.4,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 13.98,
+          "marketOdds": 6.76,
+          "fairOdds": 7.16,
+          "singleEvPct": -5.5
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 10.72,
+          "marketOdds": 9.29,
+          "fairOdds": 9.33,
+          "singleEvPct": -0.4
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 9.46,
+          "marketOdds": 10.57,
+          "fairOdds": 10.58,
+          "singleEvPct": -0.1
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 9.44,
+          "marketOdds": 9.81,
+          "fairOdds": 10.59,
+          "singleEvPct": -7.4
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 9.08,
+          "marketOdds": 10.69,
+          "fairOdds": 11.01,
+          "singleEvPct": -2.9
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 7.01,
+          "marketOdds": 13.8,
+          "fairOdds": 14.27,
+          "singleEvPct": -3.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 6.55,
+          "marketOdds": 13.77,
+          "fairOdds": 15.27,
+          "singleEvPct": -9.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 4.91,
+          "marketOdds": 18,
+          "fairOdds": 20.37,
+          "singleEvPct": -11.6
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 4.72,
+          "marketOdds": 19.23,
+          "fairOdds": 21.18,
+          "singleEvPct": -9.2
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 4.54,
+          "marketOdds": 20.96,
+          "fairOdds": 22.03,
+          "singleEvPct": -4.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 4.36,
+          "marketOdds": 21.07,
+          "fairOdds": 22.91,
+          "singleEvPct": -8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 2.46,
+          "marketOdds": 35.29,
+          "fairOdds": 40.73,
+          "singleEvPct": -13.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 2.27,
+          "marketOdds": 37.9,
+          "fairOdds": 44.06,
+          "singleEvPct": -14
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 1.77,
+          "marketOdds": 50.28,
+          "fairOdds": 56.48,
+          "singleEvPct": -11
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 1.7,
+          "marketOdds": 54.81,
+          "fairOdds": 58.74,
+          "singleEvPct": -6.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 1.7,
+          "marketOdds": 49.54,
+          "fairOdds": 58.75,
+          "singleEvPct": -15.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 1.51,
+          "marketOdds": 57.98,
+          "fairOdds": 66.09,
+          "singleEvPct": -12.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.92,
+          "marketOdds": 65,
+          "fairOdds": 108.62,
+          "singleEvPct": -40.2
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 0.85,
+          "marketOdds": 65,
+          "fairOdds": 117.49,
+          "singleEvPct": -44.7
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 0.59,
+          "marketOdds": 65,
+          "fairOdds": 169.46,
+          "singleEvPct": -61.6
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 0.44,
+          "marketOdds": 65,
+          "fairOdds": 225.95,
+          "singleEvPct": -71.2
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 0.39,
+          "marketOdds": 65,
+          "fairOdds": 254.19,
+          "singleEvPct": -74.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.32,
+          "marketOdds": 65,
+          "fairOdds": 313.32,
+          "singleEvPct": -79.3
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.22,
+          "marketOdds": 65,
+          "fairOdds": 451.9,
+          "singleEvPct": -85.6
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.08,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -94.6
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-1",
+            "probPct": 13.98,
+            "odds": 6.76,
+            "stakeSharePct": 42.3,
+            "stakeFor100Thb": 42,
+            "returnFor100Thb": 283.92,
+            "stakeFor1000Thb": 423,
+            "returnFor1000Thb": 2859.48
+          },
+          {
+            "score": "0-1",
+            "probPct": 10.72,
+            "odds": 9.29,
+            "stakeSharePct": 30.7,
+            "stakeFor100Thb": 31,
+            "returnFor100Thb": 287.99,
+            "stakeFor1000Thb": 307,
+            "returnFor1000Thb": 2852.03
+          },
+          {
+            "score": "0-0",
+            "probPct": 9.46,
+            "odds": 10.57,
+            "stakeSharePct": 27,
+            "stakeFor100Thb": 27,
+            "returnFor100Thb": 285.39,
+            "stakeFor1000Thb": 270,
+            "returnFor1000Thb": 2853.9
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 2.86,
+        "combinedHitProbPct": 34.2,
+        "evPct": -2.2,
+        "passesNetOdds": true,
+        "passesHitProb": true,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 87.1,
+        "compositeRankScore": 27.9
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "EV -2.2% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401874785",
+        "league": "Serie A",
+        "kickoffThai": "20 ธ.ค. 2569 21:00 น.",
+        "kickoffIsoUtc": "2026-12-20T14:00Z",
+        "homeTeam": "Torino",
+        "awayTeam": "Cagliari",
+        "homeOdds": 2,
+        "drawOdds": 3.15,
+        "awayOdds": 3.85,
+        "over25Odds": 2.05,
+        "under25Odds": 1.74,
+        "homeNewsDelta": -0.03,
+        "awayNewsDelta": -0.04,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (Torino ฟอร์ม 5 นัด: DDLLD • Cagliari ฟอร์ม 5 นัด: DLLLW)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.53,
+      "marketLambdaAway": 1.03,
+      "adjustedLambdaHome": 1.5,
+      "adjustedLambdaAway": 0.99,
+      "marketImplied1X2": {
+        "homePct": 46.4,
+        "drawPct": 29.5,
+        "awayPct": 24.1
+      },
+      "marketOver25Pct": 45.9,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 13.97,
+          "marketOdds": 6.74,
+          "fairOdds": 7.16,
+          "singleEvPct": -5.8
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 11.33,
+          "marketOdds": 8.7,
+          "fairOdds": 8.82,
+          "singleEvPct": -1.4
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 9.86,
+          "marketOdds": 10.06,
+          "fairOdds": 10.14,
+          "singleEvPct": -0.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 9.54,
+          "marketOdds": 10.08,
+          "fairOdds": 10.49,
+          "singleEvPct": -3.9
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 9.44,
+          "marketOdds": 9.79,
+          "fairOdds": 10.59,
+          "singleEvPct": -7.6
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 7.01,
+          "marketOdds": 13.77,
+          "fairOdds": 14.27,
+          "singleEvPct": -3.5
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 6.23,
+          "marketOdds": 14.54,
+          "fairOdds": 16.05,
+          "singleEvPct": -9.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 4.77,
+          "marketOdds": 19.77,
+          "fairOdds": 20.97,
+          "singleEvPct": -5.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 4.72,
+          "marketOdds": 19.19,
+          "fairOdds": 21.18,
+          "singleEvPct": -9.4
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 4.67,
+          "marketOdds": 19,
+          "fairOdds": 21.4,
+          "singleEvPct": -11.2
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 4.15,
+          "marketOdds": 22.24,
+          "fairOdds": 24.07,
+          "singleEvPct": -7.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 2.34,
+          "marketOdds": 37.26,
+          "fairOdds": 42.79,
+          "singleEvPct": -12.9
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 2.06,
+          "marketOdds": 42.34,
+          "fairOdds": 48.63,
+          "singleEvPct": -12.9
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 1.79,
+          "marketOdds": 51.67,
+          "fairOdds": 55.92,
+          "singleEvPct": -7.6
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 1.77,
+          "marketOdds": 50.17,
+          "fairOdds": 56.49,
+          "singleEvPct": -11.2
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 1.54,
+          "marketOdds": 55.35,
+          "fairOdds": 64.84,
+          "singleEvPct": -14.6
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 1.37,
+          "marketOdds": 64.78,
+          "fairOdds": 72.94,
+          "singleEvPct": -11.2
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 0.88,
+          "marketOdds": 65,
+          "fairOdds": 114.11,
+          "singleEvPct": -43
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 0.77,
+          "marketOdds": 65,
+          "fairOdds": 129.67,
+          "singleEvPct": -49.9
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 0.51,
+          "marketOdds": 65,
+          "fairOdds": 196.47,
+          "singleEvPct": -66.9
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.38,
+          "marketOdds": 65,
+          "fairOdds": 261.96,
+          "singleEvPct": -75.2
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.34,
+          "marketOdds": 65,
+          "fairOdds": 294.71,
+          "singleEvPct": -77.9
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.29,
+          "marketOdds": 65,
+          "fairOdds": 345.79,
+          "singleEvPct": -81.2
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.19,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -87.6
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.07,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -95.3
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-1",
+            "probPct": 13.97,
+            "odds": 6.74,
+            "stakeSharePct": 40.9,
+            "stakeFor100Thb": 41,
+            "returnFor100Thb": 276.34,
+            "stakeFor1000Thb": 409,
+            "returnFor1000Thb": 2756.66
+          },
+          {
+            "score": "1-0",
+            "probPct": 11.33,
+            "odds": 8.7,
+            "stakeSharePct": 31.7,
+            "stakeFor100Thb": 32,
+            "returnFor100Thb": 278.4,
+            "stakeFor1000Thb": 317,
+            "returnFor1000Thb": 2757.9
+          },
+          {
+            "score": "0-0",
+            "probPct": 9.86,
+            "odds": 10.06,
+            "stakeSharePct": 27.4,
+            "stakeFor100Thb": 27,
+            "returnFor100Thb": 271.62,
+            "stakeFor1000Thb": 274,
+            "returnFor1000Thb": 2756.44
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 2.76,
+        "combinedHitProbPct": 35.2,
+        "evPct": -2.8,
+        "passesNetOdds": true,
+        "passesHitProb": true,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 88.1,
+        "compositeRankScore": 27.42
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "EV -2.8% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401882761",
+        "league": "La Liga",
+        "kickoffThai": "21 ธ.ค. 2569 00:30 น.",
+        "kickoffIsoUtc": "2026-12-20T17:30Z",
+        "homeTeam": "Getafe",
+        "awayTeam": "Levante",
+        "homeOdds": 2.35,
+        "drawOdds": 3.2,
+        "awayOdds": 3.2,
+        "over25Odds": 2.1,
+        "under25Odds": 1.74,
+        "homeNewsDelta": -0.01,
+        "awayNewsDelta": -0.05,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (Getafe ฟอร์ม 5 นัด: WLWLL • Levante ฟอร์ม 5 นัด: DLLLD)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.39,
+      "marketLambdaAway": 1.15,
+      "adjustedLambdaHome": 1.38,
+      "adjustedLambdaAway": 1.1,
+      "marketImplied1X2": {
+        "homePct": 40.5,
+        "drawPct": 29.7,
+        "awayPct": 29.7
+      },
+      "marketOver25Pct": 45.3,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 14.38,
+          "marketOdds": 6.54,
+          "fairOdds": 6.95,
+          "singleEvPct": -5.9
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 10.35,
+          "marketOdds": 9.56,
+          "fairOdds": 9.66,
+          "singleEvPct": -1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 9.96,
+          "marketOdds": 9.87,
+          "fairOdds": 10.04,
+          "singleEvPct": -1.7
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 8.94,
+          "marketOdds": 10.45,
+          "fairOdds": 11.19,
+          "singleEvPct": -6.6
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 8.13,
+          "marketOdds": 12.02,
+          "fairOdds": 12.3,
+          "singleEvPct": -2.3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 7.96,
+          "marketOdds": 11.92,
+          "fairOdds": 12.56,
+          "singleEvPct": -5.1
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 7.13,
+          "marketOdds": 12.63,
+          "fairOdds": 14.03,
+          "singleEvPct": -10
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 5.16,
+          "marketOdds": 17.56,
+          "fairOdds": 19.37,
+          "singleEvPct": -9.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 4.92,
+          "marketOdds": 18.17,
+          "fairOdds": 20.34,
+          "singleEvPct": -10.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 4.11,
+          "marketOdds": 22.55,
+          "fairOdds": 24.32,
+          "singleEvPct": -7.3
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 3.74,
+          "marketOdds": 25.94,
+          "fairOdds": 26.75,
+          "singleEvPct": -3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 2.61,
+          "marketOdds": 32.95,
+          "fairOdds": 38.27,
+          "singleEvPct": -13.9
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 2.26,
+          "marketOdds": 39.22,
+          "fairOdds": 44.21,
+          "singleEvPct": -11.3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 1.89,
+          "marketOdds": 45.8,
+          "fairOdds": 52.82,
+          "singleEvPct": -13.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 1.8,
+          "marketOdds": 47.41,
+          "fairOdds": 55.47,
+          "singleEvPct": -14.5
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 1.42,
+          "marketOdds": 64.9,
+          "fairOdds": 70.48,
+          "singleEvPct": -7.9
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 1.29,
+          "marketOdds": 65,
+          "fairOdds": 77.53,
+          "singleEvPct": -16.2
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 0.83,
+          "marketOdds": 65,
+          "fairOdds": 120.58,
+          "singleEvPct": -46.1
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 0.78,
+          "marketOdds": 65,
+          "fairOdds": 128.15,
+          "singleEvPct": -49.3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 0.72,
+          "marketOdds": 65,
+          "fairOdds": 139.17,
+          "singleEvPct": -53.3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.52,
+          "marketOdds": 65,
+          "fairOdds": 192.06,
+          "singleEvPct": -66.2
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.5,
+          "marketOdds": 65,
+          "fairOdds": 201.7,
+          "singleEvPct": -67.8
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.29,
+          "marketOdds": 65,
+          "fairOdds": 349.51,
+          "singleEvPct": -81.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.23,
+          "marketOdds": 65,
+          "fairOdds": 438.47,
+          "singleEvPct": -85.2
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.08,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -94.9
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-1",
+            "probPct": 14.38,
+            "odds": 6.54,
+            "stakeSharePct": 42.6,
+            "stakeFor100Thb": 43,
+            "returnFor100Thb": 281.22,
+            "stakeFor1000Thb": 426,
+            "returnFor1000Thb": 2786.04
+          },
+          {
+            "score": "1-0",
+            "probPct": 10.35,
+            "odds": 9.56,
+            "stakeSharePct": 29.2,
+            "stakeFor100Thb": 29,
+            "returnFor100Thb": 277.24,
+            "stakeFor1000Thb": 292,
+            "returnFor1000Thb": 2791.52
+          },
+          {
+            "score": "0-0",
+            "probPct": 9.96,
+            "odds": 9.87,
+            "stakeSharePct": 28.2,
+            "stakeFor100Thb": 28,
+            "returnFor100Thb": 276.36,
+            "stakeFor1000Thb": 282,
+            "returnFor1000Thb": 2783.34
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 2.79,
+        "combinedHitProbPct": 34.7,
+        "evPct": -3.2,
+        "passesNetOdds": true,
+        "passesHitProb": true,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 87.6,
+        "compositeRankScore": 26.68
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "EV -3.2% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401882759",
+        "league": "La Liga",
+        "kickoffThai": "20 ธ.ค. 2569 20:00 น.",
+        "kickoffIsoUtc": "2026-12-20T13:00Z",
+        "homeTeam": "Rayo Vallecano",
+        "awayTeam": "Málaga",
+        "homeOdds": 1.56,
+        "drawOdds": 4.4,
+        "awayOdds": 5.5,
+        "over25Odds": 1.63,
+        "under25Odds": 2.3,
+        "homeNewsDelta": -0.03,
+        "awayNewsDelta": -0.06,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (Rayo Vallecano ฟอร์ม 5 นัด: LLWLW • Málaga ฟอร์ม 5 นัด: LLLWL)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 2.19,
+      "marketLambdaAway": 1.01,
+      "adjustedLambdaHome": 2.16,
+      "adjustedLambdaAway": 0.95,
+      "marketImplied1X2": {
+        "homePct": 61,
+        "drawPct": 21.6,
+        "awayPct": 17.3
+      },
+      "marketOver25Pct": 58.5,
+      "scoreMatrix": [
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 11.2,
+          "marketOdds": 8.84,
+          "fairOdds": 8.93,
+          "singleEvPct": -1
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 10.94,
+          "marketOdds": 8.64,
+          "fairOdds": 9.14,
+          "singleEvPct": -5.5
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 10.64,
+          "marketOdds": 8.76,
+          "fairOdds": 9.4,
+          "singleEvPct": -6.8
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 9.29,
+          "marketOdds": 10.89,
+          "fairOdds": 10.77,
+          "singleEvPct": 1.1
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 8.06,
+          "marketOdds": 12.12,
+          "fairOdds": 12.4,
+          "singleEvPct": -2.3
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 7.66,
+          "marketOdds": 12,
+          "fairOdds": 13.05,
+          "singleEvPct": -8.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 5.88,
+          "marketOdds": 17.06,
+          "fairOdds": 16.99,
+          "singleEvPct": 0.4
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 5.05,
+          "marketOdds": 17.34,
+          "fairOdds": 19.79,
+          "singleEvPct": -12.4
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 4.68,
+          "marketOdds": 18.99,
+          "fairOdds": 21.37,
+          "singleEvPct": -11.1
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 4.35,
+          "marketOdds": 22.13,
+          "fairOdds": 22.97,
+          "singleEvPct": -3.6
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 4.14,
+          "marketOdds": 21.91,
+          "fairOdds": 24.17,
+          "singleEvPct": -9.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 3.64,
+          "marketOdds": 23.75,
+          "fairOdds": 27.48,
+          "singleEvPct": -13.6
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 3.48,
+          "marketOdds": 27.66,
+          "fairOdds": 28.76,
+          "singleEvPct": -3.8
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 2.17,
+          "marketOdds": 41.58,
+          "fairOdds": 46.16,
+          "singleEvPct": -9.9
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 1.96,
+          "marketOdds": 43.39,
+          "fairOdds": 50.89,
+          "singleEvPct": -14.7
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 1.6,
+          "marketOdds": 51.5,
+          "fairOdds": 62.49,
+          "singleEvPct": -17.6
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 1.48,
+          "marketOdds": 56.4,
+          "fairOdds": 67.48,
+          "singleEvPct": -16.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 1.15,
+          "marketOdds": 65,
+          "fairOdds": 86.79,
+          "singleEvPct": -25.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 0.69,
+          "marketOdds": 65,
+          "fairOdds": 145.77,
+          "singleEvPct": -55.4
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.62,
+          "marketOdds": 65,
+          "fairOdds": 160.71,
+          "singleEvPct": -59.6
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.38,
+          "marketOdds": 65,
+          "fairOdds": 263.1,
+          "singleEvPct": -75.3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 0.35,
+          "marketOdds": 65,
+          "fairOdds": 284.14,
+          "singleEvPct": -77.1
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.27,
+          "marketOdds": 65,
+          "fairOdds": 365.41,
+          "singleEvPct": -82.2
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.16,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -89.4
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.15,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -90.4
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "2-0",
+            "probPct": 11.2,
+            "odds": 8.84,
+            "stakeSharePct": 33,
+            "stakeFor100Thb": 33,
+            "returnFor100Thb": 291.72,
+            "stakeFor1000Thb": 330,
+            "returnFor1000Thb": 2917.2
+          },
+          {
+            "score": "1-1",
+            "probPct": 10.94,
+            "odds": 8.64,
+            "stakeSharePct": 33.7,
+            "stakeFor100Thb": 34,
+            "returnFor100Thb": 293.76,
+            "stakeFor1000Thb": 337,
+            "returnFor1000Thb": 2911.68
+          },
+          {
+            "score": "2-1",
+            "probPct": 10.64,
+            "odds": 8.76,
+            "stakeSharePct": 33.3,
+            "stakeFor100Thb": 33,
+            "returnFor100Thb": 289.08,
+            "stakeFor1000Thb": 333,
+            "returnFor1000Thb": 2917.08
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 2.92,
+        "combinedHitProbPct": 32.8,
+        "evPct": -4.2,
+        "passesNetOdds": true,
+        "passesHitProb": true,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 85.7,
+        "compositeRankScore": 24.62
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "EV -4.2% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401882766",
+        "league": "La Liga",
+        "kickoffThai": "21 ธ.ค. 2569 00:30 น.",
+        "kickoffIsoUtc": "2026-12-20T17:30Z",
+        "homeTeam": "Alavés",
+        "awayTeam": "Elche",
+        "homeOdds": 1.83,
+        "drawOdds": 3.65,
+        "awayOdds": 4.4,
+        "over25Odds": 1.83,
+        "under25Odds": 1.95,
+        "homeNewsDelta": 0.05,
+        "awayNewsDelta": -0.05,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (Alavés ฟอร์ม 5 นัด: WDDWW • Elche ฟอร์ม 5 นัด: DLLLD)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.78,
+      "marketLambdaAway": 1.04,
+      "adjustedLambdaHome": 1.83,
+      "adjustedLambdaAway": 0.99,
+      "marketImplied1X2": {
+        "homePct": 52.2,
+        "drawPct": 26.2,
+        "awayPct": 21.7
+      },
+      "marketOver25Pct": 51.6,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 12.51,
+          "marketOdds": 7.33,
+          "fairOdds": 7.99,
+          "singleEvPct": -8.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 10.42,
+          "marketOdds": 9.51,
+          "fairOdds": 9.6,
+          "singleEvPct": -0.9
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 10.31,
+          "marketOdds": 9.14,
+          "fairOdds": 9.7,
+          "singleEvPct": -5.7
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 10.15,
+          "marketOdds": 9.56,
+          "fairOdds": 9.86,
+          "singleEvPct": -3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 7.46,
+          "marketOdds": 12.52,
+          "fairOdds": 13.4,
+          "singleEvPct": -6.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 6.36,
+          "marketOdds": 16.03,
+          "fairOdds": 15.74,
+          "singleEvPct": 1.9
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 6.29,
+          "marketOdds": 15.41,
+          "fairOdds": 15.89,
+          "singleEvPct": -3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 5.58,
+          "marketOdds": 15.65,
+          "fairOdds": 17.92,
+          "singleEvPct": -12.7
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 5.11,
+          "marketOdds": 17.58,
+          "fairOdds": 19.59,
+          "singleEvPct": -10.2
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 4.92,
+          "marketOdds": 18.01,
+          "fairOdds": 20.33,
+          "singleEvPct": -11.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 3.11,
+          "marketOdds": 29.64,
+          "fairOdds": 32.11,
+          "singleEvPct": -7.7
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 3.05,
+          "marketOdds": 27.86,
+          "fairOdds": 32.8,
+          "singleEvPct": -15.1
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 2.91,
+          "marketOdds": 36.02,
+          "fairOdds": 34.39,
+          "singleEvPct": 4.7
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 2.88,
+          "marketOdds": 34.63,
+          "fairOdds": 34.74,
+          "singleEvPct": -0.3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 1.84,
+          "marketOdds": 45.15,
+          "fairOdds": 54.31,
+          "singleEvPct": -16.9
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 1.68,
+          "marketOdds": 50.73,
+          "fairOdds": 59.35,
+          "singleEvPct": -14.5
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 1.42,
+          "marketOdds": 65,
+          "fairOdds": 70.19,
+          "singleEvPct": -7.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 1.03,
+          "marketOdds": 65,
+          "fairOdds": 97.3,
+          "singleEvPct": -33.2
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 1.01,
+          "marketOdds": 65,
+          "fairOdds": 99.39,
+          "singleEvPct": -34.6
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.47,
+          "marketOdds": 65,
+          "fairOdds": 212.68,
+          "singleEvPct": -69.4
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 0.46,
+          "marketOdds": 65,
+          "fairOdds": 219.43,
+          "singleEvPct": -70.4
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.42,
+          "marketOdds": 65,
+          "fairOdds": 239.82,
+          "singleEvPct": -72.9
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.25,
+          "marketOdds": 65,
+          "fairOdds": 401.56,
+          "singleEvPct": -83.8
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.25,
+          "marketOdds": 65,
+          "fairOdds": 393.14,
+          "singleEvPct": -83.5
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.12,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -92.4
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-1",
+            "probPct": 12.51,
+            "odds": 7.33,
+            "stakeSharePct": 39.4,
+            "stakeFor100Thb": 40,
+            "returnFor100Thb": 293.2,
+            "stakeFor1000Thb": 394,
+            "returnFor1000Thb": 2888.02
+          },
+          {
+            "score": "2-0",
+            "probPct": 10.42,
+            "odds": 9.51,
+            "stakeSharePct": 30.4,
+            "stakeFor100Thb": 30,
+            "returnFor100Thb": 285.3,
+            "stakeFor1000Thb": 304,
+            "returnFor1000Thb": 2891.04
+          },
+          {
+            "score": "1-0",
+            "probPct": 10.15,
+            "odds": 9.56,
+            "stakeSharePct": 30.2,
+            "stakeFor100Thb": 30,
+            "returnFor100Thb": 286.8,
+            "stakeFor1000Thb": 302,
+            "returnFor1000Thb": 2887.12
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 2.89,
+        "combinedHitProbPct": 33.1,
+        "evPct": -4.3,
+        "passesNetOdds": true,
+        "passesHitProb": true,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 86,
+        "compositeRankScore": 24.58
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "EV -4.3% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401879198",
+        "league": "Premier League",
+        "kickoffThai": "20 ธ.ค. 2569 21:00 น.",
+        "kickoffIsoUtc": "2026-12-20T14:00Z",
+        "homeTeam": "Nottingham Forest",
+        "awayTeam": "Everton",
+        "homeTeamThai": "นอตทิงแฮม ฟอเรสต์",
+        "awayTeamThai": "เอฟเวอร์ตัน",
+        "homeOdds": 2.2,
+        "drawOdds": 3.3,
+        "awayOdds": 3.5,
+        "over25Odds": 2.1,
+        "under25Odds": 1.74,
+        "homeNewsDelta": 0,
+        "awayNewsDelta": -0.01,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (นอตทิงแฮม ฟอเรสต์ ฟอร์ม 5 นัด: DDDWL • เอฟเวอร์ตัน ฟอร์ม 5 นัด: WLDLD)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.45,
+      "marketLambdaAway": 1.09,
+      "adjustedLambdaHome": 1.45,
+      "adjustedLambdaAway": 1.08,
+      "marketImplied1X2": {
+        "homePct": 43.6,
+        "drawPct": 29,
+        "awayPct": 27.4
+      },
+      "marketOver25Pct": 45.3,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 14.15,
+          "marketOdds": 6.61,
+          "fairOdds": 7.07,
+          "singleEvPct": -6.5
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 10.4,
+          "marketOdds": 9.09,
+          "fairOdds": 9.62,
+          "singleEvPct": -5.5
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 9.54,
+          "marketOdds": 9.88,
+          "fairOdds": 10.48,
+          "singleEvPct": -5.7
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 9.24,
+          "marketOdds": 10.12,
+          "fairOdds": 10.82,
+          "singleEvPct": -6.5
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 8.56,
+          "marketOdds": 11.03,
+          "fairOdds": 11.69,
+          "singleEvPct": -5.6
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 7.39,
+          "marketOdds": 12.66,
+          "fairOdds": 13.54,
+          "singleEvPct": -6.5
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 6.88,
+          "marketOdds": 13.46,
+          "fairOdds": 14.53,
+          "singleEvPct": -7.4
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 4.99,
+          "marketOdds": 18.57,
+          "fairOdds": 20.04,
+          "singleEvPct": -7.3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 4.75,
+          "marketOdds": 19.52,
+          "fairOdds": 21.07,
+          "singleEvPct": -7.3
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 4.47,
+          "marketOdds": 20.94,
+          "fairOdds": 22.39,
+          "singleEvPct": -6.5
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 4.14,
+          "marketOdds": 22.82,
+          "fairOdds": 24.18,
+          "singleEvPct": -5.6
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 2.48,
+          "marketOdds": 37.05,
+          "fairOdds": 40.36,
+          "singleEvPct": -8.2
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 2.41,
+          "marketOdds": 38.42,
+          "fairOdds": 41.46,
+          "singleEvPct": -7.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 1.8,
+          "marketOdds": 51.11,
+          "fairOdds": 55.67,
+          "singleEvPct": -8.2
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 1.71,
+          "marketOdds": 53.72,
+          "fairOdds": 58.52,
+          "singleEvPct": -8.2
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 1.62,
+          "marketOdds": 57.76,
+          "fairOdds": 61.76,
+          "singleEvPct": -6.5
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 1.5,
+          "marketOdds": 62.96,
+          "fairOdds": 66.71,
+          "singleEvPct": -5.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 0.87,
+          "marketOdds": 65,
+          "fairOdds": 115.17,
+          "singleEvPct": -43.6
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 0.87,
+          "marketOdds": 65,
+          "fairOdds": 114.38,
+          "singleEvPct": -43.2
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 0.67,
+          "marketOdds": 65,
+          "fairOdds": 149.48,
+          "singleEvPct": -56.5
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.49,
+          "marketOdds": 65,
+          "fairOdds": 206.17,
+          "singleEvPct": -68.5
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.46,
+          "marketOdds": 65,
+          "fairOdds": 216.74,
+          "singleEvPct": -70
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.31,
+          "marketOdds": 65,
+          "fairOdds": 317.72,
+          "singleEvPct": -79.5
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.23,
+          "marketOdds": 65,
+          "fairOdds": 426.57,
+          "singleEvPct": -84.8
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.08,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -94.5
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-1",
+            "probPct": 14.15,
+            "odds": 6.61,
+            "stakeSharePct": 41.8,
+            "stakeFor100Thb": 42,
+            "returnFor100Thb": 277.62,
+            "stakeFor1000Thb": 417,
+            "returnFor1000Thb": 2756.37
+          },
+          {
+            "score": "1-0",
+            "probPct": 10.4,
+            "odds": 9.09,
+            "stakeSharePct": 30.3,
+            "stakeFor100Thb": 30,
+            "returnFor100Thb": 272.7,
+            "stakeFor1000Thb": 304,
+            "returnFor1000Thb": 2763.36
+          },
+          {
+            "score": "0-0",
+            "probPct": 9.54,
+            "odds": 9.88,
+            "stakeSharePct": 27.9,
+            "stakeFor100Thb": 28,
+            "returnFor100Thb": 276.64,
+            "stakeFor1000Thb": 279,
+            "returnFor1000Thb": 2756.52
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 2.76,
+        "combinedHitProbPct": 34.1,
+        "evPct": -5.9,
+        "passesNetOdds": true,
+        "passesHitProb": true,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 87,
+        "compositeRankScore": 22.69
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "EV -5.9% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401878738",
+        "league": "Premier League",
+        "kickoffThai": "20 ธ.ค. 2569 21:00 น.",
+        "kickoffIsoUtc": "2026-12-20T14:00Z",
+        "homeTeam": "Sunderland",
+        "awayTeam": "Crystal Palace",
+        "awayTeamThai": "คริสตัล พาเลซ",
+        "homeOdds": 2.45,
+        "drawOdds": 3.25,
+        "awayOdds": 3.05,
+        "over25Odds": 2.05,
+        "under25Odds": 1.77,
+        "homeNewsDelta": -0.04,
+        "awayNewsDelta": 0.03,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (Sunderland ฟอร์ม 5 นัด: LDLWL • คริสตัล พาเลซ ฟอร์ม 5 นัด: WWDDL)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.37,
+      "marketLambdaAway": 1.2,
+      "adjustedLambdaHome": 1.33,
+      "adjustedLambdaAway": 1.23,
+      "marketImplied1X2": {
+        "homePct": 39.1,
+        "drawPct": 29.5,
+        "awayPct": 31.4
+      },
+      "marketOver25Pct": 46.3,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 14.33,
+          "marketOdds": 6.55,
+          "fairOdds": 6.98,
+          "singleEvPct": -6.2
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 9.31,
+          "marketOdds": 10.13,
+          "fairOdds": 10.74,
+          "singleEvPct": -5.7
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 9.07,
+          "marketOdds": 10.06,
+          "fairOdds": 11.02,
+          "singleEvPct": -8.7
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 8.58,
+          "marketOdds": 10.62,
+          "fairOdds": 11.65,
+          "singleEvPct": -8.9
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 8.28,
+          "marketOdds": 11.73,
+          "fairOdds": 12.07,
+          "singleEvPct": -2.8
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 7.94,
+          "marketOdds": 12.12,
+          "fairOdds": 12.6,
+          "singleEvPct": -3.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 6.98,
+          "marketOdds": 12.74,
+          "fairOdds": 14.33,
+          "singleEvPct": -11.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 5.97,
+          "marketOdds": 16.61,
+          "fairOdds": 16.76,
+          "singleEvPct": -0.9
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 5.28,
+          "marketOdds": 17.7,
+          "fairOdds": 18.95,
+          "singleEvPct": -6.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 3.8,
+          "marketOdds": 23.25,
+          "fairOdds": 26.28,
+          "singleEvPct": -11.5
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 3.25,
+          "marketOdds": 30.31,
+          "fairOdds": 30.73,
+          "singleEvPct": -1.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 3.09,
+          "marketOdds": 27.9,
+          "fairOdds": 32.33,
+          "singleEvPct": -13.7
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 2.45,
+          "marketOdds": 41.52,
+          "fairOdds": 40.87,
+          "singleEvPct": 1.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 2.34,
+          "marketOdds": 38.75,
+          "fairOdds": 42.73,
+          "singleEvPct": -9.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 2.16,
+          "marketOdds": 44.24,
+          "fairOdds": 46.21,
+          "singleEvPct": -4.3
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 1.27,
+          "marketOdds": 65,
+          "fairOdds": 79.04,
+          "singleEvPct": -17.8
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 1.03,
+          "marketOdds": 65,
+          "fairOdds": 97.22,
+          "singleEvPct": -33.1
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 1,
+          "marketOdds": 65,
+          "fairOdds": 99.93,
+          "singleEvPct": -35
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 0.96,
+          "marketOdds": 65,
+          "fairOdds": 104.23,
+          "singleEvPct": -37.6
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 0.78,
+          "marketOdds": 65,
+          "fairOdds": 128.53,
+          "singleEvPct": -49.4
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.75,
+          "marketOdds": 65,
+          "fairOdds": 132.91,
+          "singleEvPct": -51.1
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.67,
+          "marketOdds": 65,
+          "fairOdds": 150.27,
+          "singleEvPct": -56.7
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.32,
+          "marketOdds": 65,
+          "fairOdds": 313.48,
+          "singleEvPct": -79.3
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.3,
+          "marketOdds": 65,
+          "fairOdds": 338.96,
+          "singleEvPct": -80.8
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.1,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -93.6
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-1",
+            "probPct": 14.33,
+            "odds": 6.55,
+            "stakeSharePct": 43.6,
+            "stakeFor100Thb": 44,
+            "returnFor100Thb": 288.2,
+            "stakeFor1000Thb": 435,
+            "returnFor1000Thb": 2849.25
+          },
+          {
+            "score": "0-0",
+            "probPct": 9.31,
+            "odds": 10.13,
+            "stakeSharePct": 28.1,
+            "stakeFor100Thb": 28,
+            "returnFor100Thb": 283.64,
+            "stakeFor1000Thb": 282,
+            "returnFor1000Thb": 2856.66
+          },
+          {
+            "score": "1-0",
+            "probPct": 9.07,
+            "odds": 10.06,
+            "stakeSharePct": 28.3,
+            "stakeFor100Thb": 28,
+            "returnFor100Thb": 281.68,
+            "stakeFor1000Thb": 283,
+            "returnFor1000Thb": 2846.98
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 2.85,
+        "combinedHitProbPct": 32.7,
+        "evPct": -6.8,
+        "passesNetOdds": true,
+        "passesHitProb": true,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 85.6,
+        "compositeRankScore": 20.94
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "EV -6.8% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401882763",
+        "league": "La Liga",
+        "kickoffThai": "21 ธ.ค. 2569 03:00 น.",
+        "kickoffIsoUtc": "2026-12-20T20:00Z",
+        "homeTeam": "Deportivo",
+        "awayTeam": "Real Madrid",
+        "awayTeamThai": "เรอัล มาดริด",
+        "homeOdds": 12,
+        "drawOdds": 7,
+        "awayOdds": 1.21,
+        "over25Odds": 1.32,
+        "under25Odds": 3.48,
+        "homeNewsDelta": 0.05,
+        "awayNewsDelta": 0.08,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (Deportivo ฟอร์ม 5 นัด: WDWWL • เรอัล มาดริด ฟอร์ม 5 นัด: WWWDW)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 0.87,
+      "marketLambdaAway": 3.3,
+      "adjustedLambdaHome": 0.92,
+      "adjustedLambdaAway": 3.38,
+      "marketImplied1X2": {
+        "homePct": 7.9,
+        "drawPct": 13.6,
+        "awayPct": 78.5
+      },
+      "marketOver25Pct": 72.5,
+      "scoreMatrix": [
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 11.71,
+          "marketOdds": 7.68,
+          "fairOdds": 8.54,
+          "singleEvPct": -10.1
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 10.77,
+          "marketOdds": 8.83,
+          "fairOdds": 9.29,
+          "singleEvPct": -4.9
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 10.39,
+          "marketOdds": 8.45,
+          "fairOdds": 9.62,
+          "singleEvPct": -12.2
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 9.89,
+          "marketOdds": 9.32,
+          "fairOdds": 10.11,
+          "singleEvPct": -7.8
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 9.56,
+          "marketOdds": 9.72,
+          "fairOdds": 10.46,
+          "singleEvPct": -7.1
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 9.1,
+          "marketOdds": 10.71,
+          "fairOdds": 10.99,
+          "singleEvPct": -2.5
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 6.28,
+          "marketOdds": 14.44,
+          "fairOdds": 15.93,
+          "singleEvPct": -9.3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 5.53,
+          "marketOdds": 15.42,
+          "fairOdds": 18.1,
+          "singleEvPct": -14.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 4.95,
+          "marketOdds": 20.31,
+          "fairOdds": 20.19,
+          "singleEvPct": 0.6
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 4.4,
+          "marketOdds": 22.34,
+          "fairOdds": 22.74,
+          "singleEvPct": -1.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 4.19,
+          "marketOdds": 24.61,
+          "fairOdds": 23.89,
+          "singleEvPct": 3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 2.6,
+          "marketOdds": 36.86,
+          "fairOdds": 38.43,
+          "singleEvPct": -4.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 2.44,
+          "marketOdds": 34.98,
+          "fairOdds": 40.97,
+          "singleEvPct": -14.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 1.52,
+          "marketOdds": 65,
+          "fairOdds": 65.82,
+          "singleEvPct": -1.2
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 1.35,
+          "marketOdds": 65,
+          "fairOdds": 74.16,
+          "singleEvPct": -12.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 1.28,
+          "marketOdds": 65,
+          "fairOdds": 77.9,
+          "singleEvPct": -16.6
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 1.05,
+          "marketOdds": 65,
+          "fairOdds": 95.13,
+          "singleEvPct": -31.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 0.8,
+          "marketOdds": 65,
+          "fairOdds": 125.33,
+          "singleEvPct": -48.1
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 0.77,
+          "marketOdds": 65,
+          "fairOdds": 129.91,
+          "singleEvPct": -50
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.35,
+          "marketOdds": 65,
+          "fairOdds": 286.18,
+          "singleEvPct": -77.3
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 0.31,
+          "marketOdds": 65,
+          "fairOdds": 322.43,
+          "singleEvPct": -79.8
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.3,
+          "marketOdds": 65,
+          "fairOdds": 338.68,
+          "singleEvPct": -80.8
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 0.24,
+          "marketOdds": 65,
+          "fairOdds": 423.62,
+          "singleEvPct": -84.7
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 0.18,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -88.1
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 0.05,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -96.5
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "0-3",
+            "probPct": 11.71,
+            "odds": 7.68,
+            "stakeSharePct": 37.6,
+            "stakeFor100Thb": 37,
+            "returnFor100Thb": 284.16,
+            "stakeFor1000Thb": 376,
+            "returnFor1000Thb": 2887.68
+          },
+          {
+            "score": "1-3",
+            "probPct": 10.77,
+            "odds": 8.83,
+            "stakeSharePct": 32.7,
+            "stakeFor100Thb": 33,
+            "returnFor100Thb": 291.39,
+            "stakeFor1000Thb": 327,
+            "returnFor1000Thb": 2887.41
+          },
+          {
+            "score": "1-2",
+            "probPct": 9.56,
+            "odds": 9.72,
+            "stakeSharePct": 29.7,
+            "stakeFor100Thb": 30,
+            "returnFor100Thb": 291.6,
+            "stakeFor1000Thb": 297,
+            "returnFor1000Thb": 2886.84
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 2.89,
+        "combinedHitProbPct": 32,
+        "evPct": -7.5,
+        "passesNetOdds": true,
+        "passesHitProb": true,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 84.9,
+        "compositeRankScore": 19.72
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "EV -7.5% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401879204",
+        "league": "Premier League",
+        "kickoffThai": "20 ธ.ค. 2569 23:30 น.",
+        "kickoffIsoUtc": "2026-12-20T16:30Z",
+        "homeTeam": "Arsenal",
+        "awayTeam": "Manchester United",
+        "homeTeamThai": "อาร์เซน่อล",
+        "awayTeamThai": "แมนเชสเตอร์ ยูไนเต็ด",
+        "homeOdds": 1.38,
+        "drawOdds": 5.25,
+        "awayOdds": 7.5,
+        "over25Odds": 1.45,
+        "under25Odds": 2.82,
+        "homeNewsDelta": -0.02,
+        "awayNewsDelta": -0.03,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (อาร์เซน่อล ฟอร์ม 5 นัด: DLDDD • แมนเชสเตอร์ ยูไนเต็ด ฟอร์ม 5 นัด: LDWLL)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 2.69,
+      "marketLambdaAway": 0.98,
+      "adjustedLambdaHome": 2.67,
+      "adjustedLambdaAway": 0.95,
+      "marketImplied1X2": {
+        "homePct": 69.1,
+        "drawPct": 18.2,
+        "awayPct": 12.7
+      },
+      "marketOver25Pct": 66,
+      "scoreMatrix": [
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 11.04,
+          "marketOdds": 8.73,
+          "fairOdds": 9.06,
+          "singleEvPct": -3.6
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 10.49,
+          "marketOdds": 8.91,
+          "fairOdds": 9.54,
+          "singleEvPct": -6.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 9.82,
+          "marketOdds": 9.74,
+          "fairOdds": 10.18,
+          "singleEvPct": -4.3
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 9.33,
+          "marketOdds": 9.94,
+          "fairOdds": 10.71,
+          "singleEvPct": -7.2
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 8.72,
+          "marketOdds": 10.8,
+          "fairOdds": 11.47,
+          "singleEvPct": -5.8
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 7.4,
+          "marketOdds": 13.17,
+          "fairOdds": 13.5,
+          "singleEvPct": -2.5
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 6.56,
+          "marketOdds": 14.49,
+          "fairOdds": 15.25,
+          "singleEvPct": -5
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 6.23,
+          "marketOdds": 14.78,
+          "fairOdds": 16.05,
+          "singleEvPct": -7.9
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 4.98,
+          "marketOdds": 18.19,
+          "fairOdds": 20.07,
+          "singleEvPct": -9.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 4.43,
+          "marketOdds": 20.29,
+          "fairOdds": 22.56,
+          "singleEvPct": -10
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 3.96,
+          "marketOdds": 24.5,
+          "fairOdds": 25.25,
+          "singleEvPct": -3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 3.73,
+          "marketOdds": 24.47,
+          "fairOdds": 26.8,
+          "singleEvPct": -8.7
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 2.96,
+          "marketOdds": 30.17,
+          "fairOdds": 33.79,
+          "singleEvPct": -10.7
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 2.08,
+          "marketOdds": 45.8,
+          "fairOdds": 48.12,
+          "singleEvPct": -4.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 1.58,
+          "marketOdds": 55.68,
+          "fairOdds": 63.39,
+          "singleEvPct": -12.2
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 1.4,
+          "marketOdds": 65,
+          "fairOdds": 71.55,
+          "singleEvPct": -9.2
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 1.4,
+          "marketOdds": 62.1,
+          "fairOdds": 71.23,
+          "singleEvPct": -12.8
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 1.18,
+          "marketOdds": 65,
+          "fairOdds": 84.63,
+          "singleEvPct": -23.2
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.94,
+          "marketOdds": 65,
+          "fairOdds": 106.71,
+          "singleEvPct": -39.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 0.44,
+          "marketOdds": 65,
+          "fairOdds": 225.96,
+          "singleEvPct": -71.2
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.37,
+          "marketOdds": 65,
+          "fairOdds": 266.92,
+          "singleEvPct": -75.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.33,
+          "marketOdds": 65,
+          "fairOdds": 299.91,
+          "singleEvPct": -78.3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 0.28,
+          "marketOdds": 65,
+          "fairOdds": 356.33,
+          "singleEvPct": -81.8
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.22,
+          "marketOdds": 65,
+          "fairOdds": 449.3,
+          "singleEvPct": -85.5
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.11,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -93.2
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "2-0",
+            "probPct": 11.04,
+            "odds": 8.73,
+            "stakeSharePct": 34.7,
+            "stakeFor100Thb": 35,
+            "returnFor100Thb": 305.55,
+            "stakeFor1000Thb": 348,
+            "returnFor1000Thb": 3038.04
+          },
+          {
+            "score": "2-1",
+            "probPct": 10.49,
+            "odds": 8.91,
+            "stakeSharePct": 34.1,
+            "stakeFor100Thb": 34,
+            "returnFor100Thb": 302.94,
+            "stakeFor1000Thb": 341,
+            "returnFor1000Thb": 3038.31
+          },
+          {
+            "score": "3-0",
+            "probPct": 9.82,
+            "odds": 9.74,
+            "stakeSharePct": 31.2,
+            "stakeFor100Thb": 31,
+            "returnFor100Thb": 301.94,
+            "stakeFor1000Thb": 311,
+            "returnFor1000Thb": 3029.14
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 3.04,
+        "combinedHitProbPct": 31.4,
+        "evPct": -4.5,
+        "passesNetOdds": true,
+        "passesHitProb": false,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 84.3,
+        "compositeRankScore": 23.7
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "Combined Prob 31.4% < 32.0%",
+        "EV -4.5% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401884694",
+        "league": "Bundesliga",
+        "kickoffThai": "20 ธ.ค. 2569 23:30 น.",
+        "kickoffIsoUtc": "2026-12-20T16:30Z",
+        "homeTeam": "1. FC Union Berlin",
+        "awayTeam": "TSG Hoffenheim",
+        "homeOdds": 3.65,
+        "drawOdds": 4.2,
+        "awayOdds": 1.77,
+        "over25Odds": 1.41,
+        "under25Odds": 2.98,
+        "homeNewsDelta": -0.07,
+        "awayNewsDelta": 0.04,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (1. FC Union Berlin ฟอร์ม 5 นัด: DLLLL • TSG Hoffenheim ฟอร์ม 5 นัด: WWDLW)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.44,
+      "marketLambdaAway": 2.23,
+      "adjustedLambdaHome": 1.37,
+      "adjustedLambdaAway": 2.27,
+      "marketImplied1X2": {
+        "homePct": 25.4,
+        "drawPct": 22.1,
+        "awayPct": 52.5
+      },
+      "marketOver25Pct": 67.9,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 10.21,
+          "marketOdds": 9.32,
+          "fairOdds": 9.8,
+          "singleEvPct": -4.9
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 9.98,
+          "marketOdds": 9.36,
+          "fairOdds": 10.02,
+          "singleEvPct": -6.5
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 7.72,
+          "marketOdds": 12.54,
+          "fairOdds": 12.95,
+          "singleEvPct": -3.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 7.45,
+          "marketOdds": 13.42,
+          "fairOdds": 13.42,
+          "singleEvPct": 0
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 6.99,
+          "marketOdds": 12.94,
+          "fairOdds": 14.3,
+          "singleEvPct": -9.5
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 6.16,
+          "marketOdds": 14.43,
+          "fairOdds": 16.23,
+          "singleEvPct": -11.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 5.64,
+          "marketOdds": 18.05,
+          "fairOdds": 17.74,
+          "singleEvPct": 1.8
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 5.58,
+          "marketOdds": 17.78,
+          "fairOdds": 17.93,
+          "singleEvPct": -0.9
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 5.29,
+          "marketOdds": 17.41,
+          "fairOdds": 18.9,
+          "singleEvPct": -7.9
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 4.38,
+          "marketOdds": 22.49,
+          "fairOdds": 22.81,
+          "singleEvPct": -1.4
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 3.88,
+          "marketOdds": 24.66,
+          "fairOdds": 25.76,
+          "singleEvPct": -4.3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 3.2,
+          "marketOdds": 32.38,
+          "fairOdds": 31.25,
+          "singleEvPct": 3.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 3.19,
+          "marketOdds": 26.96,
+          "fairOdds": 31.31,
+          "singleEvPct": -13.9
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 3,
+          "marketOdds": 31.23,
+          "fairOdds": 33.3,
+          "singleEvPct": -6.2
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 2.97,
+          "marketOdds": 30.7,
+          "fairOdds": 33.64,
+          "singleEvPct": -8.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 2.81,
+          "marketOdds": 30.06,
+          "fairOdds": 35.54,
+          "singleEvPct": -15.4
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 2.71,
+          "marketOdds": 32.18,
+          "fairOdds": 36.84,
+          "singleEvPct": -12.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 2.42,
+          "marketOdds": 36.27,
+          "fairOdds": 41.38,
+          "singleEvPct": -12.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 1.37,
+          "marketOdds": 65,
+          "fairOdds": 72.92,
+          "singleEvPct": -10.9
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 1.24,
+          "marketOdds": 65,
+          "fairOdds": 80.68,
+          "singleEvPct": -19.4
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 1.09,
+          "marketOdds": 65,
+          "fairOdds": 91.43,
+          "singleEvPct": -28.9
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 0.96,
+          "marketOdds": 65,
+          "fairOdds": 103.77,
+          "singleEvPct": -37.4
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.83,
+          "marketOdds": 65,
+          "fairOdds": 120.83,
+          "singleEvPct": -46.2
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.47,
+          "marketOdds": 65,
+          "fairOdds": 212.91,
+          "singleEvPct": -69.5
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 0.42,
+          "marketOdds": 65,
+          "fairOdds": 235.55,
+          "singleEvPct": -72.4
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-2",
+            "probPct": 10.21,
+            "odds": 9.32,
+            "stakeSharePct": 36.5,
+            "stakeFor100Thb": 37,
+            "returnFor100Thb": 344.84,
+            "stakeFor1000Thb": 365,
+            "returnFor1000Thb": 3401.8
+          },
+          {
+            "score": "1-1",
+            "probPct": 9.98,
+            "odds": 9.36,
+            "stakeSharePct": 36.4,
+            "stakeFor100Thb": 36,
+            "returnFor100Thb": 336.96,
+            "stakeFor1000Thb": 364,
+            "returnFor1000Thb": 3407.04
+          },
+          {
+            "score": "1-3",
+            "probPct": 7.72,
+            "odds": 12.54,
+            "stakeSharePct": 27.1,
+            "stakeFor100Thb": 27,
+            "returnFor100Thb": 338.58,
+            "stakeFor1000Thb": 271,
+            "returnFor1000Thb": 3398.34
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 3.4,
+        "combinedHitProbPct": 27.9,
+        "evPct": -5.1,
+        "passesNetOdds": true,
+        "passesHitProb": false,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 80.8,
+        "compositeRankScore": 21.64
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "Combined Prob 27.9% < 32.0%",
+        "EV -5.1% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401884693",
+        "league": "Bundesliga",
+        "kickoffThai": "21 ธ.ค. 2569 01:30 น.",
+        "kickoffIsoUtc": "2026-12-20T18:30Z",
+        "homeTeam": "Schalke 04",
+        "awayTeam": "Borussia Mönchengladbach",
+        "homeOdds": 2.1,
+        "drawOdds": 3.65,
+        "awayOdds": 3,
+        "over25Odds": 1.59,
+        "under25Odds": 2.35,
+        "homeNewsDelta": -0.03,
+        "awayNewsDelta": -0.05,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (Schalke 04 ฟอร์ม 5 นัด: WLLDL • Borussia Mönchengladbach ฟอร์ม 5 นัด: DLLDL)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.77,
+      "marketLambdaAway": 1.43,
+      "adjustedLambdaHome": 1.74,
+      "adjustedLambdaAway": 1.38,
+      "marketImplied1X2": {
+        "homePct": 43.9,
+        "drawPct": 25.3,
+        "awayPct": 30.8
+      },
+      "marketOver25Pct": 59.6,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 12.33,
+          "marketOdds": 7.76,
+          "fairOdds": 8.11,
+          "singleEvPct": -4.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 9.66,
+          "marketOdds": 9.73,
+          "fairOdds": 10.35,
+          "singleEvPct": -6
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 7.66,
+          "marketOdds": 12.05,
+          "fairOdds": 13.05,
+          "singleEvPct": -7.7
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 7,
+          "marketOdds": 13.92,
+          "fairOdds": 14.28,
+          "singleEvPct": -2.5
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 6.83,
+          "marketOdds": 14.61,
+          "fairOdds": 14.65,
+          "singleEvPct": -0.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 6.67,
+          "marketOdds": 13.61,
+          "fairOdds": 15,
+          "singleEvPct": -9.3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 5.85,
+          "marketOdds": 17.05,
+          "fairOdds": 17.1,
+          "singleEvPct": -0.3
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 5.6,
+          "marketOdds": 16.49,
+          "fairOdds": 17.84,
+          "singleEvPct": -7.6
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 5.16,
+          "marketOdds": 18.93,
+          "fairOdds": 19.38,
+          "singleEvPct": -2.3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 4.4,
+          "marketOdds": 21.32,
+          "fairOdds": 22.71,
+          "singleEvPct": -6.1
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 4.06,
+          "marketOdds": 23.59,
+          "fairOdds": 24.63,
+          "singleEvPct": -4.2
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 3.87,
+          "marketOdds": 23.07,
+          "fairOdds": 25.86,
+          "singleEvPct": -10.8
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 3.52,
+          "marketOdds": 25.27,
+          "fairOdds": 28.37,
+          "singleEvPct": -10.9
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 3.07,
+          "marketOdds": 28.55,
+          "fairOdds": 32.61,
+          "singleEvPct": -12.4
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 2.44,
+          "marketOdds": 37.28,
+          "fairOdds": 41.02,
+          "singleEvPct": -9.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 2.03,
+          "marketOdds": 44.73,
+          "fairOdds": 49.36,
+          "singleEvPct": -9.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 1.78,
+          "marketOdds": 48.4,
+          "fairOdds": 56.22,
+          "singleEvPct": -13.9
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 1.77,
+          "marketOdds": 53.3,
+          "fairOdds": 56.61,
+          "singleEvPct": -5.8
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 1.68,
+          "marketOdds": 52.13,
+          "fairOdds": 59.45,
+          "singleEvPct": -12.3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 1.22,
+          "marketOdds": 65,
+          "fairOdds": 82.23,
+          "singleEvPct": -21
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 1.06,
+          "marketOdds": 65,
+          "fairOdds": 94.52,
+          "singleEvPct": -31.2
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.77,
+          "marketOdds": 65,
+          "fairOdds": 129.24,
+          "singleEvPct": -49.7
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.7,
+          "marketOdds": 65,
+          "fairOdds": 143.08,
+          "singleEvPct": -54.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.61,
+          "marketOdds": 65,
+          "fairOdds": 162.96,
+          "singleEvPct": -60.1
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.27,
+          "marketOdds": 65,
+          "fairOdds": 374.62,
+          "singleEvPct": -82.6
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-1",
+            "probPct": 12.33,
+            "odds": 7.76,
+            "stakeSharePct": 40.9,
+            "stakeFor100Thb": 41,
+            "returnFor100Thb": 318.16,
+            "stakeFor1000Thb": 409,
+            "returnFor1000Thb": 3173.84
+          },
+          {
+            "score": "2-1",
+            "probPct": 9.66,
+            "odds": 9.73,
+            "stakeSharePct": 32.7,
+            "stakeFor100Thb": 33,
+            "returnFor100Thb": 321.09,
+            "stakeFor1000Thb": 327,
+            "returnFor1000Thb": 3181.71
+          },
+          {
+            "score": "1-2",
+            "probPct": 7.66,
+            "odds": 12.05,
+            "stakeSharePct": 26.4,
+            "stakeFor100Thb": 26,
+            "returnFor100Thb": 313.3,
+            "stakeFor1000Thb": 264,
+            "returnFor1000Thb": 3181.2
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 3.18,
+        "combinedHitProbPct": 29.7,
+        "evPct": -5.6,
+        "passesNetOdds": true,
+        "passesHitProb": false,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 82.6,
+        "compositeRankScore": 21.57
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "Combined Prob 29.7% < 32.0%",
+        "EV -5.6% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401884697",
+        "league": "Bundesliga",
+        "kickoffThai": "20 ธ.ค. 2569 21:30 น.",
+        "kickoffIsoUtc": "2026-12-20T14:30Z",
+        "homeTeam": "SC Freiburg",
+        "awayTeam": "VfB Stuttgart",
+        "homeTeamThai": "ไฟร์บวร์ก",
+        "awayTeamThai": "สตุ๊ตการ์ท",
+        "homeOdds": 1.95,
+        "drawOdds": 3.55,
+        "awayOdds": 3.45,
+        "over25Odds": 1.59,
+        "under25Odds": 2.35,
+        "homeNewsDelta": 0.08,
+        "awayNewsDelta": -0.02,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (ไฟร์บวร์ก ฟอร์ม 5 นัด: WWWDW • สตุ๊ตการ์ท ฟอร์ม 5 นัด: DLLWD)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.86,
+      "marketLambdaAway": 1.33,
+      "adjustedLambdaHome": 1.94,
+      "adjustedLambdaAway": 1.31,
+      "marketImplied1X2": {
+        "homePct": 47.3,
+        "drawPct": 26,
+        "awayPct": 26.7
+      },
+      "marketOver25Pct": 59.6,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 11.61,
+          "marketOdds": 7.84,
+          "fairOdds": 8.61,
+          "singleEvPct": -9
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 10.15,
+          "marketOdds": 9.35,
+          "fairOdds": 9.86,
+          "singleEvPct": -5.1
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 7.74,
+          "marketOdds": 12.44,
+          "fairOdds": 12.91,
+          "singleEvPct": -3.7
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 6.85,
+          "marketOdds": 13.08,
+          "fairOdds": 14.6,
+          "singleEvPct": -10.4
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 6.83,
+          "marketOdds": 13.55,
+          "fairOdds": 14.63,
+          "singleEvPct": -7.4
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 6.65,
+          "marketOdds": 14.06,
+          "fairOdds": 15.05,
+          "singleEvPct": -6.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 6.56,
+          "marketOdds": 15.08,
+          "fairOdds": 15.24,
+          "singleEvPct": -1.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 5.27,
+          "marketOdds": 16.91,
+          "fairOdds": 18.99,
+          "singleEvPct": -10.9
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 5.01,
+          "marketOdds": 20.06,
+          "fairOdds": 19.97,
+          "singleEvPct": 0.5
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 4.3,
+          "marketOdds": 22.68,
+          "fairOdds": 23.27,
+          "singleEvPct": -2.5
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 4.24,
+          "marketOdds": 20.34,
+          "fairOdds": 23.58,
+          "singleEvPct": -13.7
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 3.53,
+          "marketOdds": 24.33,
+          "fairOdds": 28.32,
+          "singleEvPct": -14.1
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 3.18,
+          "marketOdds": 32.44,
+          "fairOdds": 31.43,
+          "singleEvPct": 3.2
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 2.99,
+          "marketOdds": 29.5,
+          "fairOdds": 33.43,
+          "singleEvPct": -11.7
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 2.9,
+          "marketOdds": 31.72,
+          "fairOdds": 34.46,
+          "singleEvPct": -8
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 2.43,
+          "marketOdds": 43.15,
+          "fairOdds": 41.17,
+          "singleEvPct": 4.8
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 2.08,
+          "marketOdds": 48.78,
+          "fairOdds": 47.98,
+          "singleEvPct": 1.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 1.88,
+          "marketOdds": 51.17,
+          "fairOdds": 53.29,
+          "singleEvPct": -4
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 1.54,
+          "marketOdds": 54.88,
+          "fairOdds": 64.85,
+          "singleEvPct": -15.4
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 0.98,
+          "marketOdds": 65,
+          "fairOdds": 102.07,
+          "singleEvPct": -36.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.95,
+          "marketOdds": 65,
+          "fairOdds": 105.23,
+          "singleEvPct": -38.2
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.91,
+          "marketOdds": 65,
+          "fairOdds": 109.88,
+          "singleEvPct": -40.8
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.61,
+          "marketOdds": 65,
+          "fairOdds": 162.72,
+          "singleEvPct": -60.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.51,
+          "marketOdds": 65,
+          "fairOdds": 198.01,
+          "singleEvPct": -67.2
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.3,
+          "marketOdds": 65,
+          "fairOdds": 335.5,
+          "singleEvPct": -80.6
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-1",
+            "probPct": 11.61,
+            "odds": 7.84,
+            "stakeSharePct": 40.5,
+            "stakeFor100Thb": 40,
+            "returnFor100Thb": 313.6,
+            "stakeFor1000Thb": 405,
+            "returnFor1000Thb": 3175.2
+          },
+          {
+            "score": "2-1",
+            "probPct": 10.15,
+            "odds": 9.35,
+            "stakeSharePct": 34,
+            "stakeFor100Thb": 34,
+            "returnFor100Thb": 317.9,
+            "stakeFor1000Thb": 340,
+            "returnFor1000Thb": 3179
+          },
+          {
+            "score": "2-0",
+            "probPct": 7.74,
+            "odds": 12.44,
+            "stakeSharePct": 25.5,
+            "stakeFor100Thb": 26,
+            "returnFor100Thb": 323.44,
+            "stakeFor1000Thb": 255,
+            "returnFor1000Thb": 3172.2
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 3.18,
+        "combinedHitProbPct": 29.5,
+        "evPct": -6.2,
+        "passesNetOdds": true,
+        "passesHitProb": false,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 82.4,
+        "compositeRankScore": 20.66
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "Combined Prob 29.5% < 32.0%",
+        "EV -6.2% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401874836",
+        "league": "Serie A",
+        "kickoffThai": "20 ธ.ค. 2569 18:30 น.",
+        "kickoffIsoUtc": "2026-12-20T11:30Z",
+        "homeTeam": "Fiorentina",
+        "awayTeam": "Bologna",
+        "homeTeamThai": "ฟิออเรนติน่า",
+        "awayTeamThai": "โบโลญญ่า",
+        "homeOdds": 2.1,
+        "drawOdds": 3.3,
+        "awayOdds": 3.3,
+        "over25Odds": 1.87,
+        "under25Odds": 1.91,
+        "homeNewsDelta": -0.01,
+        "awayNewsDelta": 0.02,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (ฟิออเรนติน่า ฟอร์ม 5 นัด: WLWLL • โบโลญญ่า ฟอร์ม 5 นัด: WLWDD)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.57,
+      "marketLambdaAway": 1.19,
+      "adjustedLambdaHome": 1.56,
+      "adjustedLambdaAway": 1.21,
+      "marketImplied1X2": {
+        "homePct": 44,
+        "drawPct": 28,
+        "awayPct": 28
+      },
+      "marketOver25Pct": 50.5,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 13.53,
+          "marketOdds": 6.91,
+          "fairOdds": 7.39,
+          "singleEvPct": -6.5
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 9.51,
+          "marketOdds": 9.77,
+          "fairOdds": 10.52,
+          "singleEvPct": -7.1
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 8.73,
+          "marketOdds": 10.5,
+          "fairOdds": 11.45,
+          "singleEvPct": -8.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 7.86,
+          "marketOdds": 11.63,
+          "fairOdds": 12.73,
+          "singleEvPct": -8.6
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 7.8,
+          "marketOdds": 11.89,
+          "fairOdds": 12.83,
+          "singleEvPct": -7.3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 7.37,
+          "marketOdds": 12.89,
+          "fairOdds": 13.56,
+          "singleEvPct": -5
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 6.47,
+          "marketOdds": 14.56,
+          "fairOdds": 15.45,
+          "singleEvPct": -5.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 5.75,
+          "marketOdds": 16.42,
+          "fairOdds": 17.39,
+          "singleEvPct": -5.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 4.94,
+          "marketOdds": 18.67,
+          "fairOdds": 20.23,
+          "singleEvPct": -7.7
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 4.73,
+          "marketOdds": 20.24,
+          "fairOdds": 21.16,
+          "singleEvPct": -4.3
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 4.08,
+          "marketOdds": 22.22,
+          "fairOdds": 24.48,
+          "singleEvPct": -9.2
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 2.99,
+          "marketOdds": 31.38,
+          "fairOdds": 33.44,
+          "singleEvPct": -6.2
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 2.97,
+          "marketOdds": 32.5,
+          "fairOdds": 33.63,
+          "singleEvPct": -3.4
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 2.32,
+          "marketOdds": 41.41,
+          "fairOdds": 43.11,
+          "singleEvPct": -4
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 1.93,
+          "marketOdds": 47.58,
+          "fairOdds": 51.88,
+          "singleEvPct": -8.3
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 1.91,
+          "marketOdds": 51.03,
+          "fairOdds": 52.46,
+          "singleEvPct": -2.7
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 1.59,
+          "marketOdds": 56.61,
+          "fairOdds": 62.77,
+          "singleEvPct": -9.8
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 1.21,
+          "marketOdds": 65,
+          "fairOdds": 82.91,
+          "singleEvPct": -21.6
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 1.17,
+          "marketOdds": 65,
+          "fairOdds": 85.75,
+          "singleEvPct": -24.2
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 0.9,
+          "marketOdds": 65,
+          "fairOdds": 111.17,
+          "singleEvPct": -41.5
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.7,
+          "marketOdds": 65,
+          "fairOdds": 142.53,
+          "singleEvPct": -54.4
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.58,
+          "marketOdds": 65,
+          "fairOdds": 173.43,
+          "singleEvPct": -62.5
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.47,
+          "marketOdds": 65,
+          "fairOdds": 212.6,
+          "singleEvPct": -69.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.36,
+          "marketOdds": 65,
+          "fairOdds": 274.09,
+          "singleEvPct": -76.3
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.14,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -90.8
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-1",
+            "probPct": 13.53,
+            "odds": 6.91,
+            "stakeSharePct": 42.3,
+            "stakeFor100Thb": 42,
+            "returnFor100Thb": 290.22,
+            "stakeFor1000Thb": 423,
+            "returnFor1000Thb": 2922.93
+          },
+          {
+            "score": "2-1",
+            "probPct": 9.51,
+            "odds": 9.77,
+            "stakeSharePct": 29.9,
+            "stakeFor100Thb": 30,
+            "returnFor100Thb": 293.1,
+            "stakeFor1000Thb": 299,
+            "returnFor1000Thb": 2921.23
+          },
+          {
+            "score": "1-0",
+            "probPct": 8.73,
+            "odds": 10.5,
+            "stakeSharePct": 27.8,
+            "stakeFor100Thb": 28,
+            "returnFor100Thb": 294,
+            "stakeFor1000Thb": 278,
+            "returnFor1000Thb": 2919
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 2.92,
+        "combinedHitProbPct": 31.8,
+        "evPct": -7.1,
+        "passesNetOdds": true,
+        "passesHitProb": false,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 84.7,
+        "compositeRankScore": 20.2
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "Combined Prob 31.8% < 32.0%",
+        "EV -7.1% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401874777",
+        "league": "Serie A",
+        "kickoffThai": "21 ธ.ค. 2569 02:45 น.",
+        "kickoffIsoUtc": "2026-12-20T19:45Z",
+        "homeTeam": "Atalanta",
+        "awayTeam": "Napoli",
+        "homeTeamThai": "อตาลันต้า",
+        "awayTeamThai": "นาโปลี",
+        "homeOdds": 2.4,
+        "drawOdds": 3.75,
+        "awayOdds": 2.55,
+        "over25Odds": 1.45,
+        "under25Odds": 2.82,
+        "homeNewsDelta": 0.08,
+        "awayNewsDelta": -0.02,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (อตาลันต้า ฟอร์ม 5 นัด: WWWDW • นาโปลี ฟอร์ม 5 นัด: LDWLD)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.8,
+      "marketLambdaAway": 1.73,
+      "adjustedLambdaHome": 1.88,
+      "adjustedLambdaAway": 1.71,
+      "marketImplied1X2": {
+        "homePct": 38.7,
+        "drawPct": 24.8,
+        "awayPct": 36.5
+      },
+      "marketOver25Pct": 66,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 10.61,
+          "marketOdds": 8.61,
+          "fairOdds": 9.43,
+          "singleEvPct": -8.7
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 8.98,
+          "marketOdds": 10.62,
+          "fairOdds": 11.13,
+          "singleEvPct": -4.6
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 8.17,
+          "marketOdds": 11.05,
+          "fairOdds": 12.24,
+          "singleEvPct": -9.7
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 7.68,
+          "marketOdds": 12.28,
+          "fairOdds": 13.02,
+          "singleEvPct": -5.7
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 5.63,
+          "marketOdds": 17.7,
+          "fairOdds": 17.77,
+          "singleEvPct": -0.4
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 5.25,
+          "marketOdds": 18.37,
+          "fairOdds": 19.04,
+          "singleEvPct": -3.5
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 4.81,
+          "marketOdds": 20.46,
+          "fairOdds": 20.78,
+          "singleEvPct": -1.5
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 4.66,
+          "marketOdds": 19.16,
+          "fairOdds": 21.47,
+          "singleEvPct": -10.8
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 4.54,
+          "marketOdds": 20.42,
+          "fairOdds": 22.04,
+          "singleEvPct": -7.4
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 4.38,
+          "marketOdds": 21.29,
+          "fairOdds": 22.85,
+          "singleEvPct": -6.8
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 4.35,
+          "marketOdds": 19.89,
+          "fairOdds": 23.01,
+          "singleEvPct": -13.6
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 4.03,
+          "marketOdds": 21.45,
+          "fairOdds": 24.81,
+          "singleEvPct": -13.5
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 4.02,
+          "marketOdds": 22.17,
+          "fairOdds": 24.86,
+          "singleEvPct": -10.8
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 3.29,
+          "marketOdds": 30.62,
+          "fairOdds": 30.38,
+          "singleEvPct": 0.8
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 2.74,
+          "marketOdds": 35.48,
+          "fairOdds": 36.46,
+          "singleEvPct": -2.7
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 2.65,
+          "marketOdds": 39.33,
+          "fairOdds": 37.8,
+          "singleEvPct": 4
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 2.48,
+          "marketOdds": 34.49,
+          "fairOdds": 40.37,
+          "singleEvPct": -14.6
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 2.26,
+          "marketOdds": 45.47,
+          "fairOdds": 44.21,
+          "singleEvPct": 2.8
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 1.99,
+          "marketOdds": 44.3,
+          "fairOdds": 50.23,
+          "singleEvPct": -11.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 1.87,
+          "marketOdds": 49.22,
+          "fairOdds": 53.44,
+          "singleEvPct": -7.9
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 1.55,
+          "marketOdds": 65,
+          "fairOdds": 64.64,
+          "singleEvPct": 0.6
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 1.29,
+          "marketOdds": 65,
+          "fairOdds": 77.57,
+          "singleEvPct": -16.2
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 1.17,
+          "marketOdds": 65,
+          "fairOdds": 85.28,
+          "singleEvPct": -23.8
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 1.06,
+          "marketOdds": 65,
+          "fairOdds": 94.44,
+          "singleEvPct": -31.2
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.55,
+          "marketOdds": 65,
+          "fairOdds": 181.44,
+          "singleEvPct": -64.2
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-1",
+            "probPct": 10.61,
+            "odds": 8.61,
+            "stakeSharePct": 38.6,
+            "stakeFor100Thb": 39,
+            "returnFor100Thb": 335.79,
+            "stakeFor1000Thb": 386,
+            "returnFor1000Thb": 3323.46
+          },
+          {
+            "score": "2-1",
+            "probPct": 8.98,
+            "odds": 10.62,
+            "stakeSharePct": 31.3,
+            "stakeFor100Thb": 31,
+            "returnFor100Thb": 329.22,
+            "stakeFor1000Thb": 313,
+            "returnFor1000Thb": 3324.06
+          },
+          {
+            "score": "1-2",
+            "probPct": 8.17,
+            "odds": 11.05,
+            "stakeSharePct": 30.1,
+            "stakeFor100Thb": 30,
+            "returnFor100Thb": 331.5,
+            "stakeFor1000Thb": 301,
+            "returnFor1000Thb": 3326.05
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 3.32,
+        "combinedHitProbPct": 27.8,
+        "evPct": -7.7,
+        "passesNetOdds": true,
+        "passesHitProb": false,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 80.7,
+        "compositeRankScore": 17.96
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "Combined Prob 27.8% < 32.0%",
+        "EV -7.7% < +5.0%"
+      ]
+    },
+    {
+      "fixture": {
+        "id": "smcs-espn-401875118",
+        "league": "Serie A",
+        "kickoffThai": "20 ธ.ค. 2569 21:00 น.",
+        "kickoffIsoUtc": "2026-12-20T14:00Z",
+        "homeTeam": "Venezia",
+        "awayTeam": "Monza",
+        "homeOdds": 2.25,
+        "drawOdds": 3.3,
+        "awayOdds": 3.05,
+        "over25Odds": 1.87,
+        "under25Odds": 1.91,
+        "homeNewsDelta": 0.02,
+        "awayNewsDelta": 0.03,
+        "newsSummaryThai": "อ้างอิงราคาตลาดสด ESPN/DraftKings (Venezia ฟอร์ม 5 นัด: DWDLW • Monza ฟอร์ม 5 นัด: WWLWL)",
+        "dataConfidence": 86
+      },
+      "marketLambdaHome": 1.5,
+      "marketLambdaAway": 1.25,
+      "adjustedLambdaHome": 1.52,
+      "adjustedLambdaAway": 1.28,
+      "marketImplied1X2": {
+        "homePct": 41.3,
+        "drawPct": 28.2,
+        "awayPct": 30.5
+      },
+      "marketOver25Pct": 50.5,
+      "scoreMatrix": [
+        {
+          "homeGoals": 1,
+          "awayGoals": 1,
+          "score": "1-1",
+          "probPct": 13.53,
+          "marketOdds": 6.83,
+          "fairOdds": 7.39,
+          "singleEvPct": -7.6
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 1,
+          "score": "2-1",
+          "probPct": 9.26,
+          "marketOdds": 10.11,
+          "fairOdds": 10.79,
+          "singleEvPct": -6.3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 0,
+          "score": "1-0",
+          "probPct": 8.18,
+          "marketOdds": 10.99,
+          "fairOdds": 12.22,
+          "singleEvPct": -10.1
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 2,
+          "score": "1-2",
+          "probPct": 7.8,
+          "marketOdds": 12.13,
+          "fairOdds": 12.82,
+          "singleEvPct": -5.4
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 0,
+          "score": "0-0",
+          "probPct": 7.61,
+          "marketOdds": 11.79,
+          "fairOdds": 13.15,
+          "singleEvPct": -10.3
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 0,
+          "score": "2-0",
+          "probPct": 7.24,
+          "marketOdds": 12.64,
+          "fairOdds": 13.82,
+          "singleEvPct": -8.5
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 1,
+          "score": "0-1",
+          "probPct": 6.68,
+          "marketOdds": 13.62,
+          "fairOdds": 14.97,
+          "singleEvPct": -9
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 2,
+          "score": "2-2",
+          "probPct": 5.93,
+          "marketOdds": 16.18,
+          "fairOdds": 16.87,
+          "singleEvPct": -4.1
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 2,
+          "score": "0-2",
+          "probPct": 5.13,
+          "marketOdds": 18.2,
+          "fairOdds": 19.48,
+          "singleEvPct": -6.6
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 1,
+          "score": "3-1",
+          "probPct": 4.69,
+          "marketOdds": 20.22,
+          "fairOdds": 21.31,
+          "singleEvPct": -5.1
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 0,
+          "score": "3-0",
+          "probPct": 3.67,
+          "marketOdds": 25.27,
+          "fairOdds": 27.27,
+          "singleEvPct": -7.3
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 3,
+          "score": "1-3",
+          "probPct": 3.33,
+          "marketOdds": 29.12,
+          "fairOdds": 30.04,
+          "singleEvPct": -3.1
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 2,
+          "score": "3-2",
+          "probPct": 3,
+          "marketOdds": 32.35,
+          "fairOdds": 33.29,
+          "singleEvPct": -2.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 3,
+          "score": "2-3",
+          "probPct": 2.53,
+          "marketOdds": 38.82,
+          "fairOdds": 39.53,
+          "singleEvPct": -1.8
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 3,
+          "score": "0-3",
+          "probPct": 2.19,
+          "marketOdds": 43.67,
+          "fairOdds": 45.67,
+          "singleEvPct": -4.4
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 1,
+          "score": "4-1",
+          "probPct": 1.78,
+          "marketOdds": 53.92,
+          "fairOdds": 56.07,
+          "singleEvPct": -3.8
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 0,
+          "score": "4-0",
+          "probPct": 1.39,
+          "marketOdds": 65,
+          "fairOdds": 71.77,
+          "singleEvPct": -9.4
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 3,
+          "score": "3-3",
+          "probPct": 1.28,
+          "marketOdds": 65,
+          "fairOdds": 78.02,
+          "singleEvPct": -16.7
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 2,
+          "score": "4-2",
+          "probPct": 1.14,
+          "marketOdds": 65,
+          "fairOdds": 87.6,
+          "singleEvPct": -25.8
+        },
+        {
+          "homeGoals": 1,
+          "awayGoals": 4,
+          "score": "1-4",
+          "probPct": 1.07,
+          "marketOdds": 65,
+          "fairOdds": 93.89,
+          "singleEvPct": -30.8
+        },
+        {
+          "homeGoals": 2,
+          "awayGoals": 4,
+          "score": "2-4",
+          "probPct": 0.81,
+          "marketOdds": 65,
+          "fairOdds": 123.54,
+          "singleEvPct": -47.4
+        },
+        {
+          "homeGoals": 0,
+          "awayGoals": 4,
+          "score": "0-4",
+          "probPct": 0.7,
+          "marketOdds": 65,
+          "fairOdds": 142.71,
+          "singleEvPct": -54.5
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 3,
+          "score": "4-3",
+          "probPct": 0.49,
+          "marketOdds": 65,
+          "fairOdds": 205.32,
+          "singleEvPct": -68.3
+        },
+        {
+          "homeGoals": 3,
+          "awayGoals": 4,
+          "score": "3-4",
+          "probPct": 0.41,
+          "marketOdds": 65,
+          "fairOdds": 243.82,
+          "singleEvPct": -73.3
+        },
+        {
+          "homeGoals": 4,
+          "awayGoals": 4,
+          "score": "4-4",
+          "probPct": 0.16,
+          "marketOdds": 65,
+          "fairOdds": 500,
+          "singleEvPct": -89.9
+        }
+      ],
+      "bestCluster": {
+        "scores": [
+          {
+            "score": "1-1",
+            "probPct": 13.53,
+            "odds": 6.83,
+            "stakeSharePct": 43.5,
+            "stakeFor100Thb": 44,
+            "returnFor100Thb": 300.52,
+            "stakeFor1000Thb": 435,
+            "returnFor1000Thb": 2971.05
+          },
+          {
+            "score": "2-1",
+            "probPct": 9.26,
+            "odds": 10.11,
+            "stakeSharePct": 29.4,
+            "stakeFor100Thb": 29,
+            "returnFor100Thb": 293.19,
+            "stakeFor1000Thb": 294,
+            "returnFor1000Thb": 2972.34
+          },
+          {
+            "score": "1-0",
+            "probPct": 8.18,
+            "odds": 10.99,
+            "stakeSharePct": 27.1,
+            "stakeFor100Thb": 27,
+            "returnFor100Thb": 296.73,
+            "stakeFor1000Thb": 271,
+            "returnFor1000Thb": 2978.29
+          }
+        ],
+        "scoreCount": 3,
+        "netDutchingOdds": 2.97,
+        "combinedHitProbPct": 31,
+        "evPct": -7.9,
+        "passesNetOdds": true,
+        "passesHitProb": false,
+        "passesEv": false,
+        "passesAllIronRules": false,
+        "stabilityScore": 83.9,
+        "compositeRankScore": 18.81
+      },
+      "passesAllIronRules": false,
+      "failReasonsThai": [
+        "Combined Prob 31.0% < 32.0%",
+        "EV -7.9% < +5.0%"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.espn.com/soccer/scoreboard",
+      "title": "ESPN Public Scoreboard API & DraftKings Odds (5 Major Leagues + UCL)"
+    }
+  ]
+}

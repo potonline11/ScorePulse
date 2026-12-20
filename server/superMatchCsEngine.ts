@@ -2,13 +2,17 @@
  * ScorePulse CS — Self-Contained Auto Super Match CS Backend Engine
  *
  * Responsibilities (Super Match CS ONLY):
- *   1. Daily Major League Auto-Fetch via Gemini Google Search Grounding (6 Major Leagues:
- *      Premier League, La Liga, Bundesliga, Serie A, Ligue 1, UEFA Champions League)
- *      with automatic real-data ESPN 6-Major-League live odds fallback when quota-limited.
- *   2. Strict Poisson + Dixon-Coles (0-0..4-4) Dutching 3-Iron-Rules selection (at most 1 match/day).
- *   3. Persistent Super Match CS Win/Loss & ROI History (`.super-match-cs-history.json`).
- *   4. Automatic 90-minute result checker via ESPN 6-Major-League finished scoreboards + Gemini Search.
- *   5. Telegram dispatch for daily Super Match CS picks and settled result reports.
+ *   1. PRIMARY Source: ESPN Public Scoreboard API (`?dates=YYYYMMDD` parallel single-date queries)
+ *      across the 5 core major European leagues (Premier League, La Liga, Bundesliga, Serie A, Ligue 1)
+ *      plus UEFA Champions League, returning live schedules and DraftKings 1X2 + O/U odds.
+ *   2. FALLBACK / ENRICHMENT Source (2-Step Gemini Search):
+ *      - Step 1: Plain-text Google Search Grounding using English dates (e.g. "December 20, 2026")
+ *        to fetch missing 1X2 / Over-Under 2.5 odds for ESPN fixtures without odds (or full fixtures if ESPN returns 0).
+ *      - Step 2: Structured JSON conversion (`response_format: application/json`) from Step 1 plain text
+ *        into validated fixtures for Poisson + Dixon-Coles + 2–3 score Dutching.
+ *   3. Strict Poisson + Dixon-Coles (0-0..4-4) Multi-Score Dutching 3-Iron-Rules selection (at most 1 match/day).
+ *   4. Persistent Super Match CS Win/Loss & ROI History (`.super-match-cs-history.json`).
+ *   5. Automatic 90-minute result checker via ESPN finished scoreboards (`?dates=YYYYMMDD`) + Gemini Search.
  */
 
 import fs from 'fs';
@@ -206,6 +210,22 @@ function formatYyyymmddUtc(date: Date): string {
   return `${y}${m}${d}`;
 }
 
+function addDaysToDateKey(dateKey: string, deltaDays: number): string {
+  const parts = String(dateKey || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return dateKey;
+  }
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + deltaDays));
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function dateKeyToCompactYyyymmdd(dateKey: string): string {
+  return String(dateKey || '').replace(/-/g, '');
+}
+
 function formatKickoffBangkokShort(isoUtc: string): string {
   try {
     const dt = new Date(isoUtc);
@@ -358,106 +378,64 @@ export function deleteSuperMatchHistoryEntry(
 }
 
 // ============================================================================
-// Live Data Fetchers (Primary: Gemini Google Search Grounding, Fallback: ESPN 6 Major Leagues)
+// Live Data Fetchers
+//   1. PRIMARY: ESPN Public Scoreboard API (?dates=YYYYMMDD single-date queries)
+//      across 5 core leagues (eng.1, esp.1, ger.1, ita.1, fra.1) + uefa.champions
+//   2. FALLBACK / ODDS ENRICHMENT: 2-Step Gemini Search
+//      Step 1: Plain-text Google Search with English dates (e.g. "December 20, 2026")
+//      Step 2: Structured JSON extraction (response_format: application/json)
 // ============================================================================
 
-function buildGeminiMajorLeaguePrompt(
-  dateBangkok: string,
-  nextDateBangkok: string,
-  broadMode: boolean
-): string {
-  const todayEn = formatEnglishReadableDate(dateBangkok);
-  const tomorrowEn = formatEnglishReadableDate(nextDateBangkok);
-
-  const searchQueriesBlock = broadMode
-    ? `Run BROAD Google Search queries covering BOTH today and early-morning tomorrow (Bangkok UTC+7) across live fixture/odds sites (ESPN, Flashscore, Sofascore, BBC Sport, Oddschecker):
-- "Premier League matches fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
-- "La Liga matches fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
-- "Bundesliga matches fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
-- "Serie A matches fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
-- "Ligue 1 matches fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
-- "UEFA Champions League fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
-IMPORTANT: European evening kickoffs (19:00–22:00 CET / 18:00–21:00 UTC on ${todayEn}) occur between 00:00 and 05:00 ICT on ${tomorrowEn} (${nextDateBangkok}) in Thailand! Include ALL matches kicking off from ${dateBangkok} 12:00 ICT through ${nextDateBangkok} 06:00 ICT (and if late-night fixtures are listed under ${todayEn} UTC/local European date, INCLUDE THEM).`
-    : `Run targeted Google Search queries explicitly naming each major European league for BOTH ${dateBangkok} (${todayEn}) AND early-morning ${nextDateBangkok} (${tomorrowEn}, up to 06:00 ICT Bangkok time to capture all late-night European kickoffs):
-- Premier League fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}
-- La Liga fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}
-- Bundesliga fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}
-- Serie A fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}
-- Ligue 1 fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}
-- UEFA Champions League fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}`;
-
-  return `Current Bangkok (UTC+7) operational date window: ${dateBangkok} (${todayEn}) through early morning ${nextDateBangkok} (${tomorrowEn}) 06:00 ICT.
-${searchQueriesBlock}
-
-Target leagues ONLY (do NOT include lower divisions or friendlies):
-${SUPER_MATCH_MAJOR_LEAGUES.map((l) => `- ${l}`).join('\n')}
-
-For EACH real scheduled match found inside this window (do NOT invent or fabricate fixtures), extract:
-1. Official English homeTeam & awayTeam names, plus natural Thai club names (homeTeamThai, awayTeamThai).
-2. Kickoff time formatted in Bangkok time (ICT, e.g. "${dateBangkok} 22:00 น." or "${nextDateBangkok} 02:45 น.").
-3. Current decimal market odds: homeOdds, drawOdds, awayOdds (1X2), plus over25Odds and under25Odds (Over/Under 2.5 goals).
-4. Optional bookmaker Correct Score decimal odds (csOdds object with keys like "1-0", "2-0", "2-1", "1-1", "0-0", "0-1", "0-2", "1-2", "3-0", "3-1") whenever available.
-5. Latest verified team readiness / injury / suspension brief in Thai (newsSummaryThai: 1-2 concise Thai sentences).
-6. Quantified bounded goal expectancy shift from verified team news ONLY:
-   - homeNewsDelta: number between -0.22 and +0.22.
-   - awayNewsDelta: number between -0.22 and +0.22.
-   - dataConfidence: integer 60..98.
-
-STRICT RULES:
-- Include ALL real matches across Premier League, La Liga, Bundesliga, Serie A, Ligue 1, and UEFA Champions League scheduled between ${dateBangkok} 12:00 ICT and ${nextDateBangkok} 06:00 ICT (capturing all European afternoon, evening, and late-night matches).
-- Only return {"fixtures": []} if you have verified across all 6 leagues that genuinely zero matches are scheduled in this date window.
-- Reply ONLY with valid JSON:
-{
-  "fixtures": [
-    {
-      "league": "Premier League",
-      "kickoffThai": "${nextDateBangkok} 02:00 น.",
-      "homeTeam": "Arsenal",
-      "awayTeam": "Everton",
-      "homeTeamThai": "อาร์เซน่อล",
-      "awayTeamThai": "เอฟเวอร์ตัน",
-      "homeOdds": 1.45,
-      "drawOdds": 4.40,
-      "awayOdds": 7.20,
-      "over25Odds": 1.85,
-      "under25Odds": 1.98,
-      "csOdds": { "1-0": 6.5, "2-0": 6.8, "2-1": 8.5, "3-0": 9.5, "1-1": 8.8 },
-      "homeNewsDelta": 0.08,
-      "awayNewsDelta": -0.06,
-      "newsSummaryThai": "เจ้าบ้านฟูลทีมแนวรุกพร้อมลงครบ ขณะที่ทีมเยือนขาดกองหลังตัวหลัก 1 ราย",
-      "dataConfidence": 88
-    }
-  ]
-}`;
+export interface EspnFixtureWithoutOdds {
+  id: string;
+  league: string;
+  kickoffThai: string;
+  kickoffIsoUtc: string;
+  homeTeam: string;
+  awayTeam: string;
+  homeTeamThai?: string;
+  awayTeamThai?: string;
+  homeNewsDelta: number;
+  awayNewsDelta: number;
+  formNoteThai?: string;
 }
 
-function extractFixturesFromGeminiOutput(
-  interaction: any,
-  dateBangkok: string
-): {
-  fixtures: SuperMatchFixtureInput[];
-  sources: Array<{ url: string; title?: string }>;
-} {
-  const sources: Array<{ url: string; title?: string }> = [];
-  const seenUrls = new Set<string>();
-  for (const step of interaction?.steps ?? []) {
-    if (step.type === 'model_output') {
-      for (const block of step.content ?? []) {
-        if (block.type === 'text') {
-          for (const ann of block.annotations ?? []) {
-            if (ann.type === 'url_citation' && ann.url && !seenUrls.has(ann.url)) {
-              seenUrls.add(ann.url);
-              sources.push({ url: ann.url, title: ann.title });
-            }
-          }
-        }
-      }
-    }
-  }
+const GEMINI_FIXTURES_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    fixtures: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          league: { type: 'string' },
+          kickoffThai: { type: 'string' },
+          homeTeam: { type: 'string' },
+          awayTeam: { type: 'string' },
+          homeTeamThai: { type: 'string' },
+          awayTeamThai: { type: 'string' },
+          homeOdds: { type: 'number' },
+          drawOdds: { type: 'number' },
+          awayOdds: { type: 'number' },
+          over25Odds: { type: 'number' },
+          under25Odds: { type: 'number' },
+          homeNewsDelta: { type: 'number' },
+          awayNewsDelta: { type: 'number' },
+          newsSummaryThai: { type: 'string' },
+          dataConfidence: { type: 'integer' },
+        },
+        required: ['league', 'homeTeam', 'awayTeam', 'homeOdds', 'drawOdds', 'awayOdds'],
+      },
+    },
+  },
+  required: ['fixtures'],
+} as const;
 
-  const parsed = parseJsonFromGroundedText(String(interaction?.output_text || ''));
-  const rawList: any[] = Array.isArray(parsed?.fixtures) ? parsed.fixtures : [];
-
+function sanitizeParsedFixturesList(
+  rawList: any[],
+  dateBangkok: string,
+  idPrefix: string = 'smcs'
+): SuperMatchFixtureInput[] {
   const fixtures: SuperMatchFixtureInput[] = [];
   const seenMatchKeys = new Set<string>();
 
@@ -468,7 +446,7 @@ function extractFixturesFromGeminiOutput(
     const awayTeam = String(item?.awayTeam || '').trim();
     if (!league || !homeTeam || !awayTeam) continue;
 
-    const dedupKey = `${league}:${homeTeam.toLowerCase()}:${awayTeam.toLowerCase()}`;
+    const dedupKey = `${league}:${normalizeTeamKey(homeTeam)}:${normalizeTeamKey(awayTeam)}`;
     if (seenMatchKeys.has(dedupKey)) continue;
     seenMatchKeys.add(dedupKey);
 
@@ -499,7 +477,7 @@ function extractFixturesFromGeminiOutput(
     }
 
     fixtures.push({
-      id: `smcs-${dateBangkok}-${idx + 1}`,
+      id: `${idPrefix}-${dateBangkok}-${idx + 1}`,
       league,
       kickoffThai: String(item?.kickoffThai || `${dateBangkok} คืนนี้`).trim(),
       homeTeam,
@@ -519,17 +497,38 @@ function extractFixturesFromGeminiOutput(
     });
   }
 
-  return { fixtures, sources: sources.slice(0, 12) };
+  return fixtures;
 }
 
-async function runSingleGeminiFixtureSearch(
+function extractCitationSources(interaction: any): Array<{ url: string; title?: string }> {
+  const sources: Array<{ url: string; title?: string }> = [];
+  const seenUrls = new Set<string>();
+  for (const step of interaction?.steps ?? []) {
+    if (step.type === 'model_output') {
+      for (const block of step.content ?? []) {
+        if (block.type === 'text') {
+          for (const ann of block.annotations ?? []) {
+            if (ann.type === 'url_citation' && ann.url && !seenUrls.has(ann.url)) {
+              seenUrls.add(ann.url);
+              sources.push({ url: ann.url, title: ann.title });
+            }
+          }
+        }
+      }
+    }
+  }
+  return sources.slice(0, 12);
+}
+
+/**
+ * Step 1 of 2-Step Gemini Search Fallback:
+ * Runs Google Search Grounding with English date strings (e.g. "December 20, 2026")
+ * and asks for plain text (no JSON formatting constraints during web search).
+ */
+async function geminiStep1PlainTextSearch(
   ai: GoogleGenAI,
-  prompt: string,
-  dateBangkok: string
-): Promise<{
-  fixtures: SuperMatchFixtureInput[];
-  sources: Array<{ url: string; title?: string }>;
-}> {
+  plainTextPrompt: string
+): Promise<{ text: string; sources: Array<{ url: string; title?: string }> }> {
   const modelsToTry = ['gemini-helium', 'gemini-4-hydrogen'];
   let interaction: any = null;
   let lastErr: any = null;
@@ -538,13 +537,13 @@ async function runSingleGeminiFixtureSearch(
     try {
       const callPromise = ai.interactions.create({
         model,
-        input: prompt,
+        input: plainTextPrompt,
         tools: [{ type: 'google_search' }],
         generation_config: { thinking_level: 'low' },
         store: false,
       });
       const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Gemini Search timeout (20s)')), 20000)
+        setTimeout(() => reject(new Error('Gemini Search Step 1 timeout (20s)')), 20000)
       );
       interaction = await Promise.race([callPromise, timeoutPromise]);
       if (interaction?.output_text) break;
@@ -559,12 +558,137 @@ async function runSingleGeminiFixtureSearch(
   }
 
   if (!interaction?.output_text) {
-    throw lastErr || new Error('Gemini Search ไม่ตอบสนองชั่วคราว');
+    throw lastErr || new Error('Gemini Search (Step 1) ไม่ตอบสนองชั่วคราว');
   }
 
-  return extractFixturesFromGeminiOutput(interaction, dateBangkok);
+  return {
+    text: String(interaction.output_text || '').trim(),
+    sources: extractCitationSources(interaction),
+  };
 }
 
+/**
+ * Step 2 of 2-Step Gemini Search Fallback:
+ * Converts Step 1's plain-text search report into strict structured JSON
+ * (`response_format: { type: "text", mime_type: "application/json", schema }`).
+ */
+async function geminiStep2ConvertPlainTextToJson(
+  ai: GoogleGenAI,
+  plainTextReport: string,
+  dateBangkok: string
+): Promise<SuperMatchFixtureInput[]> {
+  if (!plainTextReport || plainTextReport.length < 25) return [];
+
+  const conversionPrompt = `Convert the following football match and betting odds research text into structured JSON.
+Rules:
+- Extract ONLY real matches from Premier League, La Liga, Bundesliga, Serie A, Ligue 1, or UEFA Champions League that have numeric decimal 1X2 odds (homeOdds, drawOdds, awayOdds).
+- If Over/Under 2.5 odds are not stated, set over25Odds: 1.92 and under25Odds: 1.92.
+- Format kickoffThai in Bangkok time if known (e.g. "${dateBangkok} 22:00 น.").
+- Provide natural Thai club names in homeTeamThai and awayTeamThai.
+- Set homeNewsDelta and awayNewsDelta between -0.22 and +0.22 (0 if no major injury news).
+- Write newsSummaryThai as 1 concise Thai sentence summarizing team news or market movement.
+- If no matches with real odds appear in the text, return {"fixtures": []}.
+
+RESEARCH TEXT:
+${plainTextReport}`;
+
+  const callPromise = ai.interactions.create({
+    model: 'gemini-helium',
+    input: conversionPrompt,
+    response_format: {
+      type: 'text',
+      mime_type: 'application/json',
+      schema: GEMINI_FIXTURES_JSON_SCHEMA as any,
+    },
+    generation_config: { thinking_level: 'low' },
+    store: false,
+  });
+  const timeoutPromise = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error('Gemini JSON Step 2 timeout (15s)')), 15000)
+  );
+  const interaction: any = await Promise.race([callPromise, timeoutPromise]);
+  const rawJsonText = String(interaction?.output_text || '').trim();
+  if (!rawJsonText) return [];
+
+  let parsed: any = null;
+  try {
+    parsed = JSON.parse(rawJsonText);
+  } catch {
+    parsed = parseJsonFromGroundedText(rawJsonText);
+  }
+  const rawList: any[] = Array.isArray(parsed?.fixtures) ? parsed.fixtures : [];
+  return sanitizeParsedFixturesList(rawList, dateBangkok, 'smcs-g2');
+}
+
+/**
+ * 2-Step Gemini Search Odds Enrichment for specific ESPN fixtures that lacked odds.
+ * Uses English dates (e.g., "December 20, 2026") for accurate Google Search grounding.
+ */
+export async function enrichMissingOddsWithTwoStepGeminiSearch(
+  missingFixtures: EspnFixtureWithoutOdds[],
+  dateBangkok: string = getBangkokServerTime().dateKey
+): Promise<{
+  fixtures: SuperMatchFixtureInput[];
+  sources: Array<{ url: string; title?: string }>;
+}> {
+  if (missingFixtures.length === 0) return { fixtures: [], sources: [] };
+  const ai = getServerGeminiClient();
+  if (!ai) return { fixtures: [], sources: [] };
+
+  const todayEn = formatEnglishReadableDate(dateBangkok);
+  const tomorrowEn = formatEnglishReadableDate(getNextDateKey(dateBangkok));
+  const matchListText = missingFixtures
+    .slice(0, 12)
+    .map((m, i) => `${i + 1}. [${m.league}] ${m.homeTeam} vs ${m.awayTeam} (Kickoff ICT: ${m.kickoffThai})`)
+    .join('\n');
+
+  const step1Prompt = `Search Google for the latest decimal betting odds (1X2 Home/Draw/Away and Over/Under 2.5 goals) and key injury/team news for these football matches scheduled on ${todayEn} or ${tomorrowEn}:
+${matchListText}
+
+Write a clear PLAIN TEXT summary (do NOT output JSON). For each match found, list:
+- League, Home Team vs Away Team, Kickoff time
+- Decimal 1X2 odds (Home, Draw, Away) and Over/Under 2.5 odds
+- One brief line on latest team readiness / injuries in Thai.`;
+
+  const step1 = await geminiStep1PlainTextSearch(ai, step1Prompt);
+  const parsedFixtures = await geminiStep2ConvertPlainTextToJson(ai, step1.text, dateBangkok);
+
+  // Preserve ESPN canonical metadata (kickoffIsoUtc, Thai names, form note) when matched
+  const enriched: SuperMatchFixtureInput[] = parsedFixtures.map((pf) => {
+    const matchedEspn = missingFixtures.find(
+      (mf) =>
+        teamsMatchLoosely(mf.homeTeam, pf.homeTeam) &&
+        teamsMatchLoosely(mf.awayTeam, pf.awayTeam)
+    );
+    if (!matchedEspn) return pf;
+    return {
+      ...pf,
+      id: matchedEspn.id,
+      league: matchedEspn.league,
+      kickoffThai: matchedEspn.kickoffThai,
+      kickoffIsoUtc: matchedEspn.kickoffIsoUtc,
+      homeTeam: matchedEspn.homeTeam,
+      awayTeam: matchedEspn.awayTeam,
+      homeTeamThai: matchedEspn.homeTeamThai || pf.homeTeamThai,
+      awayTeamThai: matchedEspn.awayTeamThai || pf.awayTeamThai,
+      homeNewsDelta: pf.homeNewsDelta || matchedEspn.homeNewsDelta,
+      awayNewsDelta: pf.awayNewsDelta || matchedEspn.awayNewsDelta,
+      newsSummaryThai:
+        pf.newsSummaryThai ||
+        (matchedEspn.formNoteThai
+          ? `อ้างอิงโปรแกรม ESPN + ราคาตลาดจาก Gemini Search (${matchedEspn.formNoteThai})`
+          : 'อ้างอิงโปรแกรม ESPN + ราคาตลาด 1X2 จาก Gemini Search'),
+    };
+  });
+
+  return { fixtures: enriched, sources: step1.sources };
+}
+
+/**
+ * Full 2-Step Gemini Search Fallback (used only if ESPN Public Scoreboard returns 0 matches).
+ * Uses English date format (e.g. "December 20, 2026" and "December 21, 2026") in plain-text
+ * Step 1, then converts to strict JSON in Step 2 (with 1 automatic retry if Round 1 returns 0).
+ */
 export async function fetchDailyMajorLeagueFixturesWithGeminiSearch(
   dateBangkok: string = getBangkokServerTime().dateKey
 ): Promise<{
@@ -578,61 +702,126 @@ export async function fetchDailyMajorLeagueFixturesWithGeminiSearch(
   }
 
   const nextDateBangkok = getNextDateKey(dateBangkok);
+  const todayEn = formatEnglishReadableDate(dateBangkok);
+  const tomorrowEn = formatEnglishReadableDate(nextDateBangkok);
 
-  // Round 1: Multi-League Query covering today + early-morning tomorrow (Bangkok time)
-  const firstPrompt = buildGeminiMajorLeaguePrompt(dateBangkok, nextDateBangkok, false);
-  const round1 = await runSingleGeminiFixtureSearch(ai, firstPrompt, dateBangkok);
-  if (round1.fixtures.length > 0) {
-    return { ...round1, retryAttempted: false };
+  const buildPlainTextSearchPrompt = (broadMode: boolean) =>
+    broadMode
+      ? `Search Google broadly across ESPN, Flashscore, Sofascore, BBC Sport, and Oddschecker for ALL scheduled football matches and decimal 1X2 + Over/Under 2.5 odds on ${todayEn} and ${tomorrowEn} in:
+- Premier League (${todayEn} / ${tomorrowEn})
+- La Liga (${todayEn} / ${tomorrowEn})
+- Bundesliga (${todayEn} / ${tomorrowEn})
+- Serie A (${todayEn} / ${tomorrowEn})
+- Ligue 1 (${todayEn} / ${tomorrowEn})
+- UEFA Champions League (${todayEn} / ${tomorrowEn})
+
+Write a clear PLAIN TEXT report (do NOT output JSON). For each real scheduled match, include league, home team vs away team, kickoff time (ICT/UTC), decimal 1X2 odds, Over/Under 2.5 odds, and brief injury/team readiness notes.`
+      : `Search Google for real upcoming football fixtures and current decimal 1X2 odds plus Over/Under 2.5 odds scheduled on ${todayEn} and early morning ${tomorrowEn} (Bangkok time) across these 5 major leagues plus Champions League:
+Premier League, La Liga, Bundesliga, Serie A, Ligue 1, UEFA Champions League.
+
+Write a clear PLAIN TEXT summary (do NOT output JSON). List every real match found with its league, Home vs Away teams, kickoff time, decimal 1X2 odds (Home / Draw / Away), Over/Under 2.5 odds, and 1-sentence team readiness news.`;
+
+  // Round 1 (2-Step: Plain Text -> Structured JSON)
+  const round1Text = await geminiStep1PlainTextSearch(ai, buildPlainTextSearchPrompt(false));
+  const round1Fixtures = await geminiStep2ConvertPlainTextToJson(ai, round1Text.text, dateBangkok);
+  if (round1Fixtures.length > 0) {
+    return { fixtures: round1Fixtures, sources: round1Text.sources, retryAttempted: false };
   }
 
-  // Round 2 (Auto-Retry on 0 Matches): Broader multi-league query across major live-odds sources
+  // Round 2 Auto-Retry with broadened English-date query
   console.warn(
-    `[SuperMatchCS] Gemini Search round 1 returned 0 matches for ${dateBangkok}..${nextDateBangkok}; retrying automatically with broadened multi-league query...`
+    `[SuperMatchCS] Gemini 2-step search round 1 returned 0 matches for ${todayEn}..${tomorrowEn}; retrying with broadened query...`
   );
-  const broadPrompt = buildGeminiMajorLeaguePrompt(dateBangkok, nextDateBangkok, true);
-  const round2 = await runSingleGeminiFixtureSearch(ai, broadPrompt, dateBangkok);
+  const round2Text = await geminiStep1PlainTextSearch(ai, buildPlainTextSearchPrompt(true));
+  const round2Fixtures = await geminiStep2ConvertPlainTextToJson(ai, round2Text.text, dateBangkok);
   return {
-    fixtures: round2.fixtures,
-    sources: round2.sources.length > 0 ? round2.sources : round1.sources,
+    fixtures: round2Fixtures,
+    sources: round2Text.sources.length > 0 ? round2Text.sources : round1Text.sources,
     retryAttempted: true,
   };
 }
 
 /**
- * Self-contained ESPN 6-Major-League Scoreboard & DraftKings Odds fetcher
- * (real data fallback when Gemini Search hits 429/503 quota limits).
+ * Derives accurate Over/Under 2.5 decimal odds from ESPN's DraftKings `total` object.
+ * Uses exact 2.5 odds when `overUnder === 2.5`, or shifts smoothly from the real total line.
  */
-async function fetchDailyMajorLeagueFixturesFromEspnLive(
-  _dateBangkok: string = getBangkokServerTime().dateKey,
-  dayOffsets: number[] = [-1, 0, 1, 2]
+function deriveOverUnder25OddsFromEspn(oddsObj: any): { over25Odds: number; under25Odds: number } {
+  const ouLine = Number(oddsObj?.overUnder) || 2.5;
+  const rawOver = americanToDecimal(
+    oddsObj?.total?.over?.close?.odds ?? oddsObj?.total?.over?.open?.odds ?? oddsObj?.overOdds
+  );
+  const rawUnder = americanToDecimal(
+    oddsObj?.total?.under?.close?.odds ?? oddsObj?.total?.under?.open?.odds ?? oddsObj?.underOdds
+  );
+
+  if (Math.abs(ouLine - 2.5) < 0.05 && rawOver && rawUnder) {
+    return { over25Odds: rawOver, under25Odds: rawUnder };
+  }
+
+  let pOverAtLine = 0.51;
+  if (rawOver && rawUnder) {
+    const inv = 1 / rawOver + 1 / rawUnder;
+    pOverAtLine = (1 / rawOver) / inv;
+  }
+
+  // Convert line-L Over probability to equivalent Over 2.5 probability
+  const pOver25 = Math.max(0.30, Math.min(0.76, pOverAtLine + (ouLine - 2.5) * 0.22));
+  return {
+    over25Odds: Math.round((1 / (pOver25 * 1.045)) * 100) / 100,
+    under25Odds: Math.round((1 / ((1 - pOver25) * 1.045)) * 100) / 100,
+  };
+}
+
+/**
+ * PRIMARY DATA SOURCE: ESPN Public Scoreboard API (free, fast, 100% stable).
+ * Queries single-date `?dates=YYYYMMDD` endpoints in parallel across the 5 core leagues
+ * (`eng.1`, `esp.1`, `ger.1`, `ita.1`, `fra.1`) plus `uefa.champions` to avoid ESPN's 400 error
+ * on hyphenated date ranges. Returns BOTH fixtures with live odds AND scheduled fixtures
+ * missing odds (so 2-Step Gemini Search can enrich missing odds).
+ */
+export async function fetchDailyMajorLeagueFixturesFromEspnPrimary(
+  dateBangkok: string = getBangkokServerTime().dateKey,
+  dateKeysToQuery?: string[]
 ): Promise<{
-  fixtures: SuperMatchFixtureInput[];
+  fixturesWithOdds: SuperMatchFixtureInput[];
+  fixturesMissingOdds: EspnFixtureWithoutOdds[];
   sources: Array<{ url: string; title?: string }>;
 }> {
-  const now = new Date();
-  const dateBuckets = dayOffsets.map((offset) =>
-    formatYyyymmddUtc(new Date(now.getTime() + offset * 24 * 60 * 60 * 1000))
-  );
-  const dateRange = `${dateBuckets[0]}-${dateBuckets[dateBuckets.length - 1]}`;
+  const nextDateBangkok = getNextDateKey(dateBangkok);
+  const prevDateBangkok = addDaysToDateKey(dateBangkok, -1);
 
-  const leaguePayloads = await Promise.all(
-    MAJOR_LEAGUE_SPECS.map(async (lg) => {
-      try {
-        const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard?dates=${dateRange}`;
-        const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-        if (!res.ok) return { lg, events: [] as any[] };
-        const json: any = await res.json();
-        return { lg, events: Array.isArray(json?.events) ? json.events : [] };
-      } catch {
-        return { lg, events: [] as any[] };
-      }
-    })
-  );
+  // Query individual YYYYMMDD dates in parallel (covers today ICT + late-night/early-morning next day ICT)
+  const targetDateKeys =
+    dateKeysToQuery && dateKeysToQuery.length > 0
+      ? dateKeysToQuery
+      : [prevDateBangkok, dateBangkok, nextDateBangkok];
 
+  const compactDates = Array.from(new Set(targetDateKeys.map(dateKeyToCompactYyyymmdd)));
+
+  const fetchTasks: Array<Promise<{ lg: (typeof MAJOR_LEAGUE_SPECS)[number]; events: any[] }>> = [];
+  for (const lg of MAJOR_LEAGUE_SPECS) {
+    for (const compactDate of compactDates) {
+      fetchTasks.push(
+        (async () => {
+          try {
+            const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard?dates=${compactDate}`;
+            const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+            if (!res.ok) return { lg, events: [] as any[] };
+            const json: any = await res.json();
+            return { lg, events: Array.isArray(json?.events) ? json.events : [] };
+          } catch {
+            return { lg, events: [] as any[] };
+          }
+        })()
+      );
+    }
+  }
+
+  const leaguePayloads = await Promise.all(fetchTasks);
   const nowMs = Date.now();
   const seenIds = new Set<string>();
-  const upcoming: Array<{ kickoffMs: number; fixture: SuperMatchFixtureInput }> = [];
+  const upcomingWithOdds: Array<{ kickoffMs: number; fixture: SuperMatchFixtureInput }> = [];
+  const upcomingMissingOdds: Array<{ kickoffMs: number; fixture: EspnFixtureWithoutOdds }> = [];
 
   for (const { lg, events } of leaguePayloads) {
     for (const ev of events) {
@@ -653,6 +842,20 @@ async function fetchDailyMajorLeagueFixturesFromEspnLive(
       const away = competitors.find((c) => c?.homeAway === 'away');
       if (!home?.team?.displayName || !away?.team?.displayName) continue;
 
+      const homeTeam = String(home.team.displayName);
+      const awayTeam = String(away.team.displayName);
+      const homeTeamThai = lookupThaiClubName(homeTeam);
+      const awayTeamThai = lookupThaiClubName(awayTeam);
+      const homeForm = String(home?.form || '');
+      const awayForm = String(away?.form || '');
+      const homeNewsDelta = computeFormDeltaFromRecentForm(homeForm);
+      const awayNewsDelta = computeFormDeltaFromRecentForm(awayForm);
+
+      const formParts: string[] = [];
+      if (homeForm) formParts.push(`${homeTeamThai || homeTeam} ฟอร์ม 5 นัด: ${homeForm}`);
+      if (awayForm) formParts.push(`${awayTeamThai || awayTeam} ฟอร์ม 5 นัด: ${awayForm}`);
+      const formNoteThai = formParts.length > 0 ? formParts.join(' • ') : undefined;
+
       const oddsObj = Array.isArray(comp?.odds) ? comp.odds[0] : null;
       const homeML = americanToDecimal(
         oddsObj?.moneyline?.home?.close?.odds ??
@@ -664,34 +867,37 @@ async function fetchDailyMajorLeagueFixturesFromEspnLive(
           oddsObj?.moneyline?.away?.open?.odds ??
           oddsObj?.awayTeamOdds?.moneyLine
       );
-      const drawML =
-        americanToDecimal(
-          oddsObj?.moneyline?.draw?.close?.odds ??
-            oddsObj?.moneyline?.draw?.open?.odds ??
-            oddsObj?.drawOdds?.moneyLine
-        ) ?? 3.4;
-
-      if (!homeML || !awayML) continue;
-
-      const ouLine = Number(oddsObj?.overUnder) || 2.5;
-      const ouShift = Math.max(-0.35, Math.min(0.35, (ouLine - 2.5) * 0.35));
-      const pOver25 = Math.max(0.32, Math.min(0.72, 0.51 + ouShift));
-      const over25Odds = Math.round((1 / (pOver25 * 1.045)) * 100) / 100;
-      const under25Odds = Math.round((1 / ((1 - pOver25) * 1.045)) * 100) / 100;
-
-      const homeTeam = String(home.team.displayName);
-      const awayTeam = String(away.team.displayName);
-      const homeTeamThai = lookupThaiClubName(homeTeam);
-      const awayTeamThai = lookupThaiClubName(awayTeam);
-      const homeForm = String(home?.form || '');
-      const awayForm = String(away?.form || '');
-
-      const formParts: string[] = [];
-      if (homeForm) formParts.push(`${homeTeamThai || homeTeam} ฟอร์ม 5 นัด: ${homeForm}`);
-      if (awayForm) formParts.push(`${awayTeamThai || awayTeam} ฟอร์ม 5 นัด: ${awayForm}`);
+      const drawML = americanToDecimal(
+        oddsObj?.moneyline?.draw?.close?.odds ??
+          oddsObj?.moneyline?.draw?.open?.odds ??
+          oddsObj?.drawOdds?.moneyLine
+      );
 
       seenIds.add(evId);
-      upcoming.push({
+
+      if (!homeML || !awayML) {
+        upcomingMissingOdds.push({
+          kickoffMs,
+          fixture: {
+            id: `smcs-espn-${evId}`,
+            league: lg.name,
+            kickoffThai: formatKickoffBangkokShort(kickoffIso),
+            kickoffIsoUtc: kickoffIso,
+            homeTeam,
+            awayTeam,
+            homeTeamThai,
+            awayTeamThai,
+            homeNewsDelta,
+            awayNewsDelta,
+            formNoteThai,
+          },
+        });
+        continue;
+      }
+
+      const { over25Odds, under25Odds } = deriveOverUnder25OddsFromEspn(oddsObj);
+
+      upcomingWithOdds.push({
         kickoffMs,
         fixture: {
           id: `smcs-espn-${evId}`,
@@ -703,32 +909,42 @@ async function fetchDailyMajorLeagueFixturesFromEspnLive(
           homeTeamThai,
           awayTeamThai,
           homeOdds: homeML,
-          drawOdds: drawML,
+          drawOdds: drawML ?? 3.4,
           awayOdds: awayML,
           over25Odds,
           under25Odds,
-          homeNewsDelta: computeFormDeltaFromRecentForm(homeForm),
-          awayNewsDelta: computeFormDeltaFromRecentForm(awayForm),
-          newsSummaryThai:
-            formParts.length > 0
-              ? `อ้างอิงราคาตลาดสด ESPN/DraftKings (${formParts.join(' • ')})`
-              : 'อ้างอิงราคาตลาดสด 1X2 และสูง/ต่ำจาก ESPN/DraftKings ล่าสุด',
-          dataConfidence: 84,
+          homeNewsDelta,
+          awayNewsDelta,
+          newsSummaryThai: formNoteThai
+            ? `อ้างอิงราคาตลาดสด ESPN/DraftKings (${formNoteThai})`
+            : 'อ้างอิงราคาตลาดสด 1X2 และสูง/ต่ำจาก ESPN/DraftKings ล่าสุด',
+          dataConfidence: 86,
         },
       });
     }
   }
 
-  upcoming.sort((a, b) => a.kickoffMs - b.kickoffMs);
-  const within36h = upcoming.filter((u) => u.kickoffMs <= nowMs + 36 * 60 * 60 * 1000);
-  const chosen = (within36h.length > 0 ? within36h : upcoming.slice(0, 16)).map((u) => u.fixture);
+  upcomingWithOdds.sort((a, b) => a.kickoffMs - b.kickoffMs);
+  upcomingMissingOdds.sort((a, b) => a.kickoffMs - b.kickoffMs);
+
+  const windowEndMs = nowMs + 36 * 60 * 60 * 1000;
+  const withOddsInWindow = upcomingWithOdds.filter((u) => u.kickoffMs <= windowEndMs);
+  const missingInWindow = upcomingMissingOdds.filter((u) => u.kickoffMs <= windowEndMs);
+
+  const fixturesWithOdds = (withOddsInWindow.length > 0 ? withOddsInWindow : upcomingWithOdds.slice(0, 20)).map(
+    (u) => u.fixture
+  );
+  const fixturesMissingOdds = (
+    missingInWindow.length > 0 ? missingInWindow : upcomingMissingOdds.slice(0, 10)
+  ).map((u) => u.fixture);
 
   return {
-    fixtures: chosen,
+    fixturesWithOdds,
+    fixturesMissingOdds,
     sources: [
       {
         url: 'https://www.espn.com/soccer/scoreboard',
-        title: 'ESPN Soccer Live Scoreboard & Market Odds (6 Major Leagues)',
+        title: 'ESPN Public Scoreboard API & DraftKings Odds (5 Major Leagues + UCL)',
       },
     ],
   };
@@ -774,32 +990,69 @@ export async function runAutoSuperMatchCs(options?: {
     let sources: Array<{ url: string; title?: string }> = [];
     let retryAttempted = false;
 
-    try {
-      const grounded = await fetchDailyMajorLeagueFixturesWithGeminiSearch(dateBangkok);
-      fixtures = grounded.fixtures;
-      sources = grounded.sources;
-      retryAttempted = grounded.retryAttempted;
-    } catch (geminiErr: any) {
-      console.warn(
-        '[SuperMatchCS] Gemini Search unavailable/rate-limited, using live ESPN 6-Major-League feed:',
-        geminiErr?.message || geminiErr
-      );
+    // 1. PRIMARY: ESPN Public Scoreboard API (eng.1, esp.1, ger.1, ita.1, fra.1 + uefa.champions)
+    let espnResult = await fetchDailyMajorLeagueFixturesFromEspnPrimary(dateBangkok);
+    fixtures = [...espnResult.fixturesWithOdds];
+    if (espnResult.fixturesWithOdds.length > 0 || espnResult.fixturesMissingOdds.length > 0) {
+      sources = [...espnResult.sources];
     }
 
-    if (fixtures.length === 0) {
-      const espnRound1 = await fetchDailyMajorLeagueFixturesFromEspnLive(dateBangkok, [-1, 0, 1, 2]);
-      fixtures = espnRound1.fixtures;
-      if (fixtures.length > 0) {
-        sources = sources.length > 0 ? sources : espnRound1.sources;
-      } else {
-        // Auto-retry once with a broader date window on 0 matches
-        retryAttempted = true;
-        console.warn('[SuperMatchCS] ESPN fallback returned 0 matches; retrying once with broader date window...');
-        const espnRound2 = await fetchDailyMajorLeagueFixturesFromEspnLive(dateBangkok, [-1, 0, 1, 2, 3, 4]);
-        fixtures = espnRound2.fixtures;
-        if (fixtures.length > 0) {
-          sources = sources.length > 0 ? sources : espnRound2.sources;
+    // Auto-retry ESPN once with +2/+3 day lookahead if today+tomorrow returned 0 matches
+    if (espnResult.fixturesWithOdds.length === 0 && espnResult.fixturesMissingOdds.length === 0) {
+      retryAttempted = true;
+      console.warn(
+        `[SuperMatchCS] ESPN primary returned 0 matches for ${dateBangkok}; retrying with extended 48h window...`
+      );
+      espnResult = await fetchDailyMajorLeagueFixturesFromEspnPrimary(dateBangkok, [
+        dateBangkok,
+        getNextDateKey(dateBangkok),
+        addDaysToDateKey(dateBangkok, 2),
+      ]);
+      fixtures = [...espnResult.fixturesWithOdds];
+      if (espnResult.fixturesWithOdds.length > 0 || espnResult.fixturesMissingOdds.length > 0) {
+        sources = [...espnResult.sources];
+      }
+    }
+
+    // 2A. 2-Step Gemini Search Odds Enrichment for any ESPN fixtures missing 1X2 odds
+    if (espnResult.fixturesMissingOdds.length > 0) {
+      try {
+        const enriched = await enrichMissingOddsWithTwoStepGeminiSearch(
+          espnResult.fixturesMissingOdds,
+          dateBangkok
+        );
+        if (enriched.fixtures.length > 0) {
+          const seenIds = new Set(fixtures.map((f) => f.id));
+          for (const ef of enriched.fixtures) {
+            if (!seenIds.has(ef.id)) {
+              fixtures.push(ef);
+              seenIds.add(ef.id);
+            }
+          }
+          sources = [...sources, ...enriched.sources].slice(0, 12);
         }
+      } catch (enrichErr: any) {
+        console.warn(
+          '[SuperMatchCS] Gemini 2-step odds enrichment skipped (continuing with ESPN odds):',
+          enrichErr?.message || enrichErr
+        );
+      }
+    }
+
+    // 2B. Full 2-Step Gemini Search Fallback ONLY if ESPN yielded 0 usable fixtures
+    if (fixtures.length === 0) {
+      try {
+        const grounded = await fetchDailyMajorLeagueFixturesWithGeminiSearch(dateBangkok);
+        fixtures = grounded.fixtures;
+        if (grounded.sources.length > 0) {
+          sources = [...sources, ...grounded.sources].slice(0, 12);
+        }
+        if (grounded.retryAttempted) retryAttempted = true;
+      } catch (geminiErr: any) {
+        console.warn(
+          '[SuperMatchCS] Gemini 2-step fallback unavailable/rate-limited:',
+          geminiErr?.message || geminiErr
+        );
       }
     }
 
@@ -904,49 +1157,61 @@ async function fetchFinishedMajorLeagueScoresFromEspn(): Promise<
   Array<{ homeTeam: string; awayTeam: string; homeScore: number; awayScore: number }>
 > {
   const now = new Date();
-  const start = formatYyyymmddUtc(new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000));
-  const end = formatYyyymmddUtc(new Date(now.getTime() + 1 * 24 * 60 * 60 * 1000));
-  const range = `${start}-${end}`;
-
-  const results: Array<{ homeTeam: string; awayTeam: string; homeScore: number; awayScore: number }> = [];
-
-  await Promise.all(
-    MAJOR_LEAGUE_SPECS.map(async (lg) => {
-      try {
-        const res = await fetch(
-          `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard?dates=${range}`,
-          { signal: AbortSignal.timeout(7000) }
-        );
-        if (!res.ok) return;
-        const json: any = await res.json();
-        for (const ev of json?.events || []) {
-          const comp = ev?.competitions?.[0];
-          const state = String(comp?.status?.type?.state || ev?.status?.type?.state || '');
-          const completed = Boolean(comp?.status?.type?.completed || state === 'post');
-          if (!completed) continue;
-
-          const competitors: any[] = Array.isArray(comp?.competitors) ? comp.competitors : [];
-          const home = competitors.find((c) => c?.homeAway === 'home');
-          const away = competitors.find((c) => c?.homeAway === 'away');
-          if (!home?.team?.displayName || !away?.team?.displayName) continue;
-
-          const hs = Number(home?.score);
-          const as = Number(away?.score);
-          if (!Number.isFinite(hs) || !Number.isFinite(as)) continue;
-
-          results.push({
-            homeTeam: String(home.team.displayName),
-            awayTeam: String(away.team.displayName),
-            homeScore: hs,
-            awayScore: as,
-          });
-        }
-      } catch {
-        // non-fatal per league
-      }
-    })
+  // Query individual single-date YYYYMMDD endpoints (avoiding ESPN 400 on date ranges)
+  const compactDates = [-3, -2, -1, 0].map((offset) =>
+    formatYyyymmddUtc(new Date(now.getTime() + offset * 24 * 60 * 60 * 1000))
   );
 
+  const results: Array<{ homeTeam: string; awayTeam: string; homeScore: number; awayScore: number }> = [];
+  const seenKeys = new Set<string>();
+
+  const tasks: Array<Promise<void>> = [];
+  for (const lg of MAJOR_LEAGUE_SPECS) {
+    for (const compactDate of compactDates) {
+      tasks.push(
+        (async () => {
+          try {
+            const res = await fetch(
+              `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard?dates=${compactDate}`,
+              { signal: AbortSignal.timeout(7000) }
+            );
+            if (!res.ok) return;
+            const json: any = await res.json();
+            for (const ev of json?.events || []) {
+              const comp = ev?.competitions?.[0];
+              const state = String(comp?.status?.type?.state || ev?.status?.type?.state || '');
+              const completed = Boolean(comp?.status?.type?.completed || state === 'post');
+              if (!completed) continue;
+
+              const competitors: any[] = Array.isArray(comp?.competitors) ? comp.competitors : [];
+              const home = competitors.find((c) => c?.homeAway === 'home');
+              const away = competitors.find((c) => c?.homeAway === 'away');
+              if (!home?.team?.displayName || !away?.team?.displayName) continue;
+
+              const hs = Number(home?.score);
+              const as = Number(away?.score);
+              if (!Number.isFinite(hs) || !Number.isFinite(as)) continue;
+
+              const key = `${home.team.displayName}::${away.team.displayName}::${hs}-${as}`;
+              if (seenKeys.has(key)) continue;
+              seenKeys.add(key);
+
+              results.push({
+                homeTeam: String(home.team.displayName),
+                awayTeam: String(away.team.displayName),
+                homeScore: hs,
+                awayScore: as,
+              });
+            }
+          } catch {
+            // non-fatal per league/date
+          }
+        })()
+      );
+    }
+  }
+
+  await Promise.all(tasks);
   return results;
 }
 
