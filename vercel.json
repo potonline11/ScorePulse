@@ -9,8 +9,8 @@
   },
   "crons": [
     {
-      "path": "/api/cron/toto-reminder",
-      "schedule": "0 11 * * *"
+      "path": "/api/cron/super-match",
+      "schedule": "0 9 * * *"
     },
     {
       "path": "/api/cron/check-results",
