@@ -117,15 +117,57 @@ function getServerGeminiClient(): GoogleGenAI | null {
 
 function normalizeLeagueName(raw: string): string | null {
   const s = String(raw || '').toLowerCase();
-  if (s.includes('premier league') || s.includes('พรีเมียร์')) return 'Premier League';
-  if (s.includes('la liga') || s.includes('laliga') || s.includes('ลาลีกา')) return 'La Liga';
+  if (s.includes('premier league') || s.includes('พรีเมียร์') || s === 'epl' || s.includes('english premier')) {
+    return 'Premier League';
+  }
+  if (s.includes('la liga') || s.includes('laliga') || s.includes('ลาลีกา') || s.includes('primera division')) {
+    return 'La Liga';
+  }
   if (s.includes('bundesliga') || s.includes('บุนเดสลีกา')) return 'Bundesliga';
   if (s.includes('serie a') || s.includes('เซเรีย อา') || s.includes('กัลโช่')) return 'Serie A';
-  if (s.includes('ligue 1') || s.includes('ลีกเอิง')) return 'Ligue 1';
+  if (s.includes('ligue 1') || s.includes('ลีกเอิง') || s.includes('french ligue')) return 'Ligue 1';
   if (s.includes('champions league') || s.includes('ucl') || s.includes('แชมเปียนส์ลีก')) {
     return 'UEFA Champions League';
   }
   return null;
+}
+
+function parseDecimalOdd(raw: unknown): number {
+  if (typeof raw === 'number') return raw;
+  const cleaned = String(raw ?? '')
+    .trim()
+    .replace(/^@/, '')
+    .replace(/,/g, '');
+  return Number(cleaned);
+}
+
+export function getNextDateKey(dateKey: string): string {
+  const parts = String(dateKey || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return dateKey;
+  }
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + 1));
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatEnglishReadableDate(dateKey: string): string {
+  const parts = String(dateKey || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return dateKey;
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  return dt.toLocaleDateString('en-US', {
+    timeZone: 'UTC',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+export function formatBangkokDateWindowLabel(dateBangkok: string): string {
+  const nextDate = getNextDateKey(dateBangkok);
+  return `${dateBangkok} ถึงเช้ามืด ${nextDate} (06:00 น.)`;
 }
 
 function parseJsonFromGroundedText(rawText: string): any | null {
@@ -319,26 +361,42 @@ export function deleteSuperMatchHistoryEntry(
 // Live Data Fetchers (Primary: Gemini Google Search Grounding, Fallback: ESPN 6 Major Leagues)
 // ============================================================================
 
-export async function fetchDailyMajorLeagueFixturesWithGeminiSearch(
-  dateBangkok: string = getBangkokServerTime().dateKey
-): Promise<{
-  fixtures: SuperMatchFixtureInput[];
-  sources: Array<{ url: string; title?: string }>;
-}> {
-  const ai = getServerGeminiClient();
-  if (!ai) {
-    throw new Error('ไม่พบ GEMINI_API_KEY สำหรับการค้นหาโปรแกรมฟุตบอลผ่าน Gemini Search');
-  }
+function buildGeminiMajorLeaguePrompt(
+  dateBangkok: string,
+  nextDateBangkok: string,
+  broadMode: boolean
+): string {
+  const todayEn = formatEnglishReadableDate(dateBangkok);
+  const tomorrowEn = formatEnglishReadableDate(nextDateBangkok);
 
-  const prompt = `Today's Bangkok (UTC+7) date is ${dateBangkok}.
-Use Google Search to find ALL real upcoming football matches scheduled for today (${dateBangkok} Bangkok time, including late-night European kickoffs up to 04:00 ICT the next morning) across ONLY these 6 major leagues:
+  const searchQueriesBlock = broadMode
+    ? `Run BROAD Google Search queries covering BOTH today and early-morning tomorrow (Bangkok UTC+7) across live fixture/odds sites (ESPN, Flashscore, Sofascore, BBC Sport, Oddschecker):
+- "Premier League matches fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
+- "La Liga matches fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
+- "Bundesliga matches fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
+- "Serie A matches fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
+- "Ligue 1 matches fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
+- "UEFA Champions League fixtures 1X2 odds ${todayEn} ${tomorrowEn}"
+IMPORTANT: European evening kickoffs (19:00–22:00 CET / 18:00–21:00 UTC on ${todayEn}) occur between 00:00 and 05:00 ICT on ${tomorrowEn} (${nextDateBangkok}) in Thailand! Include ALL matches kicking off from ${dateBangkok} 12:00 ICT through ${nextDateBangkok} 06:00 ICT (and if late-night fixtures are listed under ${todayEn} UTC/local European date, INCLUDE THEM).`
+    : `Run targeted Google Search queries explicitly naming each major European league for BOTH ${dateBangkok} (${todayEn}) AND early-morning ${nextDateBangkok} (${tomorrowEn}, up to 06:00 ICT Bangkok time to capture all late-night European kickoffs):
+- Premier League fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}
+- La Liga fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}
+- Bundesliga fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}
+- Serie A fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}
+- Ligue 1 fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}
+- UEFA Champions League fixtures and 1X2 odds ${todayEn} / ${tomorrowEn}`;
+
+  return `Current Bangkok (UTC+7) operational date window: ${dateBangkok} (${todayEn}) through early morning ${nextDateBangkok} (${tomorrowEn}) 06:00 ICT.
+${searchQueriesBlock}
+
+Target leagues ONLY (do NOT include lower divisions or friendlies):
 ${SUPER_MATCH_MAJOR_LEAGUES.map((l) => `- ${l}`).join('\n')}
 
-For EACH real match scheduled today (do NOT invent or fabricate fixtures; if none are played today in a league, omit that league), search and extract:
+For EACH real scheduled match found inside this window (do NOT invent or fabricate fixtures), extract:
 1. Official English homeTeam & awayTeam names, plus natural Thai club names (homeTeamThai, awayTeamThai).
-2. Kickoff time formatted in Bangkok time (ICT, e.g. "${dateBangkok} 22:00 น.").
+2. Kickoff time formatted in Bangkok time (ICT, e.g. "${dateBangkok} 22:00 น." or "${nextDateBangkok} 02:45 น.").
 3. Current decimal market odds: homeOdds, drawOdds, awayOdds (1X2), plus over25Odds and under25Odds (Over/Under 2.5 goals).
-4. Optional bookmaker Correct Score decimal odds (csOdds object with keys like "1-0", "2-0", "2-1", "1-1", "0-0", "0-1", "0-2", "1-2", "3-0", "3-1") whenever available from major sportsbooks.
+4. Optional bookmaker Correct Score decimal odds (csOdds object with keys like "1-0", "2-0", "2-1", "1-1", "0-0", "0-1", "0-2", "1-2", "3-0", "3-1") whenever available.
 5. Latest verified team readiness / injury / suspension brief in Thai (newsSummaryThai: 1-2 concise Thai sentences).
 6. Quantified bounded goal expectancy shift from verified team news ONLY:
    - homeNewsDelta: number between -0.22 and +0.22.
@@ -346,13 +404,14 @@ For EACH real match scheduled today (do NOT invent or fabricate fixtures; if non
    - dataConfidence: integer 60..98.
 
 STRICT RULES:
-- ONLY return real verified matches for ${dateBangkok} (today / tonight ICT). If there are NO matches across those 6 major leagues today, return {"fixtures": []}.
+- Include ALL real matches across Premier League, La Liga, Bundesliga, Serie A, Ligue 1, and UEFA Champions League scheduled between ${dateBangkok} 12:00 ICT and ${nextDateBangkok} 06:00 ICT (capturing all European afternoon, evening, and late-night matches).
+- Only return {"fixtures": []} if you have verified across all 6 leagues that genuinely zero matches are scheduled in this date window.
 - Reply ONLY with valid JSON:
 {
   "fixtures": [
     {
       "league": "Premier League",
-      "kickoffThai": "${dateBangkok} 22:00 น.",
+      "kickoffThai": "${nextDateBangkok} 02:00 น.",
       "homeTeam": "Arsenal",
       "awayTeam": "Everton",
       "homeTeamThai": "อาร์เซน่อล",
@@ -370,42 +429,18 @@ STRICT RULES:
     }
   ]
 }`;
+}
 
-  const modelsToTry = ['gemini-helium', 'gemini-4-hydrogen'];
-  let interaction: any = null;
-  let lastErr: any = null;
-
-  for (const model of modelsToTry) {
-    try {
-      const callPromise = ai.interactions.create({
-        model,
-        input: prompt,
-        tools: [{ type: 'google_search' }],
-        generation_config: { thinking_level: 'low' },
-        store: false,
-      });
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Gemini Search timeout (18s)')), 18000)
-      );
-      interaction = await Promise.race([callPromise, timeoutPromise]);
-      if (interaction?.output_text) break;
-    } catch (err: any) {
-      lastErr = err;
-      const msg = String(err?.message || '');
-      const isQuota = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('quota');
-      if (isQuota) throw err;
-      const isTransient = msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('timeout');
-      if (!isTransient) throw err;
-    }
-  }
-
-  if (!interaction?.output_text) {
-    throw lastErr || new Error('Gemini Search ไม่ตอบสนองชั่วคราว');
-  }
-
+function extractFixturesFromGeminiOutput(
+  interaction: any,
+  dateBangkok: string
+): {
+  fixtures: SuperMatchFixtureInput[];
+  sources: Array<{ url: string; title?: string }>;
+} {
   const sources: Array<{ url: string; title?: string }> = [];
   const seenUrls = new Set<string>();
-  for (const step of interaction.steps ?? []) {
+  for (const step of interaction?.steps ?? []) {
     if (step.type === 'model_output') {
       for (const block of step.content ?? []) {
         if (block.type === 'text') {
@@ -420,7 +455,7 @@ STRICT RULES:
     }
   }
 
-  const parsed = parseJsonFromGroundedText(String(interaction.output_text || ''));
+  const parsed = parseJsonFromGroundedText(String(interaction?.output_text || ''));
   const rawList: any[] = Array.isArray(parsed?.fixtures) ? parsed.fixtures : [];
 
   const fixtures: SuperMatchFixtureInput[] = [];
@@ -437,11 +472,11 @@ STRICT RULES:
     if (seenMatchKeys.has(dedupKey)) continue;
     seenMatchKeys.add(dedupKey);
 
-    const homeOdds = Number(item?.homeOdds);
-    const drawOdds = Number(item?.drawOdds);
-    const awayOdds = Number(item?.awayOdds);
-    const over25Odds = Number(item?.over25Odds);
-    const under25Odds = Number(item?.under25Odds);
+    const homeOdds = parseDecimalOdd(item?.homeOdds);
+    const drawOdds = parseDecimalOdd(item?.drawOdds);
+    const awayOdds = parseDecimalOdd(item?.awayOdds);
+    const over25Odds = parseDecimalOdd(item?.over25Odds);
+    const under25Odds = parseDecimalOdd(item?.under25Odds);
     if (
       !Number.isFinite(homeOdds) ||
       !Number.isFinite(drawOdds) ||
@@ -456,7 +491,7 @@ STRICT RULES:
     const csOdds: Record<string, number> = {};
     if (item?.csOdds && typeof item.csOdds === 'object') {
       for (const [k, v] of Object.entries(item.csOdds)) {
-        const num = Number(v);
+        const num = parseDecimalOdd(v);
         if (/^[0-4]-[0-4]$/.test(k) && Number.isFinite(num) && num >= 3.5 && num <= 80) {
           csOdds[k] = num;
         }
@@ -487,18 +522,96 @@ STRICT RULES:
   return { fixtures, sources: sources.slice(0, 12) };
 }
 
+async function runSingleGeminiFixtureSearch(
+  ai: GoogleGenAI,
+  prompt: string,
+  dateBangkok: string
+): Promise<{
+  fixtures: SuperMatchFixtureInput[];
+  sources: Array<{ url: string; title?: string }>;
+}> {
+  const modelsToTry = ['gemini-helium', 'gemini-4-hydrogen'];
+  let interaction: any = null;
+  let lastErr: any = null;
+
+  for (const model of modelsToTry) {
+    try {
+      const callPromise = ai.interactions.create({
+        model,
+        input: prompt,
+        tools: [{ type: 'google_search' }],
+        generation_config: { thinking_level: 'low' },
+        store: false,
+      });
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Gemini Search timeout (20s)')), 20000)
+      );
+      interaction = await Promise.race([callPromise, timeoutPromise]);
+      if (interaction?.output_text) break;
+    } catch (err: any) {
+      lastErr = err;
+      const msg = String(err?.message || '');
+      const isQuota = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('quota');
+      if (isQuota) throw err;
+      const isTransient = msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('timeout');
+      if (!isTransient) throw err;
+    }
+  }
+
+  if (!interaction?.output_text) {
+    throw lastErr || new Error('Gemini Search ไม่ตอบสนองชั่วคราว');
+  }
+
+  return extractFixturesFromGeminiOutput(interaction, dateBangkok);
+}
+
+export async function fetchDailyMajorLeagueFixturesWithGeminiSearch(
+  dateBangkok: string = getBangkokServerTime().dateKey
+): Promise<{
+  fixtures: SuperMatchFixtureInput[];
+  sources: Array<{ url: string; title?: string }>;
+  retryAttempted: boolean;
+}> {
+  const ai = getServerGeminiClient();
+  if (!ai) {
+    throw new Error('ไม่พบ GEMINI_API_KEY สำหรับการค้นหาโปรแกรมฟุตบอลผ่าน Gemini Search');
+  }
+
+  const nextDateBangkok = getNextDateKey(dateBangkok);
+
+  // Round 1: Multi-League Query covering today + early-morning tomorrow (Bangkok time)
+  const firstPrompt = buildGeminiMajorLeaguePrompt(dateBangkok, nextDateBangkok, false);
+  const round1 = await runSingleGeminiFixtureSearch(ai, firstPrompt, dateBangkok);
+  if (round1.fixtures.length > 0) {
+    return { ...round1, retryAttempted: false };
+  }
+
+  // Round 2 (Auto-Retry on 0 Matches): Broader multi-league query across major live-odds sources
+  console.warn(
+    `[SuperMatchCS] Gemini Search round 1 returned 0 matches for ${dateBangkok}..${nextDateBangkok}; retrying automatically with broadened multi-league query...`
+  );
+  const broadPrompt = buildGeminiMajorLeaguePrompt(dateBangkok, nextDateBangkok, true);
+  const round2 = await runSingleGeminiFixtureSearch(ai, broadPrompt, dateBangkok);
+  return {
+    fixtures: round2.fixtures,
+    sources: round2.sources.length > 0 ? round2.sources : round1.sources,
+    retryAttempted: true,
+  };
+}
+
 /**
  * Self-contained ESPN 6-Major-League Scoreboard & DraftKings Odds fetcher
  * (real data fallback when Gemini Search hits 429/503 quota limits).
  */
 async function fetchDailyMajorLeagueFixturesFromEspnLive(
-  dateBangkok: string = getBangkokServerTime().dateKey
+  _dateBangkok: string = getBangkokServerTime().dateKey,
+  dayOffsets: number[] = [-1, 0, 1, 2]
 ): Promise<{
   fixtures: SuperMatchFixtureInput[];
   sources: Array<{ url: string; title?: string }>;
 }> {
   const now = new Date();
-  const dateBuckets = [0, 1, 2].map((offset) =>
+  const dateBuckets = dayOffsets.map((offset) =>
     formatYyyymmddUtc(new Date(now.getTime() + offset * 24 * 60 * 60 * 1000))
   );
   const dateRange = `${dateBuckets[0]}-${dateBuckets[dateBuckets.length - 1]}`;
@@ -507,7 +620,7 @@ async function fetchDailyMajorLeagueFixturesFromEspnLive(
     MAJOR_LEAGUE_SPECS.map(async (lg) => {
       try {
         const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard?dates=${dateRange}`;
-        const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+        const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
         if (!res.ok) return { lg, events: [] as any[] };
         const json: any = await res.json();
         return { lg, events: Array.isArray(json?.events) ? json.events : [] };
@@ -529,7 +642,7 @@ async function fetchDailyMajorLeagueFixturesFromEspnLive(
       if (!comp) continue;
 
       const state = String(comp?.status?.type?.state || ev?.status?.type?.state || '');
-      if (state === 'post') continue; // skip already finished matches
+      if (state === 'post') continue;
 
       const kickoffIso = String(comp?.date || ev?.date || '');
       const kickoffMs = Date.parse(kickoffIso);
@@ -634,11 +747,13 @@ export async function runAutoSuperMatchCs(options?: {
   chatIdOverride?: string;
 }): Promise<SuperMatchDailySelectionResult> {
   const dateBangkok = getBangkokServerTime().dateKey;
+  const dateWindowThai = formatBangkokDateWindowLabel(dateBangkok);
   const cached = loadLatestSuperMatchCs();
 
   if (
     !options?.forceRefresh &&
     cached &&
+    cached.status !== 'SEARCH_UNAVAILABLE' &&
     cached.dateBangkok === dateBangkok &&
     Date.now() - new Date(cached.generatedAtIso).getTime() < 45 * 60 * 1000
   ) {
@@ -657,11 +772,13 @@ export async function runAutoSuperMatchCs(options?: {
   try {
     let fixtures: SuperMatchFixtureInput[] = [];
     let sources: Array<{ url: string; title?: string }> = [];
+    let retryAttempted = false;
 
     try {
       const grounded = await fetchDailyMajorLeagueFixturesWithGeminiSearch(dateBangkok);
       fixtures = grounded.fixtures;
       sources = grounded.sources;
+      retryAttempted = grounded.retryAttempted;
     } catch (geminiErr: any) {
       console.warn(
         '[SuperMatchCS] Gemini Search unavailable/rate-limited, using live ESPN 6-Major-League feed:',
@@ -670,18 +787,38 @@ export async function runAutoSuperMatchCs(options?: {
     }
 
     if (fixtures.length === 0) {
-      const espnLive = await fetchDailyMajorLeagueFixturesFromEspnLive(dateBangkok);
-      fixtures = espnLive.fixtures;
-      sources = sources.length > 0 ? sources : espnLive.sources;
+      const espnRound1 = await fetchDailyMajorLeagueFixturesFromEspnLive(dateBangkok, [-1, 0, 1, 2]);
+      fixtures = espnRound1.fixtures;
+      if (fixtures.length > 0) {
+        sources = sources.length > 0 ? sources : espnRound1.sources;
+      } else {
+        // Auto-retry once with a broader date window on 0 matches
+        retryAttempted = true;
+        console.warn('[SuperMatchCS] ESPN fallback returned 0 matches; retrying once with broader date window...');
+        const espnRound2 = await fetchDailyMajorLeagueFixturesFromEspnLive(dateBangkok, [-1, 0, 1, 2, 3, 4]);
+        fixtures = espnRound2.fixtures;
+        if (fixtures.length > 0) {
+          sources = sources.length > 0 ? sources : espnRound2.sources;
+        }
+      }
     }
 
     const result = selectBestSuperMatchCs({
       fixtures,
       dateBangkok,
+      dateWindowThai,
+      retryAttempted,
       sources,
     });
 
-    saveLatestSuperMatchCs(result);
+    // Save latest valid scan (and save SEARCH_UNAVAILABLE only if no valid same-day snapshot exists)
+    if (
+      result.status !== 'SEARCH_UNAVAILABLE' ||
+      !cached ||
+      cached.dateBangkok !== dateBangkok
+    ) {
+      saveLatestSuperMatchCs(result);
+    }
 
     // Auto-record any winning Super Match CS pick to Win/Loss & ROI History
     if (result.status === 'SUPER_MATCH_FOUND') {
@@ -690,7 +827,7 @@ export async function runAutoSuperMatchCs(options?: {
 
     if (options?.sendTelegram && !options?.dryRun) {
       await dispatchSuperMatchToTelegram(result, options?.chatIdOverride);
-      return loadLatestSuperMatchCs() || result;
+      return result.status === 'SEARCH_UNAVAILABLE' ? result : loadLatestSuperMatchCs() || result;
     }
 
     return result;
@@ -711,13 +848,19 @@ export async function dispatchSuperMatchToTelegram(
 
   const html = formatSuperMatchCsTelegramMessage(result);
   const sendRes = await sendTelegramMessage(tg.botToken, targetChatId, html, {
-    inline_keyboard: [
-      [
-        { text: '🏆 ค้นหา Super Match CS ใหม่', callback_data: 'cs_scan_refresh' },
-        { text: '📊 สถิติ Win/Loss & ROI', callback_data: 'cs_stats' },
-      ],
-      [{ text: '✅ ตรวจผลบอลล่าสุด', callback_data: 'cs_check' }],
-    ],
+    inline_keyboard:
+      result.status === 'SEARCH_UNAVAILABLE'
+        ? [
+            [{ text: '🔄 ค้นหาโปรแกรมบอลใหม่อีกครั้ง', callback_data: 'cs_scan_refresh' }],
+            [{ text: '📊 สถิติ Win/Loss & ROI', callback_data: 'cs_stats' }],
+          ]
+        : [
+            [
+              { text: '🏆 ค้นหา Super Match CS ใหม่', callback_data: 'cs_scan_refresh' },
+              { text: '📊 สถิติ Win/Loss & ROI', callback_data: 'cs_stats' },
+            ],
+            [{ text: '✅ ตรวจผลบอลล่าสุด', callback_data: 'cs_check' }],
+          ],
   });
 
   if (sendRes.migratedChatId && !chatIdOverride) {
@@ -731,9 +874,9 @@ export async function dispatchSuperMatchToTelegram(
       lastSentOperationalDate: result.dateBangkok,
       lastSentDate: bkk.formattedDate,
       lastSentAt: new Date().toISOString(),
-      lastDispatchStatus: 'SUCCESS',
+      lastDispatchStatus: result.status === 'SEARCH_UNAVAILABLE' ? 'ERROR' : 'SUCCESS',
       lastDispatchMessage: result.headlineThai,
-      lastError: undefined,
+      lastError: result.status === 'SEARCH_UNAVAILABLE' ? result.headlineThai : undefined,
     });
   }
 
@@ -742,7 +885,14 @@ export async function dispatchSuperMatchToTelegram(
     telegramSent: true,
     telegramSentAtIso: new Date().toISOString(),
   };
-  saveLatestSuperMatchCs(updated);
+  const existing = loadLatestSuperMatchCs();
+  if (
+    updated.status !== 'SEARCH_UNAVAILABLE' ||
+    !existing ||
+    existing.dateBangkok !== updated.dateBangkok
+  ) {
+    saveLatestSuperMatchCs(updated);
+  }
   return { sent: true };
 }
 

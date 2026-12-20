@@ -248,6 +248,8 @@ export function createApiApp() {
         message:
           result.status === 'SUPER_MATCH_FOUND'
             ? 'ส่งโพย Super Match CS เข้ากลุ่ม Telegram เรียบร้อยแล้ว!'
+            : result.status === 'SEARCH_UNAVAILABLE'
+            ? 'ส่งแจ้งเตือนไม่พบข้อมูลโปรแกรมบอลจากแหล่งค้นหา (0 คู่) เข้ากลุ่ม Telegram เรียบร้อยแล้ว'
             : 'ส่งแจ้งเตือน NO SUPER MATCH TODAY (งดลงทุนรักษาทุน) เข้ากลุ่ม Telegram เรียบร้อยแล้ว!',
       });
     } catch (err: any) {

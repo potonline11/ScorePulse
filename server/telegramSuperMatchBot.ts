@@ -364,7 +364,7 @@ export function formatSuperMatchMenuMessage(): string {
     `🏆 <b>แผงควบคุม ScorePulse Super Match CS</b>`,
     `━━━━━━━━━━━━━━━━━━━━`,
     `🎯 โหมดทำงาน: <b>Correct Score Value &amp; Dutching (วันละ 1 คู่)</b>`,
-    `🛡️ กฎเหล็ก 3 ข้อ: Net Odds ≥ 2.75 • Prob ≥ 34.0% • EV ≥ +8.0%`,
+    `🛡️ กฎเหล็ก 3 ข้อ: Net Odds ≥ 2.75 • Prob ≥ 32.0% • EV ≥ +5.0%`,
     `📊 สถิติสะสม: <b>${stats.wins}W - ${stats.losses}L</b> (Win Rate <b>${stats.winRatePct.toFixed(1)}%</b> • ROI <b>${stats.roiPct >= 0 ? '+' : ''}${stats.roiPct.toFixed(1)}%</b>)`,
     ``,
     `กดปุ่มด้านล่างเพื่อค้นหา Super Match CS วันนี้ หรือตรวจผลย้อนหลังได้เลยครับ`,

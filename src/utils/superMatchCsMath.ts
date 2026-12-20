@@ -7,10 +7,11 @@
  *   2. Computes exact 0-0 through 4-4 scoreline probabilities (25 scorelines).
  *   3. Searches optimal 2–3 score Dutching clusters enforcing ALL 3 Iron Rules:
  *        - Net Dutching Odds  >= 2.75
- *        - Combined Hit Prob  >= 34.0%
- *        - Expected Value EV  >= +8.0%
- *   4. Picks ONLY the single match with highest EV & Stability Score; if none pass,
- *      outputs "🚫 NO SUPER MATCH TODAY (งดลงทุนเพื่อรักษาทุน)".
+ *        - Combined Hit Prob  >= 32.0%
+ *        - Expected Value EV  >= +5.0%
+ *   4. Picks ONLY the single match with highest EV & Stability Score; if none pass
+ *      (with >= 1 scanned fixture), outputs "🚫 NO SUPER MATCH TODAY (งดลงทุนเพื่อรักษาทุน)".
+ *      If 0 fixtures were retrieved from search sources, outputs a dedicated SEARCH_UNAVAILABLE warning.
  *   5. Tracks Super Match CS Win/Loss History, Net Profit, and ROI (default 100 THB unit stake).
  */
 
@@ -27,12 +28,16 @@ export const SUPER_MATCH_MAJOR_LEAGUES = [
 
 export const SUPER_MATCH_IRON_RULES = {
   MIN_NET_DUTCHING_ODDS: 2.75,
-  MIN_COMBINED_HIT_PROB_PCT: 34.0,
-  MIN_EV_PCT: 8.0,
+  MIN_COMBINED_HIT_PROB_PCT: 32.0,
+  MIN_EV_PCT: 5.0,
   MIN_SCORES: 2,
   MAX_SCORES: 3,
+  TOP_SCORE_POOL_SIZE: 5,
   DEFAULT_UNIT_STAKE_THB: 100,
 } as const;
+
+export const SUPER_MATCH_ZERO_FIXTURES_MESSAGE =
+  '⚠️ ไม่พบข้อมูลโปรแกรมบอลจากแหล่งค้นหา (0 คู่) กรุณากดปุ่มค้นหาใหม่อีกครั้งในอีก 1-2 นาที';
 
 export function escapeTelegramHtml(text: string): string {
   return String(text || '')
@@ -113,13 +118,15 @@ export interface SuperMatchCandidateAnalysis {
 
 export interface SuperMatchDailySelectionResult {
   dateBangkok: string;
+  dateWindowThai?: string;
   generatedAtIso: string;
   generatedAtThai: string;
-  status: 'SUPER_MATCH_FOUND' | 'NO_SUPER_MATCH';
+  status: 'SUPER_MATCH_FOUND' | 'NO_SUPER_MATCH' | 'SEARCH_UNAVAILABLE';
   headlineThai: string;
   scannedLeagueCount: number;
   scannedFixtureCount: number;
   qualifiedCount: number;
+  retryAttempted?: boolean;
   superMatch: SuperMatchCandidateAnalysis | null;
   closestRunnerUp: SuperMatchCandidateAnalysis | null;
   allEvaluated: SuperMatchCandidateAnalysis[];
@@ -388,8 +395,8 @@ export function solveMarketLambdasFromOdds(params: {
 /**
  * Evaluates a candidate 2-score or 3-score Dutching group against ALL 3 Iron Rules:
  *   1. Net Dutching Odds >= 2.75
- *   2. Combined Hit Prob >= 34.0%
- *   3. EV >= +8.0%
+ *   2. Combined Hit Prob >= 32.0%
+ *   3. EV >= +5.0%
  */
 export function evaluateDutchingCluster(
   cells: ScoreMatrixCell[],
@@ -522,7 +529,9 @@ export function analyzeSuperMatchCsCandidate(
     })
     .sort((a, b) => b.probPct - a.probPct);
 
-  const pool = scoreMatrix.slice(0, 10);
+  // Strictly take the Top 5 highest-probability Poisson + Dixon-Coles scorelines
+  // and build all 2-score (10 combos) and 3-score (10 combos) Multi-Score Dutching clusters.
+  const pool = scoreMatrix.slice(0, SUPER_MATCH_IRON_RULES.TOP_SCORE_POOL_SIZE);
   const candidates: DutchingClusterEvaluation[] = [];
   const dataConf = clamp(Number(fixture.dataConfidence) || 82, 40, 99);
 
@@ -547,6 +556,12 @@ export function analyzeSuperMatchCsCandidate(
     const aPassCount = Number(a.passesNetOdds) + Number(a.passesHitProb) + Number(a.passesEv);
     const bPassCount = Number(b.passesNetOdds) + Number(b.passesHitProb) + Number(b.passesEv);
     if (bPassCount !== aPassCount) return bPassCount - aPassCount;
+    if (Number(b.passesHitProb) !== Number(a.passesHitProb)) {
+      return Number(b.passesHitProb) - Number(a.passesHitProb);
+    }
+    if (b.combinedHitProbPct !== a.combinedHitProbPct && !a.passesHitProb && !b.passesHitProb) {
+      return b.combinedHitProbPct - a.combinedHitProbPct;
+    }
     return b.evPct - a.evPct || b.combinedHitProbPct - a.combinedHitProbPct;
   });
 
@@ -593,6 +608,8 @@ export function analyzeSuperMatchCsCandidate(
 export function selectBestSuperMatchCs(params: {
   fixtures: SuperMatchFixtureInput[];
   dateBangkok: string;
+  dateWindowThai?: string;
+  retryAttempted?: boolean;
   generatedAtIso?: string;
   generatedAtThai?: string;
   sources?: Array<{ url: string; title?: string }>;
@@ -610,6 +627,27 @@ export function selectBestSuperMatchCs(params: {
     });
 
   const evaluated = (params.fixtures || []).map((f) => analyzeSuperMatchCsCandidate(f));
+
+  if (evaluated.length === 0) {
+    return {
+      dateBangkok: params.dateBangkok,
+      dateWindowThai: params.dateWindowThai,
+      generatedAtIso: nowIso,
+      generatedAtThai: nowThai,
+      status: 'SEARCH_UNAVAILABLE',
+      headlineThai: SUPER_MATCH_ZERO_FIXTURES_MESSAGE,
+      scannedLeagueCount: 0,
+      scannedFixtureCount: 0,
+      qualifiedCount: 0,
+      retryAttempted: Boolean(params.retryAttempted),
+      superMatch: null,
+      closestRunnerUp: null,
+      allEvaluated: [],
+      sources: params.sources || [],
+      error: SUPER_MATCH_ZERO_FIXTURES_MESSAGE,
+    };
+  }
+
   const qualified = evaluated
     .filter((e) => e.passesAllIronRules)
     .sort(
@@ -633,6 +671,7 @@ export function selectBestSuperMatchCs(params: {
 
     return {
       dateBangkok: params.dateBangkok,
+      dateWindowThai: params.dateWindowThai,
       generatedAtIso: nowIso,
       generatedAtThai: nowThai,
       status: 'SUPER_MATCH_FOUND',
@@ -640,6 +679,7 @@ export function selectBestSuperMatchCs(params: {
       scannedLeagueCount: leaguesFound,
       scannedFixtureCount: evaluated.length,
       qualifiedCount: qualified.length,
+      retryAttempted: Boolean(params.retryAttempted),
       superMatch: winner,
       closestRunnerUp: runnerUp,
       allEvaluated: evaluated.sort(
@@ -651,11 +691,31 @@ export function selectBestSuperMatchCs(params: {
     };
   }
 
-  const closest =
-    [...evaluated].sort((a, b) => b.bestCluster.evPct - a.bestCluster.evPct)[0] || null;
+  const rankFallback = (a: SuperMatchCandidateAnalysis, b: SuperMatchCandidateAnalysis) => {
+    const aPass =
+      Number(a.bestCluster.passesNetOdds) +
+      Number(a.bestCluster.passesHitProb) +
+      Number(a.bestCluster.passesEv);
+    const bPass =
+      Number(b.bestCluster.passesNetOdds) +
+      Number(b.bestCluster.passesHitProb) +
+      Number(b.bestCluster.passesEv);
+    if (bPass !== aPass) return bPass - aPass;
+    if (Number(b.bestCluster.passesHitProb) !== Number(a.bestCluster.passesHitProb)) {
+      return Number(b.bestCluster.passesHitProb) - Number(a.bestCluster.passesHitProb);
+    }
+    return (
+      b.bestCluster.evPct - a.bestCluster.evPct ||
+      b.bestCluster.combinedHitProbPct - a.bestCluster.combinedHitProbPct
+    );
+  };
+
+  const sortedFallback = [...evaluated].sort(rankFallback);
+  const closest = sortedFallback[0] || null;
 
   return {
     dateBangkok: params.dateBangkok,
+    dateWindowThai: params.dateWindowThai,
     generatedAtIso: nowIso,
     generatedAtThai: nowThai,
     status: 'NO_SUPER_MATCH',
@@ -663,9 +723,10 @@ export function selectBestSuperMatchCs(params: {
     scannedLeagueCount: leaguesFound,
     scannedFixtureCount: evaluated.length,
     qualifiedCount: 0,
+    retryAttempted: Boolean(params.retryAttempted),
     superMatch: null,
     closestRunnerUp: closest,
-    allEvaluated: evaluated.sort((a, b) => b.bestCluster.evPct - a.bestCluster.evPct),
+    allEvaluated: sortedFallback,
     sources: params.sources || [],
   };
 }
@@ -799,30 +860,51 @@ export function computeSuperMatchHistoryStats(
 export function formatSuperMatchCsTelegramMessage(result: SuperMatchDailySelectionResult): string {
   const esc = escapeTelegramHtml;
 
+  if (result.status === 'SEARCH_UNAVAILABLE' || result.scannedFixtureCount === 0) {
+    const lines: string[] = [
+      `<b>${esc(SUPER_MATCH_ZERO_FIXTURES_MESSAGE)}</b>`,
+      `━━━━━━━━━━━━━━━━━━━━`,
+      `📅 ช่วงเวลาที่ค้นหา: <b>${esc(result.dateWindowThai || result.dateBangkok)}</b>`,
+      `🔎 ผลจากแหล่งค้นหา: <b>0 คู่</b> (0 ลีกหลัก)${result.retryAttempted ? ' • ค้นหาซ้ำอัตโนมัติแล้ว 1 ครั้ง' : ''}`,
+      `🏟️ ลีกหลักที่ตรวจสอบ: Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League`,
+      ``,
+      `💡 <i>หมายเหตุ: ระบบไม่แสดงสถานะ NO SUPER MATCH TODAY เนื่องจากยังไม่ได้รับข้อมูลโปรแกรมบอลจากแหล่งค้นหา กรุณากดปุ่มค้นหาใหม่อีกครั้งในอีก 1-2 นาทีครับ</i>`,
+    ];
+    return lines.join('\n');
+  }
+
   if (result.status === 'NO_SUPER_MATCH' || !result.superMatch) {
     const lines: string[] = [
       `🚫 <b>NO SUPER MATCH TODAY (งดลงทุนเพื่อรักษาทุน)</b>`,
       `━━━━━━━━━━━━━━━━━━━━`,
-      `📅 ประจำวันที่: <b>${esc(result.dateBangkok)}</b>`,
+      `📅 ประจำวันที่: <b>${esc(result.dateWindowThai || result.dateBangkok)}</b>`,
       `🔎 สแกนลีกหลักวันนี้: <b>${result.scannedFixtureCount} คู่</b> (${result.scannedLeagueCount} ลีกหลัก)`,
       `🛡️ คู่ที่ผ่านกฎเหล็ก 3 ข้อ: <b>0 คู่</b>`,
       ``,
       `📌 <b>เกณฑ์คัดกรองเหล็ก Super Match CS:</b>`,
-      `  • Net Dutching Odds <b>≥ 2.75</b>`,
-      `  • Combined Prob <b>≥ 34.0%</b>`,
-      `  • Expected Value (EV) <b>≥ +8.0%</b>`,
+      `  • Net Dutching Odds <b>≥ ${SUPER_MATCH_IRON_RULES.MIN_NET_DUTCHING_ODDS.toFixed(2)}</b>`,
+      `  • Combined Hit Prob <b>≥ ${SUPER_MATCH_IRON_RULES.MIN_COMBINED_HIT_PROB_PCT.toFixed(1)}%</b>`,
+      `  • Expected Value (EV) <b>≥ +${SUPER_MATCH_IRON_RULES.MIN_EV_PCT.toFixed(1)}%</b>`,
     ];
 
     if (result.closestRunnerUp) {
       const f = result.closestRunnerUp.fixture;
       const c = result.closestRunnerUp.bestCluster;
-      const pair = f.homeTeamThai && f.awayTeamThai
-        ? `${f.homeTeamThai} vs ${f.awayTeamThai}`
-        : `${f.homeTeam} vs ${f.awayTeam}`;
+      const pair =
+        f.homeTeamThai && f.awayTeamThai
+          ? `${f.homeTeamThai} vs ${f.awayTeamThai}`
+          : `${f.homeTeam} vs ${f.awayTeam}`;
+      const scoreGroupLabel = c.scores.map((s) => s.score).join(', ');
+      const runnerStakeLines = c.scores.map(
+        (s) =>
+          `    - <code>${esc(s.score)}</code> @<b>${s.odds.toFixed(2)}</b> (โอกาส ${s.probPct.toFixed(1)}%) → วาง <b>${s.stakeFor100Thb} ฿</b> (${s.stakeSharePct.toFixed(1)}%)`
+      );
       lines.push(
         ``,
         `📉 <b>คู่ใกล้เคียงที่สุด (ไม่ผ่านเกณฑ์):</b>`,
         `  • ${esc(pair)} [${esc(f.league)}]`,
+        `  • 🎯 <b>กลุ่มสกอร์:</b> <code>${esc(scoreGroupLabel)}</code> (${c.scoreCount} สกอร์ • แผนอ้างอิงงบ 100 ฿):`,
+        ...runnerStakeLines,
         `  • Net Odds <code>${c.netDutchingOdds.toFixed(2)}</code> • Prob <code>${c.combinedHitProbPct.toFixed(1)}%</code> • EV <code>${c.evPct >= 0 ? '+' : ''}${c.evPct.toFixed(1)}%</code>`,
         `  • ตัดออกเพราะ: ${esc(result.closestRunnerUp.failReasonsThai.join(' | '))}`
       );
@@ -840,6 +922,7 @@ export function formatSuperMatchCsTelegramMessage(result: SuperMatchDailySelecti
   const c = sm.bestCluster;
   const homeTitle = f.homeTeamThai ? `${f.homeTeamThai} (${f.homeTeam})` : f.homeTeam;
   const awayTitle = f.awayTeamThai ? `${f.awayTeamThai} (${f.awayTeam})` : f.awayTeam;
+  const selectedScoreGroup = c.scores.map((s) => s.score).join(', ');
 
   const scoreLines = c.scores.map(
     (s, idx) =>
@@ -855,13 +938,13 @@ export function formatSuperMatchCsTelegramMessage(result: SuperMatchDailySelecti
     `📊 ตลาด 1X2: <code>${f.homeOdds.toFixed(2)} / ${f.drawOdds.toFixed(2)} / ${f.awayOdds.toFixed(2)}</code> • O/U 2.5: <code>${f.over25Odds.toFixed(2)} / ${f.under25Odds.toFixed(2)}</code>`,
     `📈 คาดการณ์ประตู (xG λ): เจ้าบ้าน <b>${sm.adjustedLambdaHome.toFixed(2)}</b> — ทีมเยือน <b>${sm.adjustedLambdaAway.toFixed(2)}</b>`,
     `━━━━━━━━━━━━━━━━━━━━`,
-    `🎯 <b>ตารางแบ่งเงิน Auto-Dutching (${c.scoreCount} สกอร์ • งบ 100 ฿):</b>`,
+    `🎯 <b>กลุ่มสกอร์:</b> <code>${esc(selectedScoreGroup)}</code> (${c.scoreCount} สกอร์ • งบ 100 ฿):`,
     ...scoreLines,
     `━━━━━━━━━━━━━━━━━━━━`,
     `💎 <b>ผลลัพธ์กฎเหล็ก 3 ข้อ:</b>`,
-    `  ✅ Net Dutching Odds: <b>${c.netDutchingOdds.toFixed(2)}</b> (≥ 2.75)`,
-    `  ✅ Combined Prob: <b>${c.combinedHitProbPct.toFixed(1)}%</b> (≥ 34.0%)`,
-    `  ✅ Expected Value (EV): <b>+${c.evPct.toFixed(1)}%</b> (≥ +8.0%)`,
+    `  ✅ Net Dutching Odds: <b>${c.netDutchingOdds.toFixed(2)}</b> (≥ ${SUPER_MATCH_IRON_RULES.MIN_NET_DUTCHING_ODDS.toFixed(2)})`,
+    `  ✅ Combined Hit Prob: <b>${c.combinedHitProbPct.toFixed(1)}%</b> (≥ ${SUPER_MATCH_IRON_RULES.MIN_COMBINED_HIT_PROB_PCT.toFixed(1)}%)`,
+    `  ✅ Expected Value (EV): <b>+${c.evPct.toFixed(1)}%</b> (≥ +${SUPER_MATCH_IRON_RULES.MIN_EV_PCT.toFixed(1)}%)`,
   ];
 
   if (f.newsSummaryThai) {

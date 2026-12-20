@@ -11,10 +11,12 @@ import {
   Trash2,
   Check,
   ShieldAlert,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   SUPER_MATCH_IRON_RULES,
   SUPER_MATCH_MAJOR_LEAGUES,
+  SUPER_MATCH_ZERO_FIXTURES_MESSAGE,
   computeDutchingStakesForBudget,
   type SuperMatchDailySelectionResult,
   type SuperMatchCandidateAnalysis,
@@ -124,13 +126,20 @@ export const AutoSuperMatchCsView: React.FC<AutoSuperMatchCsViewProps> = ({
       setResult(data.result);
       if (Array.isArray(data.history)) setHistory(data.history);
       if (data.stats) setStats(data.stats);
-      setStatusMessage({
-        type: 'success',
-        text:
-          data.result.status === 'SUPER_MATCH_FOUND'
-            ? `คัดกรองสำเร็จจาก ${data.result.scannedFixtureCount} คู่ลีกหลัก — พบ 1 คู่ที่ผ่านกฎเหล็กครบทั้ง 3 ข้อ`
-            : `สแกนครบ ${data.result.scannedFixtureCount} คู่ลีกหลักแล้ว — วันนี้ไม่มีคู่ที่ผ่านกฎเหล็กทั้ง 3 ข้อ (งดลงทุนเพื่อรักษาทุน)`,
-      });
+      setStatusMessage(
+        data.result.status === 'SEARCH_UNAVAILABLE'
+          ? {
+              type: 'error',
+              text: data.result.headlineThai || SUPER_MATCH_ZERO_FIXTURES_MESSAGE,
+            }
+          : {
+              type: 'success',
+              text:
+                data.result.status === 'SUPER_MATCH_FOUND'
+                  ? `คัดกรองสำเร็จจาก ${data.result.scannedFixtureCount} คู่ลีกหลัก — พบ 1 คู่ที่ผ่านกฎเหล็กครบทั้ง 3 ข้อ`
+                  : `สแกนครบ ${data.result.scannedFixtureCount} คู่ลีกหลักแล้ว — วันนี้ไม่มีคู่ที่ผ่านกฎเหล็กทั้ง 3 ข้อ (งดลงทุนเพื่อรักษาทุน)`,
+            }
+      );
     } catch (err: any) {
       setStatusMessage({
         type: 'error',
@@ -396,6 +405,43 @@ export const AutoSuperMatchCsView: React.FC<AutoSuperMatchCsViewProps> = ({
           </div>
         )}
 
+        {/* STATE 0: SEARCH UNAVAILABLE (0 Fixtures Returned — NOT a No Super Match decision) */}
+        {!loadingInitial && result && result.status === 'SEARCH_UNAVAILABLE' && (
+          <div className="rounded-xl bg-amber-950/30 border border-amber-700/70 p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-amber-300 font-medium">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>แจ้งเตือนแหล่งค้นหา (0 คู่ · 0 ลีกหลัก)</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums">{result.dateWindowThai || result.dateBangkok}</span>
+                </div>
+                <h2 className="text-lg sm:text-xl font-bold text-white leading-snug">
+                  {result.headlineThai || SUPER_MATCH_ZERO_FIXTURES_MESSAGE}
+                </h2>
+                <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
+                  ระบบได้ค้นหาครอบคลุมทั้งวันปัจจุบันและช่วงเช้ามืดวันถัดไป ({SUPER_MATCH_MAJOR_LEAGUES.join(', ')})
+                  {result.retryAttempted ? ' พร้อมลองค้นหาซ้ำอัตโนมัติด้วยคำค้นหาที่กว้างขึ้นแล้ว 1 ครั้ง' : ''} แต่ยังไม่ได้รับข้อมูลโปรแกรมบอลจากแหล่งค้นหา จึงยังไม่ตัดสินเป็นสถานะ NO SUPER MATCH TODAY
+                </p>
+              </div>
+              <div className="text-xs text-slate-400 font-mono tabular-nums shrink-0">
+                อัปเดต {result.generatedAtThai}
+              </div>
+            </div>
+
+            <div className="pt-1">
+              <button
+                onClick={handleScanNow}
+                disabled={scanning}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-slate-950 text-sm font-semibold transition-colors cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${scanning ? 'animate-spin' : ''}`} />
+                <span>{scanning ? 'กำลังค้นหาใหม่...' : 'ค้นหาโปรแกรมบอลใหม่อีกครั้ง'}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* STATE A: NO SUPER MATCH TODAY (Strict Bankroll Protection) */}
         {!loadingInitial && result && result.status === 'NO_SUPER_MATCH' && (
           <div className="rounded-xl bg-slate-900/70 border border-rose-900/70 p-6 space-y-6">
@@ -432,17 +478,30 @@ export const AutoSuperMatchCsView: React.FC<AutoSuperMatchCsViewProps> = ({
                   </span>
                 </div>
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                  <div>
+                  <div className="space-y-1.5">
                     <div className="text-base font-semibold text-white">
                       {result.closestRunnerUp.fixture.homeTeamThai || result.closestRunnerUp.fixture.homeTeam}{' '}
                       vs{' '}
                       {result.closestRunnerUp.fixture.awayTeamThai || result.closestRunnerUp.fixture.awayTeam}
                     </div>
-                    <div className="text-xs text-rose-300 mt-1">
+                    <div className="text-xs text-slate-200 font-mono tabular-nums">
+                      กลุ่มสกอร์ ({result.closestRunnerUp.bestCluster.scoreCount} สกอร์ · งบอ้างอิง 100 ฿):{' '}
+                      <span className="text-amber-300 font-semibold">
+                        {result.closestRunnerUp.bestCluster.scores.map((s) => s.score).join(', ')}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums text-slate-400">
+                      {result.closestRunnerUp.bestCluster.scores.map((s) => (
+                        <span key={s.score}>
+                          {s.score} @{s.odds.toFixed(2)} ({s.probPct.toFixed(1)}%) → วาง {s.stakeFor100Thb} ฿
+                        </span>
+                      ))}
+                    </div>
+                    <div className="text-xs text-rose-300 pt-0.5">
                       ไม่ผ่านเกณฑ์: {result.closestRunnerUp.failReasonsThai.join(' · ')}
                     </div>
                   </div>
-                  <div className="flex items-center gap-6 font-mono tabular-nums text-sm">
+                  <div className="flex items-center gap-6 font-mono tabular-nums text-sm shrink-0">
                     <div>
                       <div className="text-[11px] text-slate-400 font-sans">Net Odds</div>
                       <div
@@ -538,7 +597,9 @@ export const AutoSuperMatchCsView: React.FC<AutoSuperMatchCsViewProps> = ({
             {/* 3 Iron Rules KPI Row */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pb-5 border-b border-slate-800">
               <div className="space-y-1">
-                <div className="text-xs text-slate-400">Net Dutching Odds (≥ 2.75)</div>
+                <div className="text-xs text-slate-400">
+                  Net Dutching Odds (≥ {SUPER_MATCH_IRON_RULES.MIN_NET_DUTCHING_ODDS.toFixed(2)})
+                </div>
                 <div className="text-2xl font-bold font-mono tabular-nums text-amber-300">
                   {superMatch.bestCluster.netDutchingOdds.toFixed(2)}
                 </div>
@@ -549,7 +610,9 @@ export const AutoSuperMatchCsView: React.FC<AutoSuperMatchCsViewProps> = ({
               </div>
 
               <div className="space-y-1">
-                <div className="text-xs text-slate-400">Combined Prob (≥ 34.0%)</div>
+                <div className="text-xs text-slate-400">
+                  Combined Prob (≥ {SUPER_MATCH_IRON_RULES.MIN_COMBINED_HIT_PROB_PCT.toFixed(1)}%)
+                </div>
                 <div className="text-2xl font-bold font-mono tabular-nums text-sky-300">
                   {superMatch.bestCluster.combinedHitProbPct.toFixed(1)}%
                 </div>
@@ -560,7 +623,9 @@ export const AutoSuperMatchCsView: React.FC<AutoSuperMatchCsViewProps> = ({
               </div>
 
               <div className="space-y-1">
-                <div className="text-xs text-slate-400">Expected Value (≥ +8.0%)</div>
+                <div className="text-xs text-slate-400">
+                  Expected Value (≥ +{SUPER_MATCH_IRON_RULES.MIN_EV_PCT.toFixed(1)}%)
+                </div>
                 <div className="text-2xl font-bold font-mono tabular-nums text-emerald-400">
                   +{superMatch.bestCluster.evPct.toFixed(1)}%
                 </div>
@@ -573,7 +638,7 @@ export const AutoSuperMatchCsView: React.FC<AutoSuperMatchCsViewProps> = ({
               <div className="space-y-1">
                 <div className="text-xs text-slate-400">กลุ่มสกอร์ที่คัดเลือก</div>
                 <div className="text-2xl font-bold font-mono tabular-nums text-white">
-                  {superMatch.bestCluster.scores.map((s) => s.score).join(' · ')}
+                  {superMatch.bestCluster.scores.map((s) => s.score).join(', ')}
                 </div>
                 <div className="text-xs text-slate-400">
                   อันดับ 1 จาก {result.scannedFixtureCount} คู่ลีกหลัก
